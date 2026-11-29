@@ -15,7 +15,7 @@ val SurfaceVariantLight = Color(0xFFE8ECF2)
 val TextPrimaryLight = Color(0xFF111827)
 val TextSecondaryLight = Color(0xFF6B7280)
 
-val ScreenBgDark = Color(0xFF080A0E)
+val ScreenBgDark = Color(0xFF000000)
 val SurfaceDark = Color(0xFF161A22)
 val SurfaceVariantDark = Color(0xFF212734)
 val TextPrimaryDark = Color(0xFFF3F4F6)
