@@ -451,13 +451,22 @@ jobs:
           test "$(adb -s "$SERIAL" shell id -u | tr -d '\r')" = 2000
           wait_for_wifi '^Wifi is connected to '
 
+      - name: Build app and instrumentation APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          resolution_args=()
+          if (( GITHUB_RUN_ATTEMPT > 1 )); then
+            resolution_args+=(--refresh-dependencies --info)
+          fi
+          ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon --stacktrace "${resolution_args[@]}"
+
       - name: Prepare and verify disposable test environment gate
         run: |
           set -euo pipefail
           DISPOSABLE_TEST_TOKEN="$(openssl rand -hex 16)"
           export DISPOSABLE_TEST_TOKEN
           echo "DISPOSABLE_TEST_TOKEN=$DISPOSABLE_TEST_TOKEN" >> "$GITHUB_ENV"
-          ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon --stacktrace
           SERIAL="$(adb devices | awk '$2 == "device" && $1 ~ /^emulator-/ { print $1; exit }')"
           bash .github/scripts/verify-disposable-test-guard.sh "$SERIAL" "$RUNNER_TEMP"
 
