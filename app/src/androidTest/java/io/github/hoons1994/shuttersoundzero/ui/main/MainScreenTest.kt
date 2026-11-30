@@ -336,6 +336,22 @@ class MainScreenTest {
     }
 
     @Test
+    fun localNetworkPermissionFailureAfterAuthenticationMarksCodeEntryComplete() {
+        showHome(MainUiState(
+            isDeveloperOptionsEnabled = true,
+            isWirelessDebuggingEnabled = true,
+            setupIssue = SetupIssue.LOCAL_NETWORK_PERMISSION,
+            pendingPairingTarget = false,
+            pendingPairingAuthenticated = true
+        ))
+
+        composeTestRule.onNodeWithText(targetString(R.string.setup_allow_network)).assertExists()
+        assertEquals(3,
+            composeTestRule.onAllNodesWithText(targetString(R.string.status_done)).fetchSemanticsNodes().size)
+        composeTestRule.onNodeWithText(targetString(R.string.setup_use_code)).assertDoesNotExist()
+    }
+
+    @Test
     fun cameraApplyFailure_isShownInlineAtApplyStep() {
         showHome(
             MainUiState(

@@ -162,10 +162,35 @@ class PreferencesRepository(context: Context) {
         get() = prefs.getString(KEY_LAST_SETUP_ISSUE, null)?.let { stored ->
             runCatching { SetupIssue.valueOf(stored) }.getOrNull()
         }
-        set(value) = prefs.edit {
-            if (value == null) remove(KEY_LAST_SETUP_ISSUE)
-            else putString(KEY_LAST_SETUP_ISSUE, value.name)
+        set(value) = synchronized(PAIRING_SETUP_LOCK) {
+            val legacyAuthenticated = lastSetupIssue == SetupIssue.CAMERA_APPLY &&
+                !prefs.contains(KEY_PAIRING_AUTHENTICATED) &&
+                pendingPairingSetup()?.authenticated == true
+            prefs.edit {
+                // Older installs kept successful code authentication in the error field.
+                // Preserve it in the same edit that replaces or clears that error.
+                if (legacyAuthenticated) putBoolean(KEY_PAIRING_AUTHENTICATED, true)
+                if (value == null) remove(KEY_LAST_SETUP_ISSUE)
+                else putString(KEY_LAST_SETUP_ISSUE, value.name)
+            }
         }
+
+    internal fun registerPairingSetupListener(
+        onChanged: () -> Unit
+    ): SharedPreferences.OnSharedPreferenceChangeListener {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            when (key) {
+                KEY_PAIRING_SETUP_REVISION, KEY_PAIRING_RESET_IDENTITY, KEY_PAIRING_AUTHENTICATED,
+                KEY_LAST_SETUP_ISSUE, null -> onChanged()
+            }
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        return listener
+    }
+
+    internal fun unregisterPairingSetupListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
+        prefs.unregisterOnSharedPreferenceChangeListener(listener)
+    }
 
     internal data class PairingSetupRequest(
         val revision: Long,

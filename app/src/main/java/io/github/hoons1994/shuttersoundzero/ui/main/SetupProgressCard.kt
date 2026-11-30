@@ -53,7 +53,8 @@ internal fun SetupProgressCard(
     val developerOptionsComplete = uiState.isDeveloperOptionsEnabled
     val wirelessComplete = developerOptionsComplete && uiState.isWirelessDebuggingEnabled != null &&
         (uiState.isWirelessDebuggingEnabled == true || (issue != null && issue != SetupIssue.LOCAL_NETWORK_PERMISSION))
-    val pairingComplete = uiState.hasCscPermission || issue == SetupIssue.CAMERA_APPLY
+    val pairingComplete = uiState.pendingPairingAuthenticated ||
+        uiState.hasCscPermission || issue == SetupIssue.CAMERA_APPLY
     val targetMuted = uiState.pendingPairingTarget ?: true
     val applyComplete = isSetupTargetApplied(
         uiState.hasCscPermission, uiState.isCscMuted, targetMuted
@@ -76,6 +77,8 @@ internal fun SetupProgressCard(
     val step4State = when {
         !developerOptionsComplete -> StepVisualState.PENDING
         issue == SetupIssue.CAMERA_APPLY -> StepVisualState.ERROR
+        issue == SetupIssue.LOCAL_NETWORK_PERMISSION && uiState.pendingPairingAuthenticated ->
+            StepVisualState.ERROR
         applyComplete -> StepVisualState.COMPLETE
         pairingComplete -> StepVisualState.CURRENT
         else -> StepVisualState.PENDING

@@ -65,6 +65,7 @@ internal fun HomeContent(
         StatusHeroCard(
             status = homeStatus,
             setupIssue = uiState.setupIssue,
+            pairingAuthenticated = uiState.pendingPairingAuthenticated,
             isInProgress = uiState.isCscChangeInProgress || codePrompt?.submitting == true,
             recovery = codePrompt?.recovery ?: NotificationRecovery.IDLE,
             waitingForCode = codePrompt != null && !codePrompt.submitting,
