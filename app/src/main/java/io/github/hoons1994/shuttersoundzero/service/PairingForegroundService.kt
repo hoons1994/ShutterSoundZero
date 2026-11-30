@@ -130,7 +130,6 @@ class PairingForegroundService : Service() {
     private val session = PairingSessionState(liveCodePrompt)
     private var isPairingCompleting = false
     private var setupRevision = -1L
-    private var applyFailureState = PairingNotificationState.CONNECTION_RETRY
     private val notificationRefresh = PairingNotificationRefreshState()
 
     private val setupObserver = object : ContentObserver(mainHandler) {
@@ -447,9 +446,6 @@ class PairingForegroundService : Service() {
                                 PairingEvent.ApplyFailed(event.error)
                             else -> event
                         }
-                        if (pairedEvent is PairingEvent.ApplyFailed) {
-                            applyFailureState = PairingFailureFeedback.forApply(pairedEvent.error).notification
-                        }
                         feedback.handle(pairedEvent)
                     }
                 }
@@ -582,17 +578,10 @@ class PairingForegroundService : Service() {
     )
 
     private fun refreshPairingSetupNotification() {
-        if (!session.isActive || !ensureCurrentSetup() || isPairingCompleting) return
+        // Apply failures already publish their retry action through the workflow feedback.
+        if (!session.isActive || !ensureCurrentSetup() || isPairingCompleting || session.hasPaired) return
         val state = readPairingSetupState()
         notificationRefresh.observeSetup(state)
-        if (session.hasPaired) {
-            if (pairingJob == null) {
-                PairingNotificationHelper.showPairingNotification(
-                    this, requireNotNull(session.id), state = applyFailureState, canRetryApply = true
-                )
-            }
-            return
-        }
         when (val update = notificationRefresh.takeUpdate(blocked = pairingJob != null)) {
             null -> return
             is PairingNotificationRefreshState.Update.DiscoveryFailed -> {

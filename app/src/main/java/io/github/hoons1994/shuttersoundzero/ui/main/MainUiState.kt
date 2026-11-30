@@ -12,6 +12,7 @@ data class MainUiState(
     val setupIssue: SetupIssue? = null,
     val pendingPairingTarget: Boolean? = null,
     val pendingPairingIdentityReset: Boolean = false,
+    val pendingPairingAuthenticated: Boolean = false,
     @StringRes val infoMessage: Int? = null,
     @StringRes val errorMessage: Int? = null,
     val showSwitchFailureHelp: Boolean = false,

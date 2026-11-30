@@ -50,27 +50,40 @@ class MainScreenViewModel internal constructor(
 
     private val _uiState = MutableStateFlow(createInitialState())
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
+    private val pairingSetupListener = prefs.registerPairingSetupListener {
+        _uiState.update { it.withPairingSetupState() }
+    }
 
     init {
         prefs.ensureSoftwareUpdateBaseline(android.os.Build.FINGERPRINT)
         refreshState()
     }
 
+    override fun onCleared() {
+        prefs.unregisterPairingSetupListener(pairingSetupListener)
+    }
+
+    private fun MainUiState.withPairingSetupState(): MainUiState {
+        val request = prefs.pendingPairingSetup()
+        return copy(
+            setupIssue = prefs.lastSetupIssue,
+            pendingPairingTarget = request?.targetMuted,
+            pendingPairingIdentityReset = request?.resetIdentity == true,
+            pendingPairingAuthenticated = request?.authenticated == true
+        )
+    }
+
     private fun createInitialState(): MainUiState {
         val app = getApplication<Application>()
         val hasPermission = !prefs.isPermissionRevokedByUser && CscMuteManager.hasWritePermission(app)
         val isMuted = CscMuteManager.readCscMutedState(app)
-        val pendingSetup = prefs.pendingPairingSetup()
         return MainUiState(
             isCscMuted = isMuted,
             hasCscPermission = hasPermission,
             isDeveloperOptionsEnabled = DeveloperOptionsManager.isDeveloperOptionsEnabled(app),
             isWirelessDebuggingEnabled = wirelessDebuggingState(app),
-            setupIssue = prefs.lastSetupIssue,
-            pendingPairingTarget = pendingSetup?.targetMuted,
-            pendingPairingIdentityReset = pendingSetup?.resetIdentity == true,
             systemVolume = readSystemVolume()
-        )
+        ).withPairingSetupState()
     }
 
     fun refreshState() {
@@ -92,11 +105,8 @@ class MainScreenViewModel internal constructor(
                 isCscMuted = isMuted,
                 hasCscPermission = perm,
                 isDeveloperOptionsEnabled = DeveloperOptionsManager.isDeveloperOptionsEnabled(app),
-                setupIssue = prefs.lastSetupIssue,
-                pendingPairingTarget = pendingSetup?.targetMuted,
-                pendingPairingIdentityReset = pendingSetup?.resetIdentity == true,
                 systemVolume = readSystemVolume().copy(requested = current.systemVolume.requested)
-            )
+            ).withPairingSetupState()
         }
     }
 
@@ -222,10 +232,7 @@ class MainScreenViewModel internal constructor(
             adbManager.clearDiscoveredPorts()
         }
         _uiState.update {
-            it.copy(
-                setupIssue = if (resumeApply) prefs.lastSetupIssue else null,
-                pendingPairingTarget = targetMuted,
-                pendingPairingIdentityReset = request.resetIdentity,
+            it.withPairingSetupState().copy(
                 cameraMuteFailure = null,
                 pendingCameraMuteTarget = null,
                 showSwitchFailureHelp = false,
@@ -244,7 +251,6 @@ class MainScreenViewModel internal constructor(
 
     fun reportLocalNetworkPermissionDenied() {
         prefs.lastSetupIssue = SetupIssue.LOCAL_NETWORK_PERMISSION
-        _uiState.update { it.copy(setupIssue = SetupIssue.LOCAL_NETWORK_PERMISSION) }
     }
 
     fun reportNotificationRecoveryFailure() {
@@ -322,11 +328,8 @@ class MainScreenViewModel internal constructor(
                 if (adbResult.isSuccess) {
                     val wirelessCleanup = adbResult.getOrThrow().wirelessCleanup
                     _uiState.update {
-                        it.copy(
+                        it.withPairingSetupState().copy(
                             isWirelessDebuggingEnabled = wirelessDebuggingState(app),
-                            setupIssue = prefs.lastSetupIssue,
-                            pendingPairingTarget = prefs.pendingPairingTarget,
-                            pendingPairingIdentityReset = prefs.pendingPairingSetup()?.resetIdentity == true,
                             infoMessage = when {
                                 enableMute && wirelessCleanup.isSuccess ->
                                     R.string.main_mute_applied_wireless_disabled

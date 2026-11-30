@@ -264,6 +264,41 @@ class MainPermissionRecoveryInstrumentedTest {
         }
     }
 
+    @Test fun legacyRestoreShowsApplyFailureLiveAndResumesAfterPermissionDenial() {
+        composeTestRule.runOnIdle {
+            // Model a restored v1.6.3 request with no explicit authentication key.
+            val stored = application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            assertTrue(stored.edit()
+                .putBoolean("pending_pairing_target", false)
+                .putString("last_setup_issue", SetupIssue.PAIRING_CONNECTION.name)
+                .remove("pairing_authenticated")
+                .remove("pairing_reset_identity")
+                .commit())
+            prefs.lastSetupIssue = SetupIssue.CAMERA_APPLY
+            assertEquals(SetupIssue.CAMERA_APPLY, viewModel.uiState.value.setupIssue)
+            assertFalse(stored.contains("pairing_authenticated"))
+
+            viewModel.prepareAfterPermissionSettings(resumePairing = true)
+            viewModel.resumeAfterPermissionSettings(context)
+            assertEquals(SetupIssue.LOCAL_NETWORK_PERMISSION, viewModel.uiState.value.setupIssue)
+            assertTrue(viewModel.uiState.value.pendingPairingAuthenticated)
+            assertEquals(0, context.serviceStarts)
+        }
+        composeTestRule.onNodeWithText(targetString(R.string.pairing_action_retry_apply)).assertHasClickAction()
+        composeTestRule.onNodeWithText(targetString(R.string.setup_allow_network)).assertExists()
+
+        composeTestRule.runOnIdle {
+            viewModel.prepareAfterPermissionSettings(resumePairing = true)
+            permissionGranted = true
+            viewModel.resumeAfterPermissionSettings(context)
+            assertEquals(1, context.serviceStarts)
+            val intent = requireNotNull(context.lastServiceIntent)
+            assertFalse(intent.getBooleanExtra("target_muted", true))
+            assertFalse(intent.getBooleanExtra("reset_identity", true))
+            assertEquals(R.string.pairing_help_connection_retry, viewModel.uiState.value.infoMessage)
+        }
+    }
+
     @Test fun explicitRestoreCanProbeAnUnreadableWirelessSetting() {
         permissionGranted = true
         wirelessEnabled = null

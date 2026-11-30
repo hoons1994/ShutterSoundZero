@@ -50,15 +50,17 @@ internal fun StatusHeroCard(
     onPrimaryAction: (() -> Unit)?,
     onCameraAction: () -> Unit,
     waitingForCode: Boolean = false,
-    recovery: NotificationRecovery = NotificationRecovery.IDLE
+    recovery: NotificationRecovery = NotificationRecovery.IDLE,
+    pairingAuthenticated: Boolean = false
 ) {
     val hasSetupIssue = status == HomeStatus.SETUP_REQUIRED && setupIssue != null
+    val retryingApply = setupIssue == SetupIssue.CAMERA_APPLY || (hasSetupIssue && pairingAuthenticated)
     val title = when (status) {
         HomeStatus.APPLYING -> stringResource(R.string.camera_settings_applying)
         HomeStatus.READY -> stringResource(R.string.home_applied)
         HomeStatus.REAPPLY_REQUIRED -> stringResource(R.string.home_reapply_needed)
         HomeStatus.STATE_UNKNOWN -> stringResource(R.string.csc_state_unknown_title)
-        HomeStatus.SETUP_REQUIRED -> if (setupIssue == SetupIssue.CAMERA_APPLY) {
+        HomeStatus.SETUP_REQUIRED -> if (retryingApply) {
             stringResource(R.string.home_retry_connection)
         } else if (hasSetupIssue) {
             stringResource(R.string.home_restart_setup)
@@ -109,7 +111,7 @@ internal fun StatusHeroCard(
         HomeStatus.SETUP_REQUIRED -> when {
             waitingForCode -> stringResource(R.string.pairing_restore_notification)
             isInProgress -> stringResource(R.string.home_busy)
-            setupIssue == SetupIssue.CAMERA_APPLY -> stringResource(R.string.pairing_action_retry_apply)
+            retryingApply -> stringResource(R.string.pairing_action_retry_apply)
             hasSetupIssue -> stringResource(R.string.home_restart)
             else -> stringResource(R.string.home_start)
         }

@@ -71,7 +71,8 @@ class PreferencesRepositoryInstrumentedTest {
         val repository = PreferencesRepository(context)
         val legacy = requireNotNull(repository.pendingPairingSetup())
         assertTrue(legacy.authenticated)
-        repository.recordPairingAuthenticated(legacy.revision)
+        repository.lastSetupIssue = SetupIssue.LOCAL_NETWORK_PERMISSION
+        assertTrue(requireNotNull(PreferencesRepository(context).pendingPairingSetup()).authenticated)
         repository.lastSetupIssue = null
         assertTrue(requireNotNull(PreferencesRepository(context).pendingPairingSetup()).authenticated)
 
