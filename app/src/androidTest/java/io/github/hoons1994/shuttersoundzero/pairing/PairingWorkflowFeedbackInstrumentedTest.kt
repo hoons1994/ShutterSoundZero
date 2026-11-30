@@ -3,8 +3,13 @@ package io.github.hoons1994.shuttersoundzero.pairing
 import android.content.Context
 import android.os.Build
 import androidx.test.core.app.ApplicationProvider
+import io.github.hoons1994.shuttersoundzero.R
+import io.github.hoons1994.shuttersoundzero.core.adb.LocalNetworkPermissionRequiredException
 import io.github.hoons1994.shuttersoundzero.data.PreferencesRepository
 import io.github.hoons1994.shuttersoundzero.data.SetupIssue
+import io.github.hoons1994.shuttersoundzero.data.withAppLanguage
+import io.github.hoons1994.shuttersoundzero.ui.notification.PairingNotificationHelper
+import io.github.hoons1994.shuttersoundzero.ui.notification.PairingNotificationState
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
@@ -90,6 +95,21 @@ class PairingWorkflowFeedbackInstrumentedTest {
         assertFalse(completing)
         assertEquals(1, failures)
         assertEquals(SetupIssue.CAMERA_APPLY, prefs.lastSetupIssue)
+    }
+
+    @Test fun applyPermissionFailureShowsSettingsAndApplyRetryWithoutCodeInput() {
+        val error = LocalNetworkPermissionRequiredException()
+        feedback({ Result.success(Unit) }).handle(PairingEvent.ApplyFailed(error))
+        assertEquals(SetupIssue.LOCAL_NETWORK_PERMISSION, prefs.lastSetupIssue)
+        val state = PairingFailureFeedback.forApply(error).notification
+        assertEquals(PairingNotificationState.LOCAL_NETWORK_PERMISSION_REQUIRED, state)
+        val notification = PairingNotificationHelper.buildPairingNotification(
+            context, "permission-regression", pairingPort = 37123, state = state, canRetryApply = true
+        )
+        val strings = context.withAppLanguage()
+        assertTrue(notification.actions.any { it.title.toString() == strings.getString(R.string.pairing_action_permission_settings) })
+        assertTrue(notification.actions.any { it.title.toString() == strings.getString(R.string.pairing_action_retry_apply) })
+        assertTrue(notification.actions.none { !it.remoteInputs.isNullOrEmpty() })
     }
 
     @Test fun failedCompletionResetsTheFlagBeforeTheErrorIsPropagated() {

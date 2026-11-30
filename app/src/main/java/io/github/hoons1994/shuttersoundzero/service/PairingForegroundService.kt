@@ -17,9 +17,8 @@ import androidx.core.content.ContextCompat
 import io.github.hoons1994.shuttersoundzero.AppDependencies
 import io.github.hoons1994.shuttersoundzero.pairing.PairingWorkflow
 import io.github.hoons1994.shuttersoundzero.pairing.PairingEvent
-import io.github.hoons1994.shuttersoundzero.core.adb.AdbServiceNotFoundException
-import io.github.hoons1994.shuttersoundzero.core.adb.AdbConnectionFailedException
 import java.net.SocketTimeoutException
+import java.io.IOException
 import io.github.hoons1994.shuttersoundzero.pairing.PairingWorkflowFeedback
 import io.github.hoons1994.shuttersoundzero.MainActivity
 import io.github.hoons1994.shuttersoundzero.R
@@ -42,6 +41,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -72,17 +72,15 @@ class PairingForegroundService : Service() {
         private const val ACTION_RETRY_APPLY = "io.github.hoons1994.shuttersoundzero.action.RETRY_PAIRING_APPLY"
         private const val EXTRA_DEV_OPTIONS_OFF = "dev_options_off"
         private const val EXTRA_PAIRING_CODE = "pairing_code"
-        private const val EXTRA_RESUME_APPLY = "resume_apply"
         private const val EXTRA_TARGET_MUTED = "target_muted"
         private const val EXTRA_RESET_IDENTITY = "reset_identity"
         private const val EXTRA_SETUP_REVISION = "setup_revision"
 
-        fun start(context: Context, isDevOptionsOff: Boolean, resumeApply: Boolean = false, targetMuted: Boolean = true,
+        fun start(context: Context, isDevOptionsOff: Boolean, targetMuted: Boolean = true,
                   resetIdentity: Boolean = false, setupRevision: Long? = null) {
             val intent = Intent(context, PairingForegroundService::class.java).apply {
                 action = ACTION_START
                 putExtra(EXTRA_DEV_OPTIONS_OFF, isDevOptionsOff)
-                putExtra(EXTRA_RESUME_APPLY, resumeApply)
                 putExtra(EXTRA_TARGET_MUTED, targetMuted)
                 putExtra(EXTRA_RESET_IDENTITY, resetIdentity)
                 if (setupRevision != null) putExtra(EXTRA_SETUP_REVISION, setupRevision)
@@ -165,8 +163,7 @@ class PairingForegroundService : Service() {
                     sameSetup && pairingJob?.isActive == true -> Unit
                     request.resetIdentity -> startPairing(targetMuted)
                     sameSetup && session.hasPaired -> retryApply()
-                    prefs.lastSetupIssue == SetupIssue.CAMERA_APPLY && intent.getBooleanExtra(EXTRA_RESUME_APPLY, false) ->
-                        startApplyRecovery(targetMuted)
+                    request.authenticated -> startApplyRecovery(targetMuted)
                     else -> startPairing(targetMuted)
                 }
             }
@@ -397,7 +394,6 @@ class PairingForegroundService : Service() {
 
     private fun launchWorkflow(code: String?) {
         isPairingCompleting = false
-        prefs.lastSetupIssue = null
 
         startForeground(
             PairingNotificationHelper.NOTIFICATION_ID,
@@ -422,12 +418,18 @@ class PairingForegroundService : Service() {
                 val workflow = PairingWorkflow(
                     discoveredPort = { adbManager.lastDiscoveredPairingPort },
                     pair = { port, pairingCode ->
-                        adbManager.pairLocal(
+                        val result = adbManager.pairLocal(
                             port, pairingCode,
                             resetIdentity = prefs.pendingPairingSetup()?.resetIdentity == true,
                             isCurrent = { prefs.pairingSetupRevision == revision },
                             onIdentityReset = { prefs.pairingIdentityReset(revision) }
                         )
+                        if (result.isSuccess) {
+                            withContext(Dispatchers.IO) {
+                                prefs.recordPairingAuthenticated(revision)
+                            }
+                        }
+                        result
                     },
                     applyCameraMute = { target ->
                         AppDependencies.cameraSettings(this@PairingForegroundService)
@@ -446,15 +448,23 @@ class PairingForegroundService : Service() {
                             else -> event
                         }
                         if (pairedEvent is PairingEvent.ApplyFailed) {
-                            applyFailureState = if (pairedEvent.error is AdbServiceNotFoundException ||
-                                pairedEvent.error is AdbConnectionFailedException) {
-                                PairingNotificationState.CONNECTION_RETRY
-                            } else PairingNotificationState.CAMERA_APPLY_FAILED
+                            applyFailureState = PairingFailureFeedback.forApply(pairedEvent.error).notification
                         }
                         feedback.handle(pairedEvent)
                     }
                 }
-                if (code == null) workflow.retryApply(handleEvent) else workflow.run(code, handleEvent)
+                if (code == null) {
+                    // Persist evidence from older installs before replacing their last error.
+                    try {
+                        withContext(Dispatchers.IO) { prefs.recordPairingAuthenticated(revision) }
+                    } catch (error: IOException) {
+                        handleEvent(PairingEvent.ApplyFailed(error))
+                        return@launch
+                    }
+                    workflow.retryApply(handleEvent)
+                } else {
+                    workflow.run(code, handleEvent)
+                }
             } finally {
                 // 이전 세대의 늦은 finally가 새 pairingJob 참조를 지우지 못하게 한다.
                 if (pairingGeneration.isCurrent(generation) && pairingJob === coroutineContext[Job]) {
@@ -577,7 +587,9 @@ class PairingForegroundService : Service() {
         notificationRefresh.observeSetup(state)
         if (session.hasPaired) {
             if (pairingJob == null) {
-                PairingNotificationHelper.showPairingNotification(this, requireNotNull(session.id), state = applyFailureState)
+                PairingNotificationHelper.showPairingNotification(
+                    this, requireNotNull(session.id), state = applyFailureState, canRetryApply = true
+                )
             }
             return
         }

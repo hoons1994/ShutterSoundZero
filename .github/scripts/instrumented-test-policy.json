@@ -59,6 +59,7 @@
       "donationInvitationRequiresVerifiedMuteAndIsClaimedOnlyOnceAcrossRecreation",
       "explicitPermissionRevoke_clearsLinkageHistory",
       "initialNoticeMigration_distinguishesFreshAndExistingInstall",
+      "legacyApplyFailureKeepsAuthenticationUntilTheRequestIsInvalidated",
       "pendingRestoreTargetSurvivesRepositoryRecreationAndCanBeCleared",
       "permissionRevokedFlag_persistsAcrossRepositoryInstances",
       "restoringBeforeInvitationIsShownClearsOnlyThePendingInvitation",
@@ -80,6 +81,7 @@
   },
   "io.github.hoons1994.shuttersoundzero.pairing.PairingRestoreInstrumentedTest": {
     "methods": [
+      "authenticatedRestoreSurvivesRecreationAndPermissionFailureWithoutAnotherCode",
       "rePairingRestoresCscAndDisablesMuteOnBoot",
       "supersededSetupStopsAtConnectionGrantAndCscBoundaries",
       "verifiedDirectChangeSupersedesAnOlderOppositeSetupInBothDirections"
@@ -87,6 +89,7 @@
   },
   "io.github.hoons1994.shuttersoundzero.pairing.PairingWorkflowFeedbackInstrumentedTest": {
     "methods": [
+      "applyPermissionFailureShowsSettingsAndApplyRetryWithoutCodeInput",
       "cancellationIsPropagatedAndDoesNotLeaveCompletionBlocked",
       "cleanupExceptionKeepsInitialPairingAndAppliedTargetSuccessful",
       "cleanupFailureResultAlsoKeepsTheVerifiedPairingSuccess",

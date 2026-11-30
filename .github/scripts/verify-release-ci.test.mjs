@@ -53,8 +53,13 @@ test('dependency publication is required as well as snapshot generation', () => 
 test('release preflight requires Scorecard including its SAST coverage guard', () => {
   const scorecard = requiredWorkflows.find(workflow => workflow.path === 'scorecard.yml');
   assert.ok(scorecard);
-  assert.throws(() => verifyJobs([{ name: 'OpenSSF Scorecard', status: 'completed', conclusion: 'failure' }], scorecard.jobs, scorecard.path));
-  assert.throws(() => verifyJobs([{ name: 'OpenSSF Scorecard', status: 'completed', conclusion: 'skipped' }], scorecard.jobs, scorecard.path));
+  const analysis = passedJobs(['OpenSSF Scorecard']);
+  assert.throws(() => verifyJobs(analysis, scorecard.jobs, scorecard.path), /Verify SAST coverage/);
+  for (const conclusion of ['failure', 'skipped']) {
+    assert.throws(() => verifyJobs([
+      ...analysis, { name: 'Verify SAST coverage', status: 'completed', conclusion },
+    ], scorecard.jobs, scorecard.path), /Verify SAST coverage/);
+  }
   verifyJobs(passedJobs(scorecard.jobs), scorecard.jobs, scorecard.path);
 });
 

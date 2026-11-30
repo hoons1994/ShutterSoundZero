@@ -67,6 +67,13 @@ class ResultTests(unittest.TestCase):
         policy = results.load_policy(Path(__file__).with_name('instrumented-test-policy.json'), 'app/src/androidTest/java')
         self.assertGreater(len(policy), 0)
 
+    def test_test_file_with_only_unrecognized_methods_is_rejected(self):
+        source = Path(self.tmp.name) / 'BacktickTest.kt'
+        source.write_text('package example\nclass BacktickTest { @Test fun `opens camera`() {} }\n',
+                          encoding='utf-8')
+        with self.assertRaisesRegex(results.InvalidResults, 'Unrecognized @Test declaration'):
+            results.source_tests(self.tmp.name)
+
     def test_all_skipped_is_not_an_execution(self):
         with self.assertRaisesRegex(results.InvalidResults, 'ZERO_EXECUTED'):
             self.write(replace='<testsuite><testcase classname="Common" name="works"><skipped/></testcase></testsuite>')

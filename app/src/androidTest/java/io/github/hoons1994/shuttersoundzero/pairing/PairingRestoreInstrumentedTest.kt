@@ -8,6 +8,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.github.hoons1994.shuttersoundzero.camera.CameraSettingsRepository
 import io.github.hoons1994.shuttersoundzero.core.CscMuteManager
 import io.github.hoons1994.shuttersoundzero.core.adb.AdbCommandSession
+import io.github.hoons1994.shuttersoundzero.core.adb.LocalNetworkPermissionRequiredException
 import io.github.hoons1994.shuttersoundzero.data.PreferencesRepository
 import io.github.hoons1994.shuttersoundzero.data.SetupIssue
 import kotlinx.coroutines.runBlocking
@@ -71,6 +72,49 @@ class PairingRestoreInstrumentedTest {
                 assertNull(prefs.pendingPairingTarget)
                 assertNull(prefs.lastSetupIssue)
             }
+        }
+    }
+
+    @Test fun authenticatedRestoreSurvivesRecreationAndPermissionFailureWithoutAnotherCode() = runBlocking {
+        withCameraRepository { context, prefs, repository ->
+            shell("settings put system ${CscMuteManager.CSC_KEY} 0")
+            prefs.shouldMuteOnBoot = true
+            val request = prefs.beginPairingSetup(false)
+            prefs.recordPairingAuthenticated(request.revision)
+
+            val reloaded = PreferencesRepository(context)
+            val pending = requireNotNull(reloaded.pendingPairingSetup())
+            assertEquals(request.revision, pending.revision)
+            assertTrue(pending.authenticated)
+            assertFalse(pending.targetMuted)
+            assertNull(reloaded.lastSetupIssue)
+
+            val denied = LocalNetworkPermissionRequiredException()
+            val events = mutableListOf<PairingEvent>()
+            var allowed = false
+            val workflow = PairingWorkflow(
+                discoveredPort = { error("Apply recovery must not look for a pairing-code port") },
+                pair = { _, _ -> error("Apply recovery must not submit another code") },
+                applyCameraMute = { target ->
+                    if (!allowed) Result.failure(denied)
+                    else repository.applyCameraMuteViaAdb(pending.revision, targetMuted = target)
+                },
+                targetMuted = pending.targetMuted
+            )
+            workflow.retryApply(events::add)
+            assertEquals(PairingEvent.ApplyFailed(denied), events.last())
+            reloaded.lastSetupIssue = PairingFailureFeedback.forApply(denied).issue
+            assertEquals(pending, PreferencesRepository(context).pendingPairingSetup())
+            assertTrue(reloaded.shouldMuteOnBoot)
+
+            allowed = true
+            workflow.retryApply(events::add)
+            assertEquals(PairingEvent.ApplySucceeded, events.last())
+            assertEquals("1", Settings.System.getString(context.contentResolver, CscMuteManager.CSC_KEY))
+            assertFalse(reloaded.shouldMuteOnBoot)
+            reloaded.finishPairingSetup(pending.revision)
+            assertNull(PreferencesRepository(context).pendingPairingSetup())
+            assertFalse(reloaded.beginPairingSetup(true).authenticated)
         }
     }
 

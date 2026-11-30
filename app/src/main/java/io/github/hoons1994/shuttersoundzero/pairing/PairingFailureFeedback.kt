@@ -1,5 +1,7 @@
 package io.github.hoons1994.shuttersoundzero.pairing
 
+import io.github.hoons1994.shuttersoundzero.core.adb.AdbConnectionFailedException
+import io.github.hoons1994.shuttersoundzero.core.adb.AdbServiceNotFoundException
 import io.github.hoons1994.shuttersoundzero.core.adb.LocalNetworkPermissionRequiredException
 import io.github.hoons1994.shuttersoundzero.data.SetupIssue
 import io.github.hoons1994.shuttersoundzero.ui.notification.PairingNotificationState
@@ -7,6 +9,16 @@ import io.github.muntashirakon.adb.PairingFailureException
 
 internal data class PairingFailureFeedback(val issue: SetupIssue, val notification: PairingNotificationState) {
     companion object {
+        fun forApply(error: Throwable?): PairingFailureFeedback = when (error) {
+            is LocalNetworkPermissionRequiredException -> PairingFailureFeedback(
+                SetupIssue.LOCAL_NETWORK_PERMISSION, PairingNotificationState.LOCAL_NETWORK_PERMISSION_REQUIRED
+            )
+            is AdbServiceNotFoundException, is AdbConnectionFailedException -> PairingFailureFeedback(
+                SetupIssue.CAMERA_APPLY, PairingNotificationState.CONNECTION_RETRY
+            )
+            else -> PairingFailureFeedback(SetupIssue.CAMERA_APPLY, PairingNotificationState.CAMERA_APPLY_FAILED)
+        }
+
         fun from(error: Throwable?): PairingFailureFeedback {
             val issue = when {
                 error is LocalNetworkPermissionRequiredException -> SetupIssue.LOCAL_NETWORK_PERMISSION

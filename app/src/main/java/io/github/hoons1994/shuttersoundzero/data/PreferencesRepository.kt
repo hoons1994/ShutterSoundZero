@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import io.github.hoons1994.shuttersoundzero.data.model.AppThemeMode
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -166,7 +167,12 @@ class PreferencesRepository(context: Context) {
             else putString(KEY_LAST_SETUP_ISSUE, value.name)
         }
 
-    internal data class PairingSetupRequest(val revision: Long, val targetMuted: Boolean, val resetIdentity: Boolean)
+    internal data class PairingSetupRequest(
+        val revision: Long,
+        val targetMuted: Boolean,
+        val resetIdentity: Boolean,
+        val authenticated: Boolean = false
+    )
 
     internal val pairingSetupRevision: Long
         get() = prefs.getLong(KEY_PAIRING_SETUP_REVISION, 0)
@@ -183,7 +189,12 @@ class PreferencesRepository(context: Context) {
 
     internal fun pendingPairingSetup(): PairingSetupRequest? = synchronized(PAIRING_SETUP_LOCK) {
         pendingPairingTarget?.let {
-            PairingSetupRequest(pairingSetupRevision, it, prefs.getBoolean(KEY_PAIRING_RESET_IDENTITY, false))
+            val resetIdentity = prefs.getBoolean(KEY_PAIRING_RESET_IDENTITY, false)
+            // v1.6.3 and earlier stored apply failure as the only evidence of completed pairing.
+            val authenticated = !resetIdentity && prefs.getBoolean(
+                KEY_PAIRING_AUTHENTICATED, lastSetupIssue == SetupIssue.CAMERA_APPLY
+            )
+            PairingSetupRequest(pairingSetupRevision, it, resetIdentity, authenticated)
         }
     }
 
@@ -194,7 +205,8 @@ class PreferencesRepository(context: Context) {
                 putLong(KEY_PAIRING_SETUP_REVISION, revision)
                 putBoolean(KEY_PENDING_PAIRING_TARGET, targetMuted)
                 putBoolean(KEY_PAIRING_RESET_IDENTITY, resetIdentity)
-                if (resetIdentity) remove(KEY_LAST_SETUP_ISSUE)
+                putBoolean(KEY_PAIRING_AUTHENTICATED, false)
+                remove(KEY_LAST_SETUP_ISSUE)
             }
             PairingSetupRequest(revision, targetMuted, resetIdentity)
         }
@@ -203,9 +215,28 @@ class PreferencesRepository(context: Context) {
         if (pairingSetupRevision == revision) prefs.edit { remove(KEY_PAIRING_RESET_IDENTITY) }
     }
 
+    /** Called on IO before starting apply, so a killed process can recover the same request. */
+    @SuppressLint("ApplySharedPref")
+    internal fun recordPairingAuthenticated(revision: Long) = withCurrentPairingSetup(revision) {
+        if (pendingPairingTarget == null || prefs.getBoolean(KEY_PAIRING_RESET_IDENTITY, false)) {
+            throw CancellationException("No current setup eligible for apply")
+        }
+        if (prefs.getBoolean(KEY_PAIRING_AUTHENTICATED, false)) return@withCurrentPairingSetup
+        val hadSavedState = prefs.contains(KEY_PAIRING_AUTHENTICATED)
+        if (!prefs.edit().putBoolean(KEY_PAIRING_AUTHENTICATED, true).commit()) {
+            // A failed commit may still have changed the in-memory preferences.
+            prefs.edit {
+                if (hadSavedState) putBoolean(KEY_PAIRING_AUTHENTICATED, false)
+                else remove(KEY_PAIRING_AUTHENTICATED)
+            }
+            throw IOException("Unable to persist successful pairing")
+        }
+    }
+
     internal fun invalidatePairingAuthentication() = synchronized(PAIRING_SETUP_LOCK) {
         prefs.edit {
             putLong(KEY_PAIRING_SETUP_REVISION, pairingSetupRevision + 1)
+            putBoolean(KEY_PAIRING_AUTHENTICATED, false)
             if (lastSetupIssue == SetupIssue.CAMERA_APPLY) remove(KEY_LAST_SETUP_ISSUE)
         }
     }
@@ -227,6 +258,7 @@ class PreferencesRepository(context: Context) {
         putLong(KEY_PAIRING_SETUP_REVISION, revision + 1)
         remove(KEY_PENDING_PAIRING_TARGET)
         remove(KEY_PAIRING_RESET_IDENTITY)
+        remove(KEY_PAIRING_AUTHENTICATED)
         remove(KEY_LAST_SETUP_ISSUE)
     }
 
@@ -280,6 +312,7 @@ class PreferencesRepository(context: Context) {
         private const val KEY_PENDING_PAIRING_TARGET = "pending_pairing_target"
         private const val KEY_PAIRING_SETUP_REVISION = "pairing_setup_revision"
         private const val KEY_PAIRING_RESET_IDENTITY = "pairing_reset_identity"
+        private const val KEY_PAIRING_AUTHENTICATED = "pairing_authenticated"
         private val PAIRING_SETUP_LOCK = Any()
         private const val KEY_APP_LOCK_ENABLED = "app_lock_enabled"
         private const val KEY_APP_THEME_MODE = "app_theme_mode"

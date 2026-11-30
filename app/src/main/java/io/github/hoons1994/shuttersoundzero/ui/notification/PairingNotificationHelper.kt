@@ -123,7 +123,8 @@ object PairingNotificationHelper {
         sessionId: String,
         pairingPort: Int? = null,
         state: PairingNotificationState? = null,
-        isDevOptionsOff: Boolean = false
+        isDevOptionsOff: Boolean = false,
+        canRetryApply: Boolean = false
     ): Notification {
         val strings = context.withAppLanguage().resources
         createNotificationChannel(context)
@@ -216,7 +217,8 @@ object PairingNotificationHelper {
         }
 
         val retryApply = state == PairingNotificationState.CONNECTION_RETRY ||
-            state == PairingNotificationState.CAMERA_APPLY_FAILED
+            state == PairingNotificationState.CAMERA_APPLY_FAILED ||
+            (state == PairingNotificationState.LOCAL_NETWORK_PERMISSION_REQUIRED && canRetryApply)
         if (retryApply) {
             builder.addAction(NotificationCompat.Action.Builder(
                 R.mipmap.ic_launcher,
@@ -315,14 +317,16 @@ object PairingNotificationHelper {
         sessionId: String,
         pairingPort: Int? = null,
         state: PairingNotificationState? = null,
-        isDevOptionsOff: Boolean = false
+        isDevOptionsOff: Boolean = false,
+        canRetryApply: Boolean = false
     ) {
         val notification = buildPairingNotification(
             context = context,
             sessionId = sessionId,
             pairingPort = pairingPort,
             state = state,
-            isDevOptionsOff = isDevOptionsOff
+            isDevOptionsOff = isDevOptionsOff,
+            canRetryApply = canRetryApply
         )
         try {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
