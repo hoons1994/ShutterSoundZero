@@ -25,17 +25,21 @@ class SetupSettingsNavigatorInstrumentedTest {
             val prefs = PreferencesRepository.getInstance(application)
             val savedPort = prefs.lastConnectPort
             val savedIssue = prefs.lastSetupIssue
+            val request = prefs.beginPairingSetup(true)
             try {
                 val viewModel = MainScreenViewModel(application, androidx.lifecycle.SavedStateHandle())
+                prefs.recordPairingAuthenticated(request.revision)
                 prefs.lastConnectPort = 43210
                 prefs.lastSetupIssue = SetupIssue.CAMERA_APPLY
                 val context = RecordingContext(application, 0)
                 viewModel.startNotificationPairing(context)
                 assertEquals(43210, prefs.lastConnectPort)
                 assertEquals(SetupIssue.CAMERA_APPLY, prefs.lastSetupIssue)
-                assertTrue(context.serviceIntent!!.getBooleanExtra("resume_apply", false))
-                assertFalse(viewModel.uiState.value.infoMessage?.let(application::getString).orEmpty().contains(application.getString(R.string.pairing_action_enter_code)))
+                assertEquals(request.revision, context.serviceIntent!!.getLongExtra("setup_revision", -1L))
+                assertTrue(requireNotNull(prefs.pendingPairingSetup()).authenticated)
+                assertEquals(R.string.pairing_help_connection_retry, viewModel.uiState.value.infoMessage)
             } finally {
+                prefs.finishPairingSetup(request.revision)
                 prefs.lastConnectPort = savedPort
                 prefs.lastSetupIssue = savedIssue
             }
@@ -91,6 +95,7 @@ class SetupSettingsNavigatorInstrumentedTest {
             val prefs = PreferencesRepository.getInstance(application)
             val savedPort = prefs.lastConnectPort
             val savedIssue = prefs.lastSetupIssue
+            val request = prefs.beginPairingSetup(true)
             try {
                 val context = RecordingContext(application, failures)
                 val viewModel = MainScreenViewModel(application, androidx.lifecycle.SavedStateHandle())
@@ -111,6 +116,7 @@ class SetupSettingsNavigatorInstrumentedTest {
                     assertEquals(SetupIssue.PAIRING_DISCOVERY, prefs.lastSetupIssue)
                 }
             } finally {
+                prefs.finishPairingSetup(request.revision)
                 prefs.lastConnectPort = savedPort
                 prefs.lastSetupIssue = savedIssue
             }

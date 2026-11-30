@@ -279,24 +279,29 @@ class MainPermissionRecoveryInstrumentedTest {
             val intent = requireNotNull(context.lastServiceIntent)
             assertTrue(intent.getBooleanExtra("reset_identity", false))
             assertFalse(intent.getBooleanExtra("target_muted", true))
-            assertFalse(intent.getBooleanExtra("resume_apply", true))
+            assertFalse(requireNotNull(prefs.pendingPairingSetup()).authenticated)
             assertEquals(false, prefs.pendingPairingTarget)
         }
     }
 
     @Test fun ordinaryApplyRetryNeverRequestsIdentityReset() {
         composeTestRule.runOnIdle {
-            prefs.lastSetupIssue = SetupIssue.CAMERA_APPLY
+            val request = prefs.beginPairingSetup(false)
+            prefs.recordPairingAuthenticated(request.revision)
+            prefs.lastSetupIssue = SetupIssue.LOCAL_NETWORK_PERMISSION
             viewModel.startNotificationPairing(context, targetMuted = false)
             val intent = requireNotNull(context.lastServiceIntent)
             assertFalse(intent.getBooleanExtra("reset_identity", true))
-            assertTrue(intent.getBooleanExtra("resume_apply", false))
+            assertEquals(request.revision, intent.getLongExtra("setup_revision", -1L))
+            assertTrue(requireNotNull(prefs.pendingPairingSetup()).authenticated)
+            assertEquals(R.string.pairing_help_connection_retry, viewModel.uiState.value.infoMessage)
         }
     }
 
     @Test fun invalidatedAuthenticationRequiresCodeWithoutChangingTheRestoreGoal() {
         composeTestRule.runOnIdle {
-            prefs.pendingPairingTarget = false
+            val request = prefs.beginPairingSetup(false)
+            prefs.recordPairingAuthenticated(request.revision)
             prefs.lastSetupIssue = SetupIssue.CAMERA_APPLY
             prefs.invalidatePairingAuthentication()
 
@@ -304,7 +309,8 @@ class MainPermissionRecoveryInstrumentedTest {
 
             val intent = requireNotNull(context.lastServiceIntent)
             assertFalse(intent.getBooleanExtra("target_muted", true))
-            assertFalse(intent.getBooleanExtra("resume_apply", true))
+            assertFalse(requireNotNull(prefs.pendingPairingSetup()).authenticated)
+            assertEquals(R.string.main_pairing_code_entry_guidance, viewModel.uiState.value.infoMessage)
             assertFalse(intent.getBooleanExtra("reset_identity", true))
         }
     }

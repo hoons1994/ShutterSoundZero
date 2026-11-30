@@ -17,11 +17,11 @@ def source_tests(source):
             continue
         text = path.read_text(encoding='utf-8-sig')
         methods = re.findall(r'@Test(?:\([^)]*\))?\s+(?:@\w+(?:\([^)]*\))?\s+)*(?:fun|public\s+void)\s+(\w+)\s*\(', text)
-        if not methods:
-            continue
         # Reject unfamiliar annotations/signatures rather than silently shrinking coverage.
         if len(methods) != len(re.findall(r'@Test\b', text)):
             raise InvalidResults(f'Unrecognized @Test declaration: {path}')
+        if not methods:
+            continue
         package = re.search(r'^package\s+([\w.]+)', text, re.M).group(1)
         found[f'{package}.{path.stem}'] = sorted(methods)
     return found

@@ -115,7 +115,8 @@ internal class PairingWorkflowFeedback(
             }
             is PairingEvent.ApplyFailed -> {
                 onFailed()
-                prefs.lastSetupIssue = SetupIssue.CAMERA_APPLY
+                val feedback = PairingFailureFeedback.forApply(event.error)
+                prefs.lastSetupIssue = feedback.issue
                 DiagnosticLogger.record(
                     context,
                     DiagnosticLogger.Stage.ADB_PERMISSION_AND_CSC_APPLY,
@@ -128,7 +129,8 @@ internal class PairingWorkflowFeedback(
                 PairingNotificationHelper.showPairingNotification(
                     context,
                     sessionId = sessionId,
-                    state = PairingNotificationState.CAMERA_APPLY_FAILED
+                    state = feedback.notification,
+                    canRetryApply = true
                 )
                 // Code authentication already succeeded. Keep recovery on the connection/apply step.
             }

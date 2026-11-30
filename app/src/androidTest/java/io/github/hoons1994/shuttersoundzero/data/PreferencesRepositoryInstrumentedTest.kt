@@ -63,6 +63,28 @@ class PreferencesRepositoryInstrumentedTest {
         assertEquals(null, PreferencesRepository(context).pendingPairingTarget)
     }
 
+    @Test fun legacyApplyFailureKeepsAuthenticationUntilTheRequestIsInvalidated() {
+        assertTrue(context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit()
+            .putBoolean("pending_pairing_target", false)
+            .putString("last_setup_issue", SetupIssue.CAMERA_APPLY.name)
+            .commit())
+        val repository = PreferencesRepository(context)
+        val legacy = requireNotNull(repository.pendingPairingSetup())
+        assertTrue(legacy.authenticated)
+        repository.recordPairingAuthenticated(legacy.revision)
+        repository.lastSetupIssue = null
+        assertTrue(requireNotNull(PreferencesRepository(context).pendingPairingSetup()).authenticated)
+
+        repository.invalidatePairingAuthentication()
+        val invalidated = requireNotNull(repository.pendingPairingSetup())
+        assertFalse(invalidated.authenticated)
+        assertFalse(invalidated.targetMuted)
+        org.junit.Assert.assertThrows(kotlinx.coroutines.CancellationException::class.java) {
+            repository.recordPairingAuthenticated(legacy.revision)
+        }
+        assertFalse(requireNotNull(repository.pendingPairingSetup()).authenticated)
+    }
+
     private lateinit var context: Context
     private var prepared = false
 

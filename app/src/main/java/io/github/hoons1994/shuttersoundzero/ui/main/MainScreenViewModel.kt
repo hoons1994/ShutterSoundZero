@@ -213,7 +213,7 @@ class MainScreenViewModel internal constructor(
         } else {
             prefs.beginPairingSetup(targetMuted, resetIdentity)
         }
-        val resumeApply = !request.resetIdentity && prefs.lastSetupIssue == SetupIssue.CAMERA_APPLY
+        val resumeApply = request.authenticated
         val devOptionsOff = !DeveloperOptionsManager.isDeveloperOptionsEnabled(context)
         if (!handleSettingsLaunch(SetupSettingsNavigator.openPairingSetupScreen(context))) return
         if (!resumeApply) {
@@ -223,7 +223,7 @@ class MainScreenViewModel internal constructor(
         }
         _uiState.update {
             it.copy(
-                setupIssue = if (resumeApply) SetupIssue.CAMERA_APPLY else null,
+                setupIssue = if (resumeApply) prefs.lastSetupIssue else null,
                 pendingPairingTarget = targetMuted,
                 pendingPairingIdentityReset = request.resetIdentity,
                 cameraMuteFailure = null,
@@ -232,7 +232,7 @@ class MainScreenViewModel internal constructor(
                 showWirelessDebuggingCleanupHelp = false
             )
         }
-        PairingForegroundService.start(context, devOptionsOff, resumeApply, targetMuted, request.resetIdentity, request.revision)
+        PairingForegroundService.start(context, devOptionsOff, targetMuted, request.resetIdentity, request.revision)
         _uiState.update {
             it.copy(
                 infoMessage = if (resumeApply) R.string.pairing_help_connection_retry
