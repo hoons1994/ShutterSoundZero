@@ -257,6 +257,12 @@ class AppLockAuthenticationInstrumentedTest {
                 composeTestRule.onNodeWithText(
                     if (targetMuted) targetString(R.string.settings_reapply) else targetString(R.string.settings_restore)
                 ).performClick()
+                if (targetMuted) {
+                    composeTestRule.onNodeWithText(targetString(R.string.guide_apply_title)).assertExists()
+                    assertTrue("Guide must wait for final confirmation", appliedTargets.isEmpty())
+                    composeTestRule.onNode(hasText(targetString(R.string.home_reapply)) and
+                        hasAnyAncestor(isDialog())).performClick()
+                }
                 awaitSettingsPermissionDenial()
                 composeTestRule.onNodeWithText(targetString(R.string.pairing_action_permission_settings)).performClick()
                 awaitCondition("App permission settings did not stop MainActivity") { scenario.state == Lifecycle.State.CREATED }

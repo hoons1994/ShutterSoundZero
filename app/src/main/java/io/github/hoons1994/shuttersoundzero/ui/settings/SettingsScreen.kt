@@ -124,7 +124,9 @@ fun SettingsScreen(
     val guideTarget by cameraSettingsViewModel.guideTarget.collectAsState()
     val showReapplyWirelessDebuggingHelp = guideTarget == true
     val showRestoreWirelessDebuggingHelp = guideTarget == false
-    val cameraState = rememberCameraSettingsState()
+    val cameraState = rememberCameraSettingsState(remember(cameraSettingsViewModel) {
+        cameraSettingsViewModel::isWirelessDebuggingEnabled
+    })
     var restoreResultMessage by rememberSaveable { mutableStateOf<Int?>(null) }
     var cameraMuteFailure by rememberSaveable { mutableStateOf<CameraMuteFailure?>(null) }
     var failedCameraMuteTarget by rememberSaveable { mutableStateOf(true) }

@@ -18,27 +18,32 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.hoons1994.shuttersoundzero.core.CscMuteManager
 import io.github.hoons1994.shuttersoundzero.core.DeveloperOptionsManager
 
-internal class CameraSettingsState(context: Context) {
+internal class CameraSettingsState(
+    context: Context,
+    private val wirelessDebuggingState: (Context) -> Boolean? = DeveloperOptionsManager::readWirelessDebuggingEnabled
+) {
     private val context = context.applicationContext
     var isCscMuted by mutableStateOf(CscMuteManager.readCscMutedState(context))
     var developerOptionsEnabled by mutableStateOf(DeveloperOptionsManager.isDeveloperOptionsEnabled(context))
         private set
-    var wirelessDebuggingEnabled by mutableStateOf(DeveloperOptionsManager.readWirelessDebuggingEnabled(context))
+    var wirelessDebuggingEnabled by mutableStateOf(wirelessDebuggingState(context))
         private set
 
     fun refresh() {
         isCscMuted = CscMuteManager.readCscMutedState(context)
         developerOptionsEnabled = DeveloperOptionsManager.isDeveloperOptionsEnabled(context)
-        wirelessDebuggingEnabled = DeveloperOptionsManager.readWirelessDebuggingEnabled(context)
+        wirelessDebuggingEnabled = wirelessDebuggingState(context)
     }
 }
 
 /** Observes device settings only while the settings screen is present. */
 @Composable
-internal fun rememberCameraSettingsState(): CameraSettingsState {
+internal fun rememberCameraSettingsState(
+    wirelessDebuggingState: (Context) -> Boolean? = DeveloperOptionsManager::readWirelessDebuggingEnabled
+): CameraSettingsState {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val state = remember(context) { CameraSettingsState(context) }
+    val state = remember(context, wirelessDebuggingState) { CameraSettingsState(context, wirelessDebuggingState) }
     DisposableEffect(lifecycleOwner, context, state) {
         val settingsObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean) = state.refresh()
