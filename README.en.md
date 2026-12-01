@@ -2,7 +2,7 @@
 
 [한국어](README.md) · [日本語](README.ja.md)
 
-This guide covers **v1.6.2**, which adds pairing notification recovery and an automatic update check when the app opens. [Release notes](https://github.com/hoons1994/ShutterSoundZero/releases/tag/v1.6.2)
+This guide covers **v1.6.5**, which adds step-by-step dialogs for setting up again after a software update, starting with enabling Developer options. Return to the app after each settings step to continue. A valid existing connection can be reused without a new pairing code. [Release notes](https://github.com/hoons1994/ShutterSoundZero/releases/tag/v1.6.5)
 
 ShutterSoundZero changes the Galaxy camera setting (CSC) that forces the shutter sound to play. On phones that honor this setting, the camera can follow the phone’s sound mode. Take a photo with the default camera to check the result. Camera apps, firmware, sound mode, and system volume can all affect what you hear.
 
@@ -14,16 +14,20 @@ ShutterSoundZero changes the Galaxy camera setting (CSC) that forces the shutter
 
 Choose **Settings → Appearance → Language** to change the language for ShutterSoundZero. **Follow system settings** is selected by default. You can also choose **한국어**, **日本語**, or **English**.
 
+### Setting up again after an update
+
+Tap the update notification, Reapply on the home screen, or the reapply action in camera settings to open the guide. If Developer options are off, the guide starts with About phone → Software information → tap Build number 7 times. Return to the app after each step for Wireless debugging and connection or apply instructions. You do not need to reinstall the app.
+
 ## Initial setup
 
 1. Connect to Wi-Fi and open the app. On Android 13 or later, allow notifications so you can enter the pairing code. On Android 17 or later, allow local network access when prompted.
-2. If Developer options are off, tap **Open About phone**, open Software information, and tap Build number seven times. Your phone may ask you to unlock it.
-3. Tap **Start initial setup**. Turn on wireless debugging and open the option to pair using a code. Leave the six-digit code visible.
+2. Tap **Start initial setup**. If Developer options are off, follow the dialog: open About phone → Software information and tap Build number seven times. Complete the screen lock check if asked, then return to the app.
+3. Follow the next dialog to enable Wireless debugging, then return to the app. Tap **Start connection guide** and open the option to pair using a code. Leave the six-digit code visible.
 4. In the ShutterSoundZero notification, tap **Enter code** and enter the six digits. If the code changes, use the new one. After connecting, the app obtains permission to change the setting, disables forced shutter sound, and tries to turn wireless debugging off. If debugging stays on, turn it off yourself.
 
 ## Reapply or restore the camera setting
 
-If a software update resets the camera setting but the connection is still valid, turn on wireless debugging and choose **Settings → Camera settings → Reapply shutter sound setting**. To return to the original behavior, choose **Restore default shutter sound** and confirm. The app checks the value written to the device. It cannot listen for the shutter sound.
+If a software update resets the camera setting, choose **Settings → Camera settings → Reapply shutter sound setting** and follow the dialogs. With a valid existing connection, a new pairing code is not needed. To return to the original behavior, choose **Restore default shutter sound** and confirm. The app checks the value written to the device. It cannot listen for the shutter sound.
 
 **To change the phone’s sound mode only while the camera is open**, use **Camera sound mode routine** in Settings. Choose **Mute** or **Vibrate** and tap **Add routine**. In Modes and Routines, the preset opens as **Camera - Mute** or **Camera - Vibrate**. Check the Camera app condition, the sound mode action, and the option to return to the previous settings when the routine ends. Then save. Enable only one of the two routines. This changes how calls and notifications sound while using the camera. The CSC shutter sound setting is separate. System menu names may vary by device.
 
