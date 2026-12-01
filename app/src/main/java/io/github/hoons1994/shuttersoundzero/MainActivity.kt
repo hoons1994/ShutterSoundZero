@@ -41,6 +41,10 @@ import io.github.hoons1994.shuttersoundzero.ui.settings.CameraSettingsOperationV
 
 class MainActivity : ComponentActivity() {
 
+    companion object {
+        const val ACTION_SETUP_GUIDE = "io.github.hoons1994.shuttersoundzero.action.SETUP_GUIDE"
+    }
+
     private val mainScreenViewModel: MainScreenViewModel by viewModels()
     private val cameraSettingsViewModel: CameraSettingsOperationViewModel by viewModels()
 
@@ -64,6 +68,7 @@ class MainActivity : ComponentActivity() {
     private var localNetworkPermissionRequestedThisSession = false
     private var unlockErrorMessage by mutableStateOf<String?>(null)
     private var showInitialNotice by mutableStateOf(false)
+    private var setupGuideRequested by mutableStateOf(false)
 
     private val runtimePermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
@@ -89,6 +94,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        setupGuideRequested = savedInstanceState?.getBoolean("setupGuideRequested") ?:
+            (intent?.action == ACTION_SETUP_GUIDE)
         pendingRuntimePermission = savedInstanceState?.getString("pendingRuntimePermission")
         localNetworkPermissionRequestedThisSession =
             savedInstanceState?.getBoolean("localNetworkPermissionRequestedThisSession") ?: false
@@ -136,7 +143,11 @@ class MainActivity : ComponentActivity() {
                         )
                     } else {
                         Box(modifier = Modifier.fillMaxSize()) {
-                            MainNavigation(mainScreenViewModel, cameraSettingsViewModel)
+                            MainNavigation(
+                                mainScreenViewModel, cameraSettingsViewModel,
+                                setupGuideRequested = setupGuideRequested,
+                                onSetupGuideHandled = { setupGuideRequested = false }
+                            )
                             if (showInitialNotice) {
                                 FirstRunNoticeDialog(
                                     onConfirm = {
@@ -201,6 +212,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("setupGuideRequested", setupGuideRequested)
         outState.putString("pendingRuntimePermission", pendingRuntimePermission)
         outState.putBoolean("localNetworkPermissionRequestedThisSession", localNetworkPermissionRequestedThisSession)
         super.onSaveInstanceState(outState)

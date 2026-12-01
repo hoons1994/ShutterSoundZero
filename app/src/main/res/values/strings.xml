@@ -123,9 +123,9 @@
 
     <string name="boot_notification_channel_name">카메라 무음 상태 알림</string>
     <string name="boot_notification_channel_description">재부팅·소프트웨어 업데이트 후 카메라 무음 상태 확인 및 재적용 안내</string>
-    <string name="boot_software_updated_linkage_revoked">소프트웨어 업데이트 후 권한 연동이 해제된 상태입니다. 무선 디버깅을 켠 뒤 [1회 설정 시작]을 다시 눌러 주세요. 무선 디버깅이 켜지지 않으면 설정 → 보안 및 개인정보 보호 → 보안 위험 자동 차단을 잠시 끄고, 작업 후 다시 켜 주세요.</string>
-    <string name="boot_software_updated_mute_reset_permission_present">소프트웨어 업데이트 후 카메라 무음 설정이 초기화되었습니다. 무선 디버깅을 켠 뒤 설정 → 카메라 설정에서 [카메라 무음 다시 적용]을 눌러 주세요. 무선 디버깅이 켜지지 않으면 설정 → 보안 및 개인정보 보호 → 보안 위험 자동 차단을 잠시 끄고, 작업 후 다시 켜 주세요.</string>
-    <string name="boot_software_updated_mute_reset_permission_missing">소프트웨어 업데이트 후 카메라 무음 설정과 권한 연동이 초기화되었습니다. 무선 디버깅을 켠 뒤 [1회 설정 시작]을 다시 눌러 주세요. 무선 디버깅이 켜지지 않으면 설정 → 보안 및 개인정보 보호 → 보안 위험 자동 차단을 잠시 끄고, 작업 후 다시 켜 주세요.</string>
+    <string name="boot_software_updated_linkage_revoked">소프트웨어 업데이트 후 권한 연동이 해제된 상태입니다. 이 알림을 누르면 개발자 옵션 켜기부터 필요한 연결 과정을 단계별 팝업으로 안내합니다.</string>
+    <string name="boot_software_updated_mute_reset_permission_present">소프트웨어 업데이트 후 카메라 무음 설정이 초기화되었습니다. 이 알림을 누르면 개발자 옵션과 무선 디버깅을 확인하고 다시 적용하는 방법을 단계별 팝업으로 안내합니다.</string>
+    <string name="boot_software_updated_mute_reset_permission_missing">소프트웨어 업데이트 후 카메라 무음 설정과 권한 연동이 초기화되었습니다. 이 알림을 누르면 빌드번호를 7번 누르는 방법부터 다시 연결하는 과정을 단계별 팝업으로 안내합니다.</string>
     <string name="boot_app_update_linkage_lost">앱 업데이트 후 보안 설정 변경 권한이 사라졌습니다. 무선 디버깅을 켠 뒤 [1회 설정 시작]을 다시 눌러 주세요.</string>
     <string name="boot_reboot_mute_reset_permission_present">재부팅 후 카메라 무음 설정이 초기화되었습니다. 무선 디버깅을 켠 뒤 설정 → 카메라 설정에서 [카메라 무음 다시 적용]을 눌러 주세요.</string>
     <string name="boot_reboot_mute_reset_permission_missing">재부팅 후 카메라 무음 설정과 권한 상태를 확인해야 합니다. 무선 디버깅을 켠 뒤 [1회 설정 시작]을 다시 눌러 주세요.</string>

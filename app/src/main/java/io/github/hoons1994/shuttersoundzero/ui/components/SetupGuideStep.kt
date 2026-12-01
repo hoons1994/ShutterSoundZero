@@ -1,0 +1,15 @@
+package io.github.hoons1994.shuttersoundzero.ui.components
+
+internal enum class SetupGuideStep { DEVELOPER_OPTIONS, WIRELESS_DEBUGGING, CONNECT_OR_APPLY }
+
+/** Re-evaluate prerequisites on every return, including an off/on cycle after an OS update. */
+internal fun resolveSetupGuideStep(
+    developerOptionsEnabled: Boolean,
+    wirelessDebuggingEnabled: Boolean?,
+    wirelessConfirmedByUser: Boolean = false
+): SetupGuideStep = when {
+    !developerOptionsEnabled -> SetupGuideStep.DEVELOPER_OPTIONS
+    wirelessDebuggingEnabled == false ||
+        (wirelessDebuggingEnabled == null && !wirelessConfirmedByUser) -> SetupGuideStep.WIRELESS_DEBUGGING
+    else -> SetupGuideStep.CONNECT_OR_APPLY
+}

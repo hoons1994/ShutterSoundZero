@@ -202,6 +202,13 @@
       "importantHomeActions_exposeTalkBackLabelsAndActions"
     ]
   },
+  "io.github.hoons1994.shuttersoundzero.ui.components.SetupGuideDialogTest": {
+    "methods": [
+      "reapplyingAfterAnUpdateGuidesEachStepWithoutReinstallingOrPairingAgain",
+      "turningDeveloperOptionsOffAgainReturnsToBuildNumberInstructions",
+      "unreadableWirelessSettingOffersAnExplicitNextStepAndCanBeDeferred"
+    ]
+  },
   "io.github.hoons1994.shuttersoundzero.ui.main.MainPermissionRecoveryInstrumentedTest": {
     "methods": [
       "confirmedIdentityRecoveryKeepsRestoreTargetAndDoesNotResumeOldApply",
@@ -219,7 +226,8 @@
       "returningWithWirelessStillOffCanRetryTheSameGoalOnce",
       "supersededPermissionReturnCannotStartAnOlderIdentityReset",
       "unavailablePermissionSettingsKeepsTheRestoreRecoveryAction",
-      "unavailableWirelessSettingsDoesNotLeaveAnAutomaticApplyQueued"
+      "unavailableWirelessSettingsDoesNotLeaveAnAutomaticApplyQueued",
+      "updateReapplyShowsBuildNumberThenWirelessGuideWithExistingPermission"
     ]
   },
   "io.github.hoons1994.shuttersoundzero.ui.main.MainScreenTest": {
@@ -284,8 +292,8 @@
   },
   "io.github.hoons1994.shuttersoundzero.ui.settings.SettingsWirelessDebuggingTest": {
     "methods": [
-      "reapplyPromptClosesWhenWirelessDebuggingIsEnabled",
-      "restorePromptClosesWhenWirelessDebuggingIsEnabled"
+      "reapplyGuideAdvancesWhenWirelessDebuggingIsEnabled",
+      "restoreGuideAdvancesWhenWirelessDebuggingIsEnabled"
     ]
   },
   "io.github.hoons1994.shuttersoundzero.ui.settings.ThemeSettingsInstrumentedTest": {

@@ -38,6 +38,7 @@ class MainScreenViewModel internal constructor(
     private val isSamsungDevice: () -> Boolean = CscMuteManager::isSamsungDevice,
     private val localNetworkGranted: (Context) -> Boolean = LocalNetworkAccess::isGranted,
     private val wirelessDebuggingState: (Context) -> Boolean? = DeveloperOptionsManager::readWirelessDebuggingEnabled,
+    private val developerOptionsState: (Context) -> Boolean = DeveloperOptionsManager::isDeveloperOptionsEnabled,
     private val savedStateHandle: SavedStateHandle
 ) : AndroidViewModel(application) {
     constructor(application: Application, savedStateHandle: SavedStateHandle) : this(
@@ -50,6 +51,31 @@ class MainScreenViewModel internal constructor(
 
     private val _uiState = MutableStateFlow(createInitialState())
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
+    val pairingGuideRevision = savedStateHandle.getStateFlow<Long?>(PAIRING_GUIDE_REVISION, null)
+    val cameraGuideTarget = savedStateHandle.getStateFlow<Boolean?>(CAMERA_GUIDE_TARGET, null)
+
+    fun showPairingGuide() {
+        cancelAfterPermissionSettings()
+        cancelCameraMuteAfterWirelessSettings()
+        dismissCameraGuide()
+        savedStateHandle[PAIRING_GUIDE_REVISION] = prefs.pairingSetupRevision
+    }
+
+    fun dismissPairingGuide() {
+        savedStateHandle[PAIRING_GUIDE_REVISION] = null
+    }
+
+    fun showCameraGuide(targetMuted: Boolean) {
+        cancelAfterPermissionSettings()
+        cancelCameraMuteAfterWirelessSettings()
+        dismissPairingGuide()
+        savedStateHandle[CAMERA_GUIDE_TARGET] = targetMuted
+    }
+
+    fun dismissCameraGuide() {
+        savedStateHandle[CAMERA_GUIDE_TARGET] = null
+        dismissSwitchFailureHelp()
+    }
     private val pairingSetupListener = prefs.registerPairingSetupListener {
         _uiState.update { it.withPairingSetupState() }
     }
@@ -80,7 +106,7 @@ class MainScreenViewModel internal constructor(
         return MainUiState(
             isCscMuted = isMuted,
             hasCscPermission = hasPermission,
-            isDeveloperOptionsEnabled = DeveloperOptionsManager.isDeveloperOptionsEnabled(app),
+            isDeveloperOptionsEnabled = developerOptionsState(app),
             isWirelessDebuggingEnabled = wirelessDebuggingState(app),
             systemVolume = readSystemVolume()
         ).withPairingSetupState()
@@ -104,7 +130,7 @@ class MainScreenViewModel internal constructor(
             current.withWirelessDebuggingState(wirelessDebuggingEnabled).copy(
                 isCscMuted = isMuted,
                 hasCscPermission = perm,
-                isDeveloperOptionsEnabled = DeveloperOptionsManager.isDeveloperOptionsEnabled(app),
+                isDeveloperOptionsEnabled = developerOptionsState(app),
                 systemVolume = readSystemVolume().copy(requested = current.systemVolume.requested)
             ).withPairingSetupState()
         }
@@ -224,7 +250,7 @@ class MainScreenViewModel internal constructor(
             prefs.beginPairingSetup(targetMuted, resetIdentity)
         }
         val resumeApply = request.authenticated
-        val devOptionsOff = !DeveloperOptionsManager.isDeveloperOptionsEnabled(context)
+        val devOptionsOff = !developerOptionsState(context)
         if (!handleSettingsLaunch(SetupSettingsNavigator.openPairingSetupScreen(context))) return
         if (!resumeApply) {
             prefs.clearTransientAdbConnectionState()
@@ -273,6 +299,7 @@ class MainScreenViewModel internal constructor(
         if (_uiState.value.isCscChangeInProgress) return
         cancelAfterPermissionSettings()
         cancelCameraMuteAfterWirelessSettings()
+        savedStateHandle[CAMERA_GUIDE_TARGET] = null
         val app = getApplication<Application>()
         _uiState.update { it.copy(pendingCameraMuteTarget = null) }
 
@@ -296,10 +323,13 @@ class MainScreenViewModel internal constructor(
         }
 
         val wirelessDebuggingEnabled = wirelessDebuggingState(app)
-        if (wirelessDebuggingEnabled == false) {
+        val developerEnabled = developerOptionsState(app)
+        if (!developerEnabled || wirelessDebuggingEnabled == false) {
+            savedStateHandle[CAMERA_GUIDE_TARGET] = enableMute
             _uiState.update {
                 it.copy(
                     isWirelessDebuggingEnabled = wirelessDebuggingEnabled,
+                    isDeveloperOptionsEnabled = developerEnabled,
                     showSwitchFailureHelp = true,
                     showWirelessDebuggingCleanupHelp = false,
                     cameraMuteFailure = null,
@@ -430,6 +460,8 @@ class MainScreenViewModel internal constructor(
     }
 
     private companion object {
+        const val PAIRING_GUIDE_REVISION = "setupGuidePairingRevision"
+        const val CAMERA_GUIDE_TARGET = "setupGuideCameraTarget"
         const val WIRELESS_SETTINGS_TARGET = "cameraMuteAfterWirelessSettings"
         const val PERMISSION_SETTINGS_REQUEST = "permissionSettingsRequest"
         const val PERMISSION_PAIR_REVISION = "permissionPairingRevision"

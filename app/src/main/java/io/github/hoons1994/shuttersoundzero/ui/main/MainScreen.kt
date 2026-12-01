@@ -18,9 +18,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -62,6 +60,7 @@ import io.github.hoons1994.shuttersoundzero.data.SetupIssue
 import io.github.hoons1994.shuttersoundzero.data.PreferencesRepository
 import io.github.hoons1994.shuttersoundzero.ui.components.CameraMuteFailureDialog
 import io.github.hoons1994.shuttersoundzero.ui.components.DeveloperDonationPromptHost
+import io.github.hoons1994.shuttersoundzero.ui.components.SetupGuideDialog
 import io.github.hoons1994.shuttersoundzero.ui.notification.PairingNotificationHelper
 import io.github.hoons1994.shuttersoundzero.service.PairingForegroundService
 
@@ -75,6 +74,8 @@ fun MainScreen(
     pairingRecoveryTarget: Boolean? = null,
     pairingRecoveryResetIdentity: Boolean = false,
     onPairingRecoveryHandled: () -> Unit = {},
+    setupGuideRequested: Boolean = false,
+    onSetupGuideHandled: () -> Unit = {},
     updateNotice: @Composable () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -91,6 +92,14 @@ fun MainScreen(
 
     var wifiDialogRevision by rememberSaveable { mutableStateOf<Long?>(null) }
     var permissionRequestRevision by rememberSaveable { mutableStateOf<Long?>(null) }
+    val pairingGuideRevision by viewModel.pairingGuideRevision.collectAsStateWithLifecycle()
+    val reapplyGuideTarget by viewModel.cameraGuideTarget.collectAsStateWithLifecycle()
+
+    LaunchedEffect(uiState.pendingPairingTarget, pairingGuideRevision) {
+        if (pairingGuideRevision != null && pairingGuideRevision != prefs.pairingSetupRevision) {
+            viewModel.dismissPairingGuide()
+        }
+    }
 
     val startPairing = {
         prefs.pendingPairingSetup()?.let { viewModel.startNotificationPairing(context, it.targetMuted) }
@@ -261,10 +270,12 @@ fun MainScreen(
     }
 
     val reapplyAction: () -> Unit = {
-        viewModel.toggleCscMute(true)
+        viewModel.showCameraGuide(true)
     }
     val startSetup: (Boolean, Boolean) -> Unit = { targetMuted, resetIdentity ->
         viewModel.cancelAfterPermissionSettings()
+        viewModel.cancelCameraMuteAfterWirelessSettings()
+        viewModel.dismissCameraGuide()
         if (!CscMuteManager.isSamsungDevice()) {
             Toast.makeText(
                 context,
@@ -274,12 +285,14 @@ fun MainScreen(
         } else {
             prefs.beginPairingSetup(targetMuted, resetIdentity)
             viewModel.refreshState()
-            requestPairingNotification()
+            viewModel.showPairingGuide()
         }
     }
 
     val setupAction: () -> Unit = {
-        if (codePrompt != null) {
+        if (codePrompt != null && (!uiState.isDeveloperOptionsEnabled || uiState.isWirelessDebuggingEnabled == false)) {
+            viewModel.showPairingGuide()
+        } else if (codePrompt != null) {
             if (!codePrompt.submitting && codePrompt == PairingForegroundService.codePrompt.value &&
                 codePrompt.revision == prefs.pairingSetupRevision) {
                 if (PairingNotificationHelper.areNotificationsEnabled(context)) {
@@ -296,7 +309,19 @@ fun MainScreen(
         } else if (prefs.pendingPairingSetup() == null) startSetup(true, false)
         else {
             viewModel.cancelAfterPermissionSettings()
-            requestPairingNotification()
+            viewModel.showPairingGuide()
+        }
+    }
+
+    LaunchedEffect(setupGuideRequested) {
+        if (setupGuideRequested) {
+            onSetupGuideHandled()
+            viewModel.refreshState()
+            if (CscMuteManager.hasWritePermission(context) && !prefs.isPermissionRevokedByUser) {
+                reapplyAction()
+            } else {
+                startSetup(true, false)
+            }
         }
     }
 
@@ -312,7 +337,8 @@ fun MainScreen(
         prefs = prefs,
         enabled = !uiState.isCscChangeInProgress && uiState.infoMessage == null && uiState.errorMessage == null &&
             !uiState.showWirelessDebuggingCleanupHelp && !uiState.showSwitchFailureHelp &&
-            uiState.cameraMuteFailure == null && wifiDialogRevision == null
+            uiState.cameraMuteFailure == null && wifiDialogRevision == null &&
+            pairingGuideRevision == null && reapplyGuideTarget == null
     )
 
     Scaffold(
@@ -402,40 +428,47 @@ fun MainScreen(
         )
     }
 
-    if (uiState.showSwitchFailureHelp) {
-        val cameraMuteTarget = uiState.pendingCameraMuteTarget
-        AlertDialog(
-            onDismissRequest = { viewModel.dismissSwitchFailureHelp() },
-            shape = RoundedCornerShape(24.dp),
-            title = { Text(stringResource(R.string.wireless_enable_title)) },
-            text = {
-                Text(
-                    stringResource(R.string.wireless_during_change) +
-                        (if (cameraMuteTarget != null) {
-                            stringResource(if (cameraMuteTarget) R.string.wireless_resume_apply else R.string.wireless_resume_restore)
-                        } else {
-                            stringResource(R.string.wireless_retry_from_home)
-                        }) + "\n\n" + stringResource(R.string.wireless_debugging_auto_blocker_guidance),
-                    modifier = Modifier.verticalScroll(rememberScrollState())
-                )
+    pairingGuideRevision?.let { revision ->
+        if (revision == prefs.pairingSetupRevision) {
+            SetupGuideDialog(
+                developerOptionsEnabled = uiState.isDeveloperOptionsEnabled,
+                wirelessDebuggingEnabled = uiState.isWirelessDebuggingEnabled,
+                pairingRequired = !uiState.pendingPairingAuthenticated,
+                targetMuted = uiState.pendingPairingTarget ?: true,
+                onOpenSoftwareInfo = {
+                    viewModel.handleSettingsLaunch(SetupSettingsNavigator.openSoftwareInfoSettings(context))
+                },
+                onOpenWirelessDebugging = {
+                    viewModel.handleSettingsLaunch(SetupSettingsNavigator.openWirelessDebuggingOrDevOptions(context))
+                },
+                onContinue = {
+                    viewModel.dismissPairingGuide()
+                    if (revision == prefs.pairingSetupRevision) requestPairingNotification()
+                },
+                onDismiss = viewModel::dismissPairingGuide
+            )
+        }
+    }
+
+    if (reapplyGuideTarget != null || uiState.showSwitchFailureHelp) {
+        val target = reapplyGuideTarget ?: uiState.pendingCameraMuteTarget ?: true
+        SetupGuideDialog(
+            developerOptionsEnabled = uiState.isDeveloperOptionsEnabled,
+            wirelessDebuggingEnabled = uiState.isWirelessDebuggingEnabled,
+            pairingRequired = false,
+            targetMuted = target,
+            onOpenSoftwareInfo = {
+                viewModel.handleSettingsLaunch(SetupSettingsNavigator.openSoftwareInfoSettings(context))
             },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.prepareCameraMuteAfterWirelessSettings(cameraMuteTarget)
-                        if (!viewModel.handleSettingsLaunch(SetupSettingsNavigator.openWirelessDebuggingOrDevOptions(context))) {
-                            viewModel.cancelCameraMuteAfterWirelessSettings()
-                        }
-                    },
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(stringResource(R.string.wireless_enable))
-                }
+            onOpenWirelessDebugging = {
+                viewModel.handleSettingsLaunch(SetupSettingsNavigator.openWirelessDebuggingOrDevOptions(context))
             },
-            dismissButton = {
-                TextButton(onClick = { viewModel.dismissSwitchFailureHelp() }) {
-                    Text(stringResource(R.string.action_later))
-                }
+            onContinue = {
+                viewModel.dismissCameraGuide()
+                viewModel.toggleCscMute(target)
+            },
+            onDismiss = {
+                viewModel.dismissCameraGuide()
             }
         )
     }

@@ -63,6 +63,7 @@ import io.github.hoons1994.shuttersoundzero.core.adb.LocalNetworkAccess
 import io.github.hoons1994.shuttersoundzero.core.adb.CameraMuteFailure
 import io.github.hoons1994.shuttersoundzero.ui.components.CameraMuteFailureDialog
 import io.github.hoons1994.shuttersoundzero.ui.components.DeveloperDonationPromptHost
+import io.github.hoons1994.shuttersoundzero.ui.components.SetupGuideDialog
 import io.github.hoons1994.shuttersoundzero.data.PreferencesRepository
 import io.github.hoons1994.shuttersoundzero.security.AppLockAuthenticator
 import io.github.hoons1994.shuttersoundzero.security.AppLockSession
@@ -120,21 +121,17 @@ fun SettingsScreen(
     var showLanguagePicker by rememberSaveable { mutableStateOf(false) }
 
     var showRestoreConfirm by remember { mutableStateOf(false) }
-    var showReapplyWirelessDebuggingHelp by remember { mutableStateOf(false) }
-    var showRestoreWirelessDebuggingHelp by remember { mutableStateOf(false) }
-    val cameraState = rememberCameraSettingsState()
+    val guideTarget by cameraSettingsViewModel.guideTarget.collectAsState()
+    val showReapplyWirelessDebuggingHelp = guideTarget == true
+    val showRestoreWirelessDebuggingHelp = guideTarget == false
+    val cameraState = rememberCameraSettingsState(remember(cameraSettingsViewModel) {
+        cameraSettingsViewModel::isWirelessDebuggingEnabled
+    })
     var restoreResultMessage by rememberSaveable { mutableStateOf<Int?>(null) }
     var cameraMuteFailure by rememberSaveable { mutableStateOf<CameraMuteFailure?>(null) }
     var failedCameraMuteTarget by rememberSaveable { mutableStateOf(true) }
     var deniedLocalNetworkAction by rememberSaveable { mutableStateOf<CameraAction?>(null) }
     val recoveryRestoreConfirm = permissionRecovery == SettingsPermissionRecovery.CONFIRM_RESTORE
-
-    LaunchedEffect(cameraState.wirelessDebuggingEnabled) {
-        if (cameraState.wirelessDebuggingEnabled == true) {
-            showReapplyWirelessDebuggingHelp = false
-            showRestoreWirelessDebuggingHelp = false
-        }
-    }
 
     LaunchedEffect(operationState.completionId) {
         if (operationState.completionId > 0 && operationState.resultMessage != null) {
@@ -153,8 +150,8 @@ fun SettingsScreen(
         if (!operationState.isReapplyInProgress) {
             if (!CscMuteManager.hasWritePermission(context)) {
                 restoreResultMessage = R.string.require_first_setup
-            } else if (cameraSettingsViewModel.isWirelessDebuggingEnabled(context) == false) {
-                showReapplyWirelessDebuggingHelp = true
+            } else if (!cameraState.developerOptionsEnabled || cameraSettingsViewModel.isWirelessDebuggingEnabled(context) == false) {
+                cameraSettingsViewModel.showSetupGuide(true)
             } else if (!cameraSettingsViewModel.isLocalNetworkGranted(context)) {
                 deniedLocalNetworkAction = CameraAction.REAPPLY
             } else {
@@ -167,9 +164,9 @@ fun SettingsScreen(
         cameraState.refresh()
         if (!CscMuteManager.hasWritePermission(context)) {
             restoreResultMessage = R.string.require_first_setup
-        } else if (cameraSettingsViewModel.isWirelessDebuggingEnabled(context) == false) {
-            if (action == CameraAction.REAPPLY) showReapplyWirelessDebuggingHelp = true
-            else showRestoreWirelessDebuggingHelp = true
+        } else if (!cameraState.developerOptionsEnabled || cameraSettingsViewModel.isWirelessDebuggingEnabled(context) == false) {
+            if (action == CameraAction.REAPPLY) cameraSettingsViewModel.showSetupGuide(true)
+            else cameraSettingsViewModel.showSetupGuide(false)
         } else if (!cameraSettingsViewModel.isLocalNetworkGranted(context)) {
             deniedLocalNetworkAction = action
         } else when (action) {
@@ -272,8 +269,8 @@ fun SettingsScreen(
                             cameraState.refresh()
                             if (!CscMuteManager.hasWritePermission(context)) {
                                 restoreResultMessage = R.string.require_first_setup
-                            } else if (cameraSettingsViewModel.isWirelessDebuggingEnabled(context) == false) {
-                                showRestoreWirelessDebuggingHelp = true
+                            } else if (!cameraState.developerOptionsEnabled || cameraSettingsViewModel.isWirelessDebuggingEnabled(context) == false) {
+                                cameraSettingsViewModel.showSetupGuide(false)
                             } else if (!cameraSettingsViewModel.isLocalNetworkGranted(context)) {
                                 requestLocalNetworkPermission(CameraAction.RESTORE)
                             } else {
@@ -288,15 +285,11 @@ fun SettingsScreen(
                         onClick = {
                             cameraSettingsViewModel.cancelPermissionRecovery()
                             cameraState.refresh()
-                            if (!CscMuteManager.hasWritePermission(context)) {
-                                restoreResultMessage = R.string.require_first_setup
-                            } else if (cameraSettingsViewModel.isWirelessDebuggingEnabled(context) == false) {
-                                showReapplyWirelessDebuggingHelp = true
-                            } else if (!operationState.isReapplyInProgress) {
-                                if (!cameraSettingsViewModel.isLocalNetworkGranted(context)) {
-                                    requestLocalNetworkPermission(CameraAction.REAPPLY)
+                            if (!operationState.isReapplyInProgress) {
+                                if (!CscMuteManager.hasWritePermission(context)) {
+                                    onPairingRecoveryRequested(true)
                                 } else {
-                                    runReapply()
+                                    cameraSettingsViewModel.showSetupGuide(true)
                                 }
                             }
                         }
@@ -453,75 +446,32 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(32.dp))
         }
 
-        if (showReapplyWirelessDebuggingHelp) {
-            AlertDialog(
-                onDismissRequest = { showReapplyWirelessDebuggingHelp = false },
-                title = { Text(if (cameraState.wirelessDebuggingEnabled == null) {
-                    stringResource(R.string.wireless_debugging_state_unknown_title)
-                } else stringResource(R.string.wireless_enable_title)) },
-                text = {
-                    Text(
-                        (if (cameraState.wirelessDebuggingEnabled == null) {
-                            stringResource(R.string.wireless_debugging_state_unknown_guidance)
-                        } else stringResource(R.string.wireless_reapply_help)) +
-                            "\n\n" + stringResource(R.string.wireless_debugging_auto_blocker_guidance),
-                        modifier = Modifier.verticalScroll(rememberScrollState())
-                    )
+        if (showReapplyWirelessDebuggingHelp || showRestoreWirelessDebuggingHelp) {
+            val targetMuted = showReapplyWirelessDebuggingHelp
+            SetupGuideDialog(
+                developerOptionsEnabled = cameraState.developerOptionsEnabled,
+                wirelessDebuggingEnabled = cameraState.wirelessDebuggingEnabled,
+                pairingRequired = false,
+                targetMuted = targetMuted,
+                onOpenSoftwareInfo = {
+                    handleSettingsLaunch(SetupSettingsNavigator.openSoftwareInfoSettings(context))
                 },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            if (handleSettingsLaunch(SetupSettingsNavigator.openWirelessDebuggingOrDevOptions(context))) {
-                                showReapplyWirelessDebuggingHelp = false
-                            }
-                        }
-                    ) {
-                        Text(stringResource(R.string.action_open_settings))
+                onOpenWirelessDebugging = {
+                    handleSettingsLaunch(SetupSettingsNavigator.openWirelessDebuggingOrDevOptions(context))
+                },
+                onContinue = {
+                    cameraSettingsViewModel.dismissSetupGuide()
+                    if (!cameraSettingsViewModel.isLocalNetworkGranted(context)) {
+                        requestLocalNetworkPermission(if (targetMuted) CameraAction.REAPPLY else CameraAction.RESTORE)
+                    } else if (targetMuted) {
+                        runReapply()
+                    } else {
+                        showRestoreConfirm = true
                     }
                 },
-                dismissButton = {
-                    TextButton(onClick = { showReapplyWirelessDebuggingHelp = false }) {
-                        Text(stringResource(R.string.action_cancel))
-                    }
-                },
-                shape = RoundedCornerShape(20.dp),
-                containerColor = MaterialTheme.colorScheme.surface
-            )
-        }
-
-        if (showRestoreWirelessDebuggingHelp) {
-            AlertDialog(
-                onDismissRequest = { showRestoreWirelessDebuggingHelp = false },
-                title = { Text(if (cameraState.wirelessDebuggingEnabled == null) {
-                    stringResource(R.string.wireless_debugging_state_unknown_title)
-                } else stringResource(R.string.wireless_enable_title)) },
-                text = {
-                    Text(
-                        (if (cameraState.wirelessDebuggingEnabled == null) {
-                            stringResource(R.string.wireless_debugging_state_unknown_guidance)
-                        } else stringResource(R.string.wireless_restore_help)) +
-                            "\n\n" + stringResource(R.string.wireless_debugging_auto_blocker_guidance),
-                        modifier = Modifier.verticalScroll(rememberScrollState())
-                    )
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            if (handleSettingsLaunch(SetupSettingsNavigator.openWirelessDebuggingOrDevOptions(context))) {
-                                showRestoreWirelessDebuggingHelp = false
-                            }
-                        }
-                    ) {
-                        Text(stringResource(R.string.action_open_settings))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showRestoreWirelessDebuggingHelp = false }) {
-                        Text(stringResource(R.string.action_cancel))
-                    }
-                },
-                shape = RoundedCornerShape(20.dp),
-                containerColor = MaterialTheme.colorScheme.surface
+                onDismiss = {
+                    cameraSettingsViewModel.dismissSetupGuide()
+                }
             )
         }
 

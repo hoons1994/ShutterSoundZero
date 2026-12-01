@@ -117,9 +117,9 @@
     <string name="foreground_pairing_success_disable_wireless_manually">カメラに設定を適用しました。撮影音を確認し、ワイヤレスデバッグを手動でオフにしてください。</string>
     <string name="boot_notification_channel_name">シャッター音設定の通知</string>
     <string name="boot_notification_channel_description">再起動やソフトウェア更新後のカメラ設定の状態と、再適用の手順をお知らせします。</string>
-    <string name="boot_software_updated_linkage_revoked">更新後に権限の連携が解除されました。ワイヤレスデバッグをオンにし、「初期設定を開始」をタップしてください。ブロックされる場合は端末のセキュリティ設定で自動ブロッカーを一時的にオフにし、作業が終わったら再びオンにしてください。</string>
-    <string name="boot_software_updated_mute_reset_permission_present">更新後にカメラ設定が初期化されました。ワイヤレスデバッグをオンにし、アプリのカメラ設定で「シャッター音の設定を再適用」をタップしてください。ブロックされる場合は端末の自動ブロッカーを一時的にオフにし、作業が終わったら再びオンにしてください。</string>
-    <string name="boot_software_updated_mute_reset_permission_missing">更新後にカメラ設定と権限の連携がリセットされました。ワイヤレスデバッグをオンにし、「初期設定を開始」をタップしてください。ブロックされる場合は端末の自動ブロッカーを一時的にオフにし、作業が終わったら再びオンにしてください。</string>
+    <string name="boot_software_updated_linkage_revoked">ソフトウェア更新後、接続権限が失われました。この通知を押すと、開発者向けオプションの有効化から再接続まで、ポップアップで順番に案内します。</string>
+    <string name="boot_software_updated_mute_reset_permission_present">ソフトウェア更新後、カメラ消音がリセットされました。この通知を押すと、開発者向けオプションの確認、ワイヤレスデバッグの有効化、再適用をポップアップで順番に案内します。</string>
+    <string name="boot_software_updated_mute_reset_permission_missing">ソフトウェア更新後、カメラ消音と接続権限がリセットされました。この通知を押すと、ビルド番号を7回押す手順から再接続まで、ポップアップで順番に案内します。</string>
     <string name="boot_app_update_linkage_lost">アプリの更新後、保護された設定を変更する権限が失われました。ワイヤレスデバッグをオンにし、「初期設定を開始」をタップしてください。</string>
     <string name="boot_reboot_mute_reset_permission_present">再起動後にカメラ設定が初期化されました。ワイヤレスデバッグをオンにし、アプリのカメラ設定で「シャッター音の設定を再適用」をタップしてください。</string>
     <string name="boot_reboot_mute_reset_permission_missing">再起動後のカメラ設定と権限を確認してください。ワイヤレスデバッグをオンにし、「初期設定を開始」をタップしてください。</string>

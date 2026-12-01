@@ -51,6 +51,15 @@ internal class CameraSettingsOperationViewModel(
     private val _uiState = MutableStateFlow(CameraSettingsOperationUiState())
     val uiState = _uiState.asStateFlow()
     val permissionRecovery = savedStateHandle.getStateFlow<SettingsPermissionRecovery?>(PERMISSION_RECOVERY, null)
+    val guideTarget = savedStateHandle.getStateFlow<Boolean?>(GUIDE_TARGET, null)
+
+    fun showSetupGuide(targetMuted: Boolean) {
+        savedStateHandle[GUIDE_TARGET] = targetMuted
+    }
+
+    fun dismissSetupGuide() {
+        savedStateHandle[GUIDE_TARGET] = null
+    }
 
     fun isLocalNetworkGranted(context: Context) = localNetworkGranted(context)
 
@@ -95,6 +104,7 @@ internal class CameraSettingsOperationViewModel(
     }
 
     fun setCameraMute(mute: Boolean) {
+        dismissSetupGuide()
         synchronized(this) {
             if (_uiState.value.isReapplyInProgress || _uiState.value.isRestoreInProgress) return
             _uiState.update {
@@ -156,6 +166,7 @@ internal class CameraSettingsOperationViewModel(
     }
 
     private companion object {
+        const val GUIDE_TARGET = "settingsSetupGuideTarget"
         const val PERMISSION_RECOVERY = "settingsPermissionRecovery"
     }
 }
