@@ -173,7 +173,7 @@ class BootReceiver : BroadcastReceiver() {
 
         val mutedState = CscMuteManager.readCscMutedState(context)
         if (mutedState == null) {
-            showNotification(context, strings.getString(R.string.csc_state_unknown_guidance))
+            showNotification(context, strings.getString(R.string.csc_state_unknown_guidance), setupRequired = false)
             return
         }
         if (mutedState) {
@@ -237,7 +237,7 @@ class BootReceiver : BroadcastReceiver() {
         if (!prefs.shouldMuteOnBoot || prefs.isPermissionRevokedByUser) return
         val mutedState = CscMuteManager.readCscMutedState(context)
         if (mutedState == null) {
-            showNotification(context, strings.getString(R.string.csc_state_unknown_guidance))
+            showNotification(context, strings.getString(R.string.csc_state_unknown_guidance), setupRequired = false)
             return
         }
         if (mutedState) return
@@ -264,12 +264,13 @@ class BootReceiver : BroadcastReceiver() {
             action == "com.htc.intent.action.QUICKBOOT_POWERON"
     }
 
-    private fun showNotification(context: Context, message: String) {
+    private fun showNotification(context: Context, message: String, setupRequired: Boolean = true) {
         val strings = context.withAppLanguage().resources
         try {
             createNotificationChannel(context)
 
             val openIntent = Intent().setClass(context, MainActivity::class.java).apply {
+                if (setupRequired) action = MainActivity.ACTION_SETUP_GUIDE
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             }
             val pendingIntent = PendingIntent.getActivity(

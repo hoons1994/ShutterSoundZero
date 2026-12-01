@@ -21,11 +21,14 @@ import io.github.hoons1994.shuttersoundzero.core.DeveloperOptionsManager
 internal class CameraSettingsState(context: Context) {
     private val context = context.applicationContext
     var isCscMuted by mutableStateOf(CscMuteManager.readCscMutedState(context))
+    var developerOptionsEnabled by mutableStateOf(DeveloperOptionsManager.isDeveloperOptionsEnabled(context))
+        private set
     var wirelessDebuggingEnabled by mutableStateOf(DeveloperOptionsManager.readWirelessDebuggingEnabled(context))
         private set
 
     fun refresh() {
         isCscMuted = CscMuteManager.readCscMutedState(context)
+        developerOptionsEnabled = DeveloperOptionsManager.isDeveloperOptionsEnabled(context)
         wirelessDebuggingEnabled = DeveloperOptionsManager.readWirelessDebuggingEnabled(context)
     }
 }
@@ -48,6 +51,9 @@ internal fun rememberCameraSettingsState(): CameraSettingsState {
         )
         // Provider support differs across devices; ON_RESUME remains a fallback.
         runCatching {
+            context.contentResolver.registerContentObserver(
+                Settings.Global.getUriFor(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED), false, settingsObserver
+            )
             context.contentResolver.registerContentObserver(
                 DeveloperOptionsManager.wirelessDebuggingUri, false, settingsObserver
             )

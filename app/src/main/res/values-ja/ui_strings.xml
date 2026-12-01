@@ -1,4 +1,16 @@
 <resources>
+    <string name="guide_developer_title">1/3 · 開発者向けオプションを有効にする</string>
+    <string name="guide_developer_body">1. 下の［端末情報を開く］を押します。\n2. ［ソフトウェア情報］を開きます。\n3. ［ビルド番号］を続けて7回押します。画面ロックの認証が表示されたら進めてください。\n4. このアプリに戻ると次の手順が表示されます。\n\nソフトウェア更新後も同じ手順で有効にできます。アプリを再インストールする必要はありません。</string>
+    <string name="guide_wireless_title">2/3 · ワイヤレスデバッグを有効にする</string>
+    <string name="guide_wireless_body">1. Wi-Fiに接続してください。\n2. 下の［ワイヤレスデバッグを有効にする］を押します。\n3. 開発者向けオプションで［ワイヤレスデバッグ］を有効にし、確認が出たら［許可］を押します。\n4. このアプリに戻ると次の手順が表示されます。</string>
+    <string name="guide_pairing_title">3/3 · コードで接続する</string>
+    <string name="guide_pairing_body">1. 下の［接続ガイドを開始］を押します。\n2. ワイヤレスデバッグで［ペア設定コードによるデバイスのペア設定］を押します。\n3. 6桁のコード画面を開いたまま、ShutterSoundZero通知の［コード入力］を押します。\n4. 表示された6桁のコードを入力します。\n\n通知が見つからない場合はアプリに戻って［コード入力］を押してください。接続後、指定したカメラ設定を自動で適用します。</string>
+    <string name="guide_apply_title">3/3 · カメラ消音を再適用</string>
+    <string name="guide_apply_body">既存の接続権限が残っているため、新しいペア設定コードは不要です。\n\n下の［再適用］を押すと消音を適用します。完了後、ワイヤレスデバッグの自動無効化を試みます。接続が失効している場合は、再接続を案内します。</string>
+    <string name="guide_restore_title">3/3 · カメラ設定を復元</string>
+    <string name="guide_restore_body">ワイヤレスデバッグの準備ができました。下の［復元］を押してカメラ設定の復元を続けてください。\n\n既存の接続が有効であれば、新しいペア設定コードは不要です。</string>
+    <string name="guide_start_pairing">接続ガイドを開始</string>
+    <string name="guide_wireless_confirmed">ワイヤレスデバッグを有効にしました · 次へ</string>
     <string name="recovery_reconnect">6桁のコードで再接続</string>
     <string name="failure_permission_title">アプリの権限を確認してください</string>
     <string name="failure_permission_body">カメラ設定の変更にはローカルネットワークへのアクセスが必要です。「アプリの権限設定」で付近のデバイスへのアクセスを許可してください。機種によってはローカルネットワークの権限として表示されます。</string>

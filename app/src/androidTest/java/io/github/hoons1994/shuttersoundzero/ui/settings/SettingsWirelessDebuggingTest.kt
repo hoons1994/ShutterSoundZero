@@ -31,8 +31,8 @@ import java.util.concurrent.atomic.AtomicInteger
 class SettingsWirelessDebuggingTest {
     @get:Rule val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
-    @Test fun reapplyPromptClosesWhenWirelessDebuggingIsEnabled() = verifyPrompt(muted = false)
-    @Test fun restorePromptClosesWhenWirelessDebuggingIsEnabled() = verifyPrompt(muted = true)
+    @Test fun reapplyGuideAdvancesWhenWirelessDebuggingIsEnabled() = verifyPrompt(muted = false)
+    @Test fun restoreGuideAdvancesWhenWirelessDebuggingIsEnabled() = verifyPrompt(muted = true)
 
     private fun verifyPrompt(muted: Boolean) {
         assumeTrue("System settings changes are limited to an emulator", isEmulator())
@@ -68,7 +68,7 @@ class SettingsWirelessDebuggingTest {
             composeTestRule.onNodeWithText(
                 if (muted) targetString(R.string.settings_restore) else targetString(R.string.settings_reapply)
             ).performClick()
-            composeTestRule.onNodeWithText(targetString(R.string.wireless_enable_title)).assertExists()
+            composeTestRule.onNodeWithText(targetString(R.string.guide_wireless_title)).assertExists()
 
             val resumeEvents = AtomicInteger()
             val lifecycleObserver = LifecycleEventObserver { _, event ->
@@ -79,14 +79,14 @@ class SettingsWirelessDebuggingTest {
                 resumeEvents.set(0) // Ignore the initial lifecycle catch-up callback.
             }
             try {
-                // A provider notification must close the prompt without a lifecycle refresh.
+                // A provider notification must advance the guide without a lifecycle refresh.
                 shell("settings put global adb_wifi_enabled 1")
                 composeTestRule.waitUntil(timeoutMillis = 10_000) {
                     val settingsVisible = composeTestRule.onAllNodesWithText(targetString(R.string.action_settings))
                         .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
-                    val promptGone = composeTestRule.onAllNodesWithText(targetString(R.string.wireless_enable_title))
-                        .fetchSemanticsNodes(atLeastOneRootRequired = false).isEmpty()
-                    settingsVisible && promptGone
+                    val nextStepVisible = composeTestRule.onAllNodesWithText(targetString(if (muted) R.string.guide_restore_title else R.string.guide_apply_title))
+                        .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+                    settingsVisible && nextStepVisible
                 }
                 composeTestRule.onNodeWithText(targetString(R.string.action_settings)).assertExists()
                 assertTrue(DeveloperOptionsManager.readWirelessDebuggingEnabled(context) == true)

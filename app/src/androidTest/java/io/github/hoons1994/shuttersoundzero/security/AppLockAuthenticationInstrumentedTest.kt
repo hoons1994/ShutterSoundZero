@@ -19,6 +19,9 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -426,6 +429,7 @@ class AppLockAuthenticationInstrumentedTest {
                                 isSamsungDevice = { true },
                                 localNetworkGranted = { permissionGranted.get() },
                                 wirelessDebuggingState = { wirelessEnabled.get() },
+                                developerOptionsState = { true },
                                 savedStateHandle = extras.createSavedStateHandle()
                             ) as T
                     }
@@ -442,6 +446,10 @@ class AppLockAuthenticationInstrumentedTest {
                 }
                 if (targetMuted) {
                     composeTestRule.onNodeWithText(targetString(R.string.home_reapply)).performScrollTo().performClick()
+                    if (permissionSettings) {
+                        composeTestRule.onNode(hasText(targetString(R.string.home_reapply)) and
+                            hasAnyAncestor(isDialog())).performClick()
+                    }
                 } else {
                     scenario.onActivity { viewModel.toggleCscMute(false) }
                 }
@@ -458,6 +466,13 @@ class AppLockAuthenticationInstrumentedTest {
                 assertFalse(AppLockSession.isUnlocked)
                 assertTrue("A settings return must not apply before authentication", appliedTargets.isEmpty())
                 enterSystemPin(credential)
+                if (!permissionSettings) {
+                    awaitCondition("Guide did not wait for authentication") { AppLockSession.isUnlocked }
+                    composeTestRule.waitForIdle()
+                    assertTrue("Guide must wait for final confirmation", appliedTargets.isEmpty())
+                    composeTestRule.onNode(hasText(targetString(if (targetMuted) R.string.home_reapply else R.string.restore_action)) and
+                        hasAnyAncestor(isDialog())).performClick()
+                }
                 awaitCondition("Original camera request was lost across app lock") { appliedTargets.size == 1 }
                 composeTestRule.waitForIdle()
                 scenario.moveToState(Lifecycle.State.STARTED)

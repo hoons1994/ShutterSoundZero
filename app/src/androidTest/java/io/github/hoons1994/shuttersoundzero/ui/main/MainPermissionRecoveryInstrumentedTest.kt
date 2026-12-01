@@ -20,6 +20,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -51,6 +55,7 @@ class MainPermissionRecoveryInstrumentedTest {
     private lateinit var context: RecordingContext
     private var permissionGranted = false
     private var wirelessEnabled: Boolean? = true
+    private var developerEnabled = true
     private val appliedTargets = mutableListOf<Boolean>()
     private var originalCsc: String? = null
     private var originalPreferences: Map<String, *> = emptyMap<String, Any>()
@@ -87,6 +92,7 @@ class MainPermissionRecoveryInstrumentedTest {
                 isSamsungDevice = { true },
                 localNetworkGranted = { permissionGranted },
                 wirelessDebuggingState = { wirelessEnabled },
+                developerOptionsState = { developerEnabled },
                 savedStateHandle = SavedStateHandle()
             )
         }
@@ -144,7 +150,7 @@ class MainPermissionRecoveryInstrumentedTest {
     }
 
     @Test fun existingPermissionReapplyOpensAppSettingsAndResumesWithoutAnotherCode() {
-        composeTestRule.onNodeWithText(targetString(R.string.home_reapply)).performScrollTo().performClick()
+        beginReapply()
         assertPermissionRepairAvailable()
         openPermissionSettings()
         assertEquals(43210, prefs.lastConnectPort)
@@ -189,12 +195,14 @@ class MainPermissionRecoveryInstrumentedTest {
         permissionGranted = true
         wirelessEnabled = false
         returnFromPermissionSettings()
-        composeTestRule.onNodeWithText(targetString(R.string.wireless_enable_title)).assertExists()
+        composeTestRule.onNodeWithText(targetString(R.string.guide_wireless_title)).assertExists()
         composeTestRule.onNodeWithText(targetString(R.string.wireless_enable)).performClick()
         assertEquals(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, context.settingsIntents.single().action)
         wirelessEnabled = true
         composeTestRule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
         composeTestRule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        composeTestRule.runOnIdle { assertTrue(appliedTargets.isEmpty()) }
+        confirmGuide(R.string.restore_action)
         composeTestRule.runOnIdle {
             assertEquals(listOf(false), appliedTargets)
             assertEquals(0, context.serviceStarts)
@@ -217,7 +225,7 @@ class MainPermissionRecoveryInstrumentedTest {
     }
 
     @Test fun newManualRequestCancelsTheOlderPermissionSettingsRequest() {
-        composeTestRule.onNodeWithText(targetString(R.string.home_reapply)).performScrollTo().performClick()
+        beginReapply()
         openPermissionSettings()
         permissionGranted = true
         composeTestRule.runOnIdle { viewModel.toggleCscMute(false) }
@@ -350,10 +358,39 @@ class MainPermissionRecoveryInstrumentedTest {
         }
     }
 
+    @Test fun updateReapplyShowsBuildNumberThenWirelessGuideWithExistingPermission() {
+        permissionGranted = true
+        developerEnabled = false
+        wirelessEnabled = false
+        composeTestRule.runOnIdle { viewModel.refreshState() }
+        beginReapply()
+        composeTestRule.onNodeWithText(targetString(R.string.guide_developer_body)).assertExists()
+        composeTestRule.onNodeWithText(targetString(R.string.setup_open_device_info)).performClick()
+        assertEquals(Settings.ACTION_DEVICE_INFO_SETTINGS, context.settingsIntents.single().action)
+        composeTestRule.runOnIdle {
+            developerEnabled = true
+            viewModel.refreshState()
+        }
+        composeTestRule.onNodeWithText(targetString(R.string.guide_wireless_title)).assertExists()
+        composeTestRule.runOnIdle {
+            wirelessEnabled = true
+            viewModel.refreshState()
+            assertTrue(appliedTargets.isEmpty())
+        }
+        composeTestRule.onNodeWithText(targetString(R.string.guide_apply_title)).assertExists()
+        composeTestRule.onNodeWithText(targetString(R.string.guide_pairing_title)).assertDoesNotExist()
+        confirmGuide(R.string.home_reapply)
+        composeTestRule.runOnIdle {
+            assertEquals(listOf(true), appliedTargets)
+            assertEquals(0, context.serviceStarts)
+            assertEquals(43210, prefs.lastConnectPort)
+        }
+    }
+
     @Test fun unavailableWirelessSettingsDoesNotLeaveAnAutomaticApplyQueued() {
         permissionGranted = true
         wirelessEnabled = false
-        composeTestRule.onNodeWithText(targetString(R.string.home_reapply)).performScrollTo().performClick()
+        beginReapply()
         context.failSettingsLaunch = true
         composeTestRule.onNodeWithText(targetString(R.string.wireless_enable)).performClick()
         wirelessEnabled = true
@@ -365,7 +402,7 @@ class MainPermissionRecoveryInstrumentedTest {
     @Test fun returningWithWirelessStillOffCanRetryTheSameGoalOnce() {
         permissionGranted = true
         wirelessEnabled = false
-        composeTestRule.onNodeWithText(targetString(R.string.home_reapply)).performScrollTo().performClick()
+        beginReapply()
         composeTestRule.onNodeWithText(targetString(R.string.wireless_enable)).performClick()
         composeTestRule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
         composeTestRule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
@@ -376,7 +413,21 @@ class MainPermissionRecoveryInstrumentedTest {
         composeTestRule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         composeTestRule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
         composeTestRule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        composeTestRule.runOnIdle { assertTrue(appliedTargets.isEmpty()) }
+        confirmGuide(R.string.home_reapply)
         composeTestRule.runOnIdle { assertEquals(listOf(true), appliedTargets) }
+    }
+
+    private fun beginReapply() {
+        composeTestRule.onNodeWithText(targetString(R.string.home_reapply)).performScrollTo().performClick()
+        if (composeTestRule.onAllNodesWithText(targetString(R.string.guide_apply_title))
+                .fetchSemanticsNodes().isNotEmpty()) {
+            confirmGuide(R.string.home_reapply)
+        }
+    }
+
+    private fun confirmGuide(label: Int) {
+        composeTestRule.onNode(hasText(targetString(label)) and hasAnyAncestor(isDialog())).performClick()
     }
 
     private fun beginRestore() {

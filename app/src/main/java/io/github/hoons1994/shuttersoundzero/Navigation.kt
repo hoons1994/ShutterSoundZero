@@ -31,7 +31,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @Composable
 internal fun MainNavigation(
   mainScreenViewModel: MainScreenViewModel,
-  cameraSettingsViewModel: CameraSettingsOperationViewModel
+  cameraSettingsViewModel: CameraSettingsOperationViewModel,
+  setupGuideRequested: Boolean = false,
+  onSetupGuideHandled: () -> Unit = {}
 ) {
   val context = LocalContext.current
   val updateFactory = remember(context) { AppUpdateViewModel.factory(currentVersionName(context), AppDependencies.appUpdates()::check) }
@@ -39,8 +41,10 @@ internal fun MainNavigation(
   val updateState by updates.uiState.collectAsStateWithLifecycle()
   LaunchedEffect(updates) { updates.checkOnLaunch() }
   val permissionRecovery by cameraSettingsViewModel.permissionRecovery.collectAsState()
+  val settingsGuideTarget by cameraSettingsViewModel.guideTarget.collectAsState()
   val initialEntries = remember {
-    if (shouldRestoreSettings(cameraSettingsViewModel.permissionRecovery.value)) {
+    if (cameraSettingsViewModel.guideTarget.value != null ||
+      shouldRestoreSettings(cameraSettingsViewModel.permissionRecovery.value)) {
       arrayOf<NavKey>(Main, Settings)
     } else arrayOf<NavKey>(Main)
   }
@@ -48,8 +52,8 @@ internal fun MainNavigation(
   var pairingRecoveryTarget by rememberSaveable { mutableStateOf<Boolean?>(null) }
   var pairingRecoveryResetIdentity by rememberSaveable { mutableStateOf(false) }
 
-  LaunchedEffect(permissionRecovery) {
-    if (shouldRestoreSettings(permissionRecovery) && backStack.lastOrNull() != Settings) {
+  LaunchedEffect(permissionRecovery, settingsGuideTarget) {
+    if ((settingsGuideTarget != null || shouldRestoreSettings(permissionRecovery)) && backStack.lastOrNull() != Settings) {
       backStack.add(Settings)
     }
   }
@@ -57,7 +61,10 @@ internal fun MainNavigation(
   NavDisplay(
     backStack = backStack,
     onBack = {
-      if (backStack.lastOrNull() == Settings) cameraSettingsViewModel.cancelPermissionRecovery()
+      if (backStack.lastOrNull() == Settings) {
+        cameraSettingsViewModel.cancelPermissionRecovery()
+        cameraSettingsViewModel.dismissSetupGuide()
+      }
       backStack.removeLastOrNull()
     },
     entryProvider =
@@ -70,6 +77,8 @@ internal fun MainNavigation(
             modifier = Modifier.safeDrawingPadding(),
             pairingRecoveryTarget = pairingRecoveryTarget,
             pairingRecoveryResetIdentity = pairingRecoveryResetIdentity,
+            setupGuideRequested = setupGuideRequested,
+            onSetupGuideHandled = onSetupGuideHandled,
             onPairingRecoveryHandled = {
               pairingRecoveryTarget = null
               pairingRecoveryResetIdentity = false
@@ -80,6 +89,7 @@ internal fun MainNavigation(
           SettingsScreen(
             onBackClick = {
               cameraSettingsViewModel.cancelPermissionRecovery()
+              cameraSettingsViewModel.dismissSetupGuide()
               backStack.removeLastOrNull()
             },
             modifier = Modifier.safeDrawingPadding(),
