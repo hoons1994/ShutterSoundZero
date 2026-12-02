@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
@@ -133,11 +135,13 @@ class SettingsHelpSectionInstrumentedTest {
     }
 
     @Test fun slowClearDisablesSendingUntilRefreshedAndPreservesUserInput() {
+        lateinit var keyboard: SoftwareKeyboardController
         val clearStarted = CompletableDeferred<Unit>()
         val clearMayFinish = CompletableDeferred<Unit>()
         var builds = 0
         val restoration = StateRestorationTester(composeTestRule)
         restoration.setContent {
+            keyboard = checkNotNull(LocalSoftwareKeyboardController.current)
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 SettingsHelpSection(
                     buildDiagnosticReport = {
@@ -155,7 +159,8 @@ class SettingsHelpSectionInstrumentedTest {
         openReport()
         waitForText("이전 진단 정보")
         composeTestRule.onNode(hasSetTextAction()).performTextInput("설명을 보존합니다")
-        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        // The report dialog owns focus, so do not ask Espresso to focus the Activity root.
+        composeTestRule.runOnIdle { keyboard.hide() }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText(targetString(R.string.report_delete))
             .performScrollTo().assertIsEnabled().performClick()
