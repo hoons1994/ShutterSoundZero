@@ -1,4 +1,5 @@
 import { pathToFileURL } from 'node:url';
+import { verifyReleaseDocs } from './verify-release-docs.mjs';
 
 export const requiredWorkflows = [
   {
@@ -87,6 +88,8 @@ export async function verifyReleaseCi({ repository, sha, token, apiUrl = 'https:
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
+    const { releaseTag, guideVersion } = verifyReleaseDocs();
+    console.log(`Release docs passed (app release: ${releaseTag}, README guides: ${guideVersion})`);
     const verified = await verifyReleaseCi({
       repository: process.env.GITHUB_REPOSITORY,
       sha: process.env.GITHUB_SHA,
