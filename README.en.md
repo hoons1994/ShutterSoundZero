@@ -2,7 +2,7 @@
 
 [한국어](README.md) · [日本語](README.ja.md)
 
-This guide covers **v1.6.5**, which adds step-by-step dialogs for setting up again after a software update, starting with enabling Developer options. Return to the app after each settings step to continue. A valid existing connection can be reused without a new pairing code. [Release notes](https://github.com/hoons1994/ShutterSoundZero/releases/tag/v1.6.5)
+This guide covers **v1.6.6**. If the reapply guide shows step 1 of 3 and you have checked that Developer options are already on, you can continue to the wireless debugging step. A valid existing connection can be reused without a new pairing code. [Release notes](https://github.com/hoons1994/ShutterSoundZero/releases/tag/v1.6.6)
 
 ShutterSoundZero changes the Galaxy camera setting (CSC) that forces the shutter sound to play. On phones that honor this setting, the camera can follow the phone’s sound mode. Take a photo with the default camera to check the result. Camera apps, firmware, sound mode, and system volume can all affect what you hear.
 

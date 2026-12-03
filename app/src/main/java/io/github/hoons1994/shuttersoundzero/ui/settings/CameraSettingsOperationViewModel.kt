@@ -52,12 +52,19 @@ internal class CameraSettingsOperationViewModel(
     val uiState = _uiState.asStateFlow()
     val permissionRecovery = savedStateHandle.getStateFlow<SettingsPermissionRecovery?>(PERMISSION_RECOVERY, null)
     val guideTarget = savedStateHandle.getStateFlow<Boolean?>(GUIDE_TARGET, null)
+    val reapplyDeveloperConfirmed = savedStateHandle.getStateFlow(REAPPLY_DEVELOPER_CONFIRMED, false)
 
     fun showSetupGuide(targetMuted: Boolean) {
+        savedStateHandle[REAPPLY_DEVELOPER_CONFIRMED] = false
         savedStateHandle[GUIDE_TARGET] = targetMuted
     }
 
+    fun confirmReapplyDeveloperOptions() {
+        if (guideTarget.value == true) savedStateHandle[REAPPLY_DEVELOPER_CONFIRMED] = true
+    }
+
     fun dismissSetupGuide() {
+        savedStateHandle[REAPPLY_DEVELOPER_CONFIRMED] = false
         savedStateHandle[GUIDE_TARGET] = null
     }
 
@@ -167,6 +174,7 @@ internal class CameraSettingsOperationViewModel(
 
     private companion object {
         const val GUIDE_TARGET = "settingsSetupGuideTarget"
+        const val REAPPLY_DEVELOPER_CONFIRMED = "reapplyGuideDeveloperConfirmed"
         const val PERMISSION_RECOVERY = "settingsPermissionRecovery"
     }
 }

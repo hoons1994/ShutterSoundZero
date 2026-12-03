@@ -7,7 +7,7 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android%2011+-green.svg)](https://developer.android.com)
 [![Samsung Galaxy](https://img.shields.io/badge/Device-Samsung%20Galaxy-0c7cd5.svg)](https://www.samsung.com)
-[![Version](https://img.shields.io/badge/Version-1.6.5-orange.svg)](https://github.com/hoons1994/ShutterSoundZero/releases/latest)
+[![Version](https://img.shields.io/badge/Version-1.6.6-orange.svg)](https://github.com/hoons1994/ShutterSoundZero/releases/latest)
 
 <div align="center">
   <img src="ShutterSoundZero_Infographic.png" alt="셔터사운드 제로 안내 인포그래픽" width="720" />
@@ -21,7 +21,7 @@
 
 접근성 서비스를 이용해 화면이나 카메라 실행을 상시 감시하지 않습니다. 최초 1회 로컬 무선 ADB로 `WRITE_SECURE_SETTINGS` 권한을 연동한 뒤, 필요할 때만 무선 디버깅을 켜서 실제 CSC 값을 변경합니다.
 
-**v1.6.5**에서는 업데이트 후 재설정할 때도 개발자 옵션을 켜는 방법부터 단계별 팝업으로 안내합니다. 설정 화면에서 앱으로 돌아오면 다음 안내가 이어지며, 기존 연결이 유효하면 새 페어링 코드 없이 다시 적용할 수 있습니다. [v1.6.5 릴리스 노트](.github/release-notes/v1.6.5.md)
+**v1.6.6**에서는 재적용 안내가 1/3을 표시할 때 개발자 옵션이 이미 켜져 있음을 확인했다면 무선 디버깅 단계로 넘어갈 수 있습니다. 기존 연결이 유효하면 새 페어링 코드 없이 다시 적용할 수 있습니다. [v1.6.6 릴리스 노트](.github/release-notes/v1.6.6.md)
 
 ## 📱 다운로드
 
