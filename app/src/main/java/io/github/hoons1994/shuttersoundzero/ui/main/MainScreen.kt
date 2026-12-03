@@ -94,6 +94,7 @@ fun MainScreen(
     var permissionRequestRevision by rememberSaveable { mutableStateOf<Long?>(null) }
     val pairingGuideRevision by viewModel.pairingGuideRevision.collectAsStateWithLifecycle()
     val reapplyGuideTarget by viewModel.cameraGuideTarget.collectAsStateWithLifecycle()
+    val reapplyDeveloperConfirmed by viewModel.reapplyDeveloperConfirmed.collectAsStateWithLifecycle()
 
     LaunchedEffect(uiState.pendingPairingTarget, pairingGuideRevision) {
         if (pairingGuideRevision != null && pairingGuideRevision != prefs.pairingSetupRevision) {
@@ -463,13 +464,14 @@ fun MainScreen(
             onOpenWirelessDebugging = {
                 viewModel.handleSettingsLaunch(SetupSettingsNavigator.openWirelessDebuggingOrDevOptions(context))
             },
-            onContinue = {
-                viewModel.dismissCameraGuide()
-                viewModel.toggleCscMute(target)
+            onContinue = { wirelessConfirmedByUser ->
+                viewModel.applyCameraGuide(target, wirelessConfirmedByUser)
             },
             onDismiss = {
                 viewModel.dismissCameraGuide()
-            }
+            },
+            developerConfirmedByUser = target && reapplyDeveloperConfirmed,
+            onConfirmDeveloperOptions = if (target) viewModel::confirmReapplyDeveloperOptions else null
         )
     }
 

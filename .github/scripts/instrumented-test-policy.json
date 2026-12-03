@@ -216,6 +216,7 @@
       "explicitRestoreCanProbeAnUnreadableWirelessSetting",
       "failedPairingRestoreKeepsItsIssueUntilTheRestoreTargetIsObserved",
       "invalidatedAuthenticationRequiresCodeWithoutChangingTheRestoreGoal",
+      "manualDeveloperConfirmationSurvivesSettingsReturnAndResetsForTheNextReapply",
       "newManualRequestCancelsTheOlderPermissionSettingsRequest",
       "ordinaryApplyRetryNeverRequestsIdentityReset",
       "pairingPermissionDenialConsumesTheRequestWithoutStartingPairing",

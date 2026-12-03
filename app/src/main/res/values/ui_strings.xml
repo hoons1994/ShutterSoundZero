@@ -80,6 +80,7 @@
     <string name="guide_restore_title">3/3 · 카메라 설정 복원</string>
     <string name="guide_restore_body">무선 디버깅이 준비되었습니다. 아래 [복원하기]를 눌러 카메라 설정 복원을 계속하세요.\n\n기존 연결이 유효하면 새 페어링 코드를 입력할 필요가 없습니다.</string>
     <string name="guide_start_pairing">연결 안내 시작</string>
+    <string name="guide_developer_confirmed">개발자 옵션이 이미 켜져 있어요</string>
     <string name="guide_wireless_confirmed">무선 디버깅을 켰어요 · 다음</string>
     <string name="setup_build_number">휴대전화 정보 → 소프트웨어 정보 → 빌드번호를 7번 누릅니다. 화면 잠금 인증이 필요할 수 있습니다.</string>
     <string name="setup_open_device_info">휴대전화 정보 열기</string>

@@ -22,4 +22,17 @@ class SetupGuideStepTest {
         assertEquals(SetupGuideStep.CONNECT_OR_APPLY, resolveSetupGuideStep(true, null, true))
         assertEquals(SetupGuideStep.WIRELESS_DEBUGGING, resolveSetupGuideStep(true, false, true))
     }
+
+    @Test fun manualDeveloperConfirmationRequiresTheWirelessDebuggingStep() {
+        for (wireless in listOf(true, false, null)) {
+            assertEquals(
+                SetupGuideStep.WIRELESS_DEBUGGING,
+                resolveSetupGuideStep(false, wireless, developerConfirmedByUser = true)
+            )
+            assertEquals(
+                if (wireless == false) SetupGuideStep.WIRELESS_DEBUGGING else SetupGuideStep.CONNECT_OR_APPLY,
+                resolveSetupGuideStep(false, wireless, wirelessConfirmedByUser = true, developerConfirmedByUser = true)
+            )
+        }
+    }
 }

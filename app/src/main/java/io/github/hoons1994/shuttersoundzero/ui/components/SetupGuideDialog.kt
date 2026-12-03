@@ -27,13 +27,19 @@ internal fun SetupGuideDialog(
     targetMuted: Boolean,
     onOpenSoftwareInfo: () -> Unit,
     onOpenWirelessDebugging: () -> Unit,
-    onContinue: () -> Unit,
-    onDismiss: () -> Unit
+    onContinue: (wirelessConfirmedByUser: Boolean) -> Unit,
+    onDismiss: () -> Unit,
+    developerConfirmedByUser: Boolean = false,
+    onConfirmDeveloperOptions: (() -> Unit)? = null
 ) {
-    var wirelessConfirmedByUser by rememberSaveable(developerOptionsEnabled, wirelessDebuggingEnabled) {
+    var wirelessConfirmedByUser by rememberSaveable(
+        developerOptionsEnabled, wirelessDebuggingEnabled, developerConfirmedByUser
+    ) {
         mutableStateOf(false)
     }
-    val step = resolveSetupGuideStep(developerOptionsEnabled, wirelessDebuggingEnabled, wirelessConfirmedByUser)
+    val step = resolveSetupGuideStep(
+        developerOptionsEnabled, wirelessDebuggingEnabled, wirelessConfirmedByUser, developerConfirmedByUser
+    )
     val title = when (step) {
         SetupGuideStep.DEVELOPER_OPTIONS -> R.string.guide_developer_title
         SetupGuideStep.WIRELESS_DEBUGGING -> R.string.guide_wireless_title
@@ -64,7 +70,12 @@ internal fun SetupGuideDialog(
             key(step) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(message)
-                    if (step == SetupGuideStep.WIRELESS_DEBUGGING && wirelessDebuggingEnabled == null) {
+                    if (step == SetupGuideStep.DEVELOPER_OPTIONS && onConfirmDeveloperOptions != null) {
+                        TextButton(onClick = onConfirmDeveloperOptions) {
+                            Text(stringResource(R.string.guide_developer_confirmed))
+                        }
+                    }
+                    if (step == SetupGuideStep.WIRELESS_DEBUGGING && wirelessDebuggingEnabled != false) {
                         TextButton(onClick = { wirelessConfirmedByUser = true }) {
                             Text(stringResource(R.string.guide_wireless_confirmed))
                         }
@@ -73,10 +84,12 @@ internal fun SetupGuideDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = when (step) {
-                SetupGuideStep.DEVELOPER_OPTIONS -> onOpenSoftwareInfo
-                SetupGuideStep.WIRELESS_DEBUGGING -> onOpenWirelessDebugging
-                SetupGuideStep.CONNECT_OR_APPLY -> onContinue
+            TextButton(onClick = {
+                when (step) {
+                    SetupGuideStep.DEVELOPER_OPTIONS -> onOpenSoftwareInfo()
+                    SetupGuideStep.WIRELESS_DEBUGGING -> onOpenWirelessDebugging()
+                    SetupGuideStep.CONNECT_OR_APPLY -> onContinue(wirelessConfirmedByUser)
+                }
             }) {
                 Text(stringResource(when (step) {
                     SetupGuideStep.DEVELOPER_OPTIONS -> R.string.setup_open_device_info

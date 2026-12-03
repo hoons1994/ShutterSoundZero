@@ -25,6 +25,8 @@ import io.github.hoons1994.shuttersoundzero.data.SetupIssue
 import io.github.hoons1994.shuttersoundzero.data.isSetupTargetApplied
 import io.github.hoons1994.shuttersoundzero.service.PairingForegroundService
 import io.github.hoons1994.shuttersoundzero.security.AppLockSession
+import io.github.hoons1994.shuttersoundzero.ui.components.SetupGuideStep
+import io.github.hoons1994.shuttersoundzero.ui.components.resolveSetupGuideStep
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -53,6 +55,7 @@ class MainScreenViewModel internal constructor(
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
     val pairingGuideRevision = savedStateHandle.getStateFlow<Long?>(PAIRING_GUIDE_REVISION, null)
     val cameraGuideTarget = savedStateHandle.getStateFlow<Boolean?>(CAMERA_GUIDE_TARGET, null)
+    internal val reapplyDeveloperConfirmed = savedStateHandle.getStateFlow(REAPPLY_DEVELOPER_CONFIRMED, false)
 
     fun showPairingGuide() {
         cancelAfterPermissionSettings()
@@ -69,10 +72,16 @@ class MainScreenViewModel internal constructor(
         cancelAfterPermissionSettings()
         cancelCameraMuteAfterWirelessSettings()
         dismissPairingGuide()
+        savedStateHandle[REAPPLY_DEVELOPER_CONFIRMED] = false
         savedStateHandle[CAMERA_GUIDE_TARGET] = targetMuted
     }
 
+    internal fun confirmReapplyDeveloperOptions() {
+        if (cameraGuideTarget.value == true) savedStateHandle[REAPPLY_DEVELOPER_CONFIRMED] = true
+    }
+
     fun dismissCameraGuide() {
+        savedStateHandle[REAPPLY_DEVELOPER_CONFIRMED] = false
         savedStateHandle[CAMERA_GUIDE_TARGET] = null
         dismissSwitchFailureHelp()
     }
@@ -297,13 +306,30 @@ class MainScreenViewModel internal constructor(
 
     fun toggleCscMute(enableMute: Boolean) {
         if (_uiState.value.isCscChangeInProgress) return
+        dismissCameraGuide()
+        applyCameraMute(enableMute, developerConfirmedByUser = false, wirelessConfirmedByUser = true)
+    }
+
+    internal fun applyCameraGuide(enableMute: Boolean, wirelessConfirmedByUser: Boolean) {
+        applyCameraMute(
+            enableMute,
+            developerConfirmedByUser = enableMute && reapplyDeveloperConfirmed.value,
+            wirelessConfirmedByUser = !enableMute || wirelessConfirmedByUser
+        )
+    }
+
+    private fun applyCameraMute(
+        enableMute: Boolean,
+        developerConfirmedByUser: Boolean,
+        wirelessConfirmedByUser: Boolean
+    ) {
+        if (_uiState.value.isCscChangeInProgress) return
         cancelAfterPermissionSettings()
         cancelCameraMuteAfterWirelessSettings()
-        savedStateHandle[CAMERA_GUIDE_TARGET] = null
         val app = getApplication<Application>()
-        _uiState.update { it.copy(pendingCameraMuteTarget = null) }
 
         if (!isSamsungDevice()) {
+            dismissCameraGuide()
             _uiState.update {
                 it.copy(errorMessage = R.string.main_non_samsung_device_error)
             }
@@ -311,6 +337,7 @@ class MainScreenViewModel internal constructor(
         }
 
         if (!CscMuteManager.hasWritePermission(app)) {
+            dismissCameraGuide()
             _uiState.update {
                 it.copy(errorMessage = R.string.main_write_secure_settings_required)
             }
@@ -318,13 +345,17 @@ class MainScreenViewModel internal constructor(
         }
 
         if (!localNetworkGranted(app)) {
+            dismissCameraGuide()
             reportCameraMutePermissionRequired(enableMute)
             return
         }
 
         val wirelessDebuggingEnabled = wirelessDebuggingState(app)
         val developerEnabled = developerOptionsState(app)
-        if (!developerEnabled || wirelessDebuggingEnabled == false) {
+        val step = resolveSetupGuideStep(
+            developerEnabled, wirelessDebuggingEnabled, wirelessConfirmedByUser, developerConfirmedByUser
+        )
+        if (step != SetupGuideStep.CONNECT_OR_APPLY) {
             savedStateHandle[CAMERA_GUIDE_TARGET] = enableMute
             _uiState.update {
                 it.copy(
@@ -341,6 +372,7 @@ class MainScreenViewModel internal constructor(
             return
         }
 
+        dismissCameraGuide()
         // 실제 CSC 적용을 확인하기 전에는 완료 상태를 표시하지 않는다.
         _uiState.update {
             it.copy(
@@ -462,6 +494,7 @@ class MainScreenViewModel internal constructor(
     private companion object {
         const val PAIRING_GUIDE_REVISION = "setupGuidePairingRevision"
         const val CAMERA_GUIDE_TARGET = "setupGuideCameraTarget"
+        const val REAPPLY_DEVELOPER_CONFIRMED = "reapplyGuideDeveloperConfirmed"
         const val WIRELESS_SETTINGS_TARGET = "cameraMuteAfterWirelessSettings"
         const val PERMISSION_SETTINGS_REQUEST = "permissionSettingsRequest"
         const val PERMISSION_PAIR_REVISION = "permissionPairingRevision"
