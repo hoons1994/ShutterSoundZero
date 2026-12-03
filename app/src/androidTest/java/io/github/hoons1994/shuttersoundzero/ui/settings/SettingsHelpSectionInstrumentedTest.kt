@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import io.github.hoons1994.shuttersoundzero.diagnostics.DiagnosticReportBuilder
 import java.io.IOException
@@ -155,10 +157,11 @@ class SettingsHelpSectionInstrumentedTest {
         openReport()
         waitForText("이전 진단 정보")
         composeTestRule.onNode(hasSetTextAction()).performTextInput("설명을 보존합니다")
-        androidx.test.espresso.Espresso.closeSoftKeyboard()
-        composeTestRule.waitForIdle()
+        // Exercise the enabled button's action without racing the IME's layout animation.
         composeTestRule.onNodeWithText(targetString(R.string.report_delete))
-            .performScrollTo().assertIsEnabled().performClick()
+            .performScrollTo().assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick) { click ->
+                check(click())
+            }
         composeTestRule.waitUntil(timeoutMillis = 10000) { clearStarted.isCompleted }
         restoration.emulateSavedInstanceStateRestore()
         composeTestRule.onNodeWithText(targetString(R.string.report_deleting)).assertIsNotEnabled()

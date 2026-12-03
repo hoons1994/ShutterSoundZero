@@ -117,7 +117,7 @@ class SettingsWirelessDebuggingTest {
     private fun approveEmulatorWifiNetwork() {
         check(isEmulator())
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val targetPackage = instrumentation.targetContext.packageName
+        val activity = composeTestRule.activity
         val automation = instrumentation.uiAutomation
         val originalFlags = automation.serviceInfo.flags
         automation.serviceInfo = automation.serviceInfo.apply {
@@ -156,9 +156,13 @@ class SettingsWirelessDebuggingTest {
                     it.contains("ResumedActivity") && it.contains("WifiDebuggingActivity")
                 }
                 val wirelessEnabled = DeveloperOptionsManager.readWirelessDebuggingEnabled(instrumentation.targetContext)
-                val activePackage = automation.rootInActiveWindow?.packageName?.toString()
+                var activityReady = false
+                instrumentation.runOnMainSync {
+                    activityReady = activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+                        activity.hasWindowFocus()
+                }
                 approvalState = "approval=${if (wifiApprovalActive) "visible" else "absent"}; " +
-                    "wireless=$wirelessEnabled; activePackage=$activePackage; enableAttempts=$enableAttempts"
+                    "wireless=$wirelessEnabled; activityReady=$activityReady; enableAttempts=$enableAttempts"
                 val now = SystemClock.elapsedRealtime()
                 // The OS can reset the first enable while Wi-Fi/adbd is still starting.
                 // Retry only that observed reset, at most three times in the same setup
@@ -199,7 +203,7 @@ class SettingsWirelessDebuggingTest {
                 // stable return to the test Activity. Internal adbd properties are SELinux-
                 // restricted even for shell and are not a readiness signal for this UI test.
                 val ready = !wifiApprovalActive &&
-                    wirelessEnabled == true && activePackage == targetPackage
+                    wirelessEnabled == true && activityReady
                 readySince = if (ready) readySince ?: now else null
                 readySince?.let { now - it >= 1_000 } == true
             }
