@@ -6,10 +6,12 @@ internal enum class SetupGuideStep { DEVELOPER_OPTIONS, WIRELESS_DEBUGGING, CONN
 internal fun resolveSetupGuideStep(
     developerOptionsEnabled: Boolean,
     wirelessDebuggingEnabled: Boolean?,
-    wirelessConfirmedByUser: Boolean = false
+    wirelessConfirmedByUser: Boolean = false,
+    developerConfirmedByUser: Boolean = false
 ): SetupGuideStep = when {
-    !developerOptionsEnabled -> SetupGuideStep.DEVELOPER_OPTIONS
+    !developerOptionsEnabled && !developerConfirmedByUser -> SetupGuideStep.DEVELOPER_OPTIONS
     wirelessDebuggingEnabled == false ||
-        (wirelessDebuggingEnabled == null && !wirelessConfirmedByUser) -> SetupGuideStep.WIRELESS_DEBUGGING
+        (!wirelessConfirmedByUser && (wirelessDebuggingEnabled == null || developerConfirmedByUser)) ->
+        SetupGuideStep.WIRELESS_DEBUGGING
     else -> SetupGuideStep.CONNECT_OR_APPLY
 }

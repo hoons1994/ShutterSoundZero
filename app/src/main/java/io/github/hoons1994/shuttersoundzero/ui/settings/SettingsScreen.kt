@@ -64,6 +64,8 @@ import io.github.hoons1994.shuttersoundzero.core.adb.CameraMuteFailure
 import io.github.hoons1994.shuttersoundzero.ui.components.CameraMuteFailureDialog
 import io.github.hoons1994.shuttersoundzero.ui.components.DeveloperDonationPromptHost
 import io.github.hoons1994.shuttersoundzero.ui.components.SetupGuideDialog
+import io.github.hoons1994.shuttersoundzero.ui.components.SetupGuideStep
+import io.github.hoons1994.shuttersoundzero.ui.components.resolveSetupGuideStep
 import io.github.hoons1994.shuttersoundzero.data.PreferencesRepository
 import io.github.hoons1994.shuttersoundzero.security.AppLockAuthenticator
 import io.github.hoons1994.shuttersoundzero.security.AppLockSession
@@ -122,6 +124,7 @@ fun SettingsScreen(
 
     var showRestoreConfirm by remember { mutableStateOf(false) }
     val guideTarget by cameraSettingsViewModel.guideTarget.collectAsState()
+    val reapplyDeveloperConfirmed by cameraSettingsViewModel.reapplyDeveloperConfirmed.collectAsState()
     val showReapplyWirelessDebuggingHelp = guideTarget == true
     val showRestoreWirelessDebuggingHelp = guideTarget == false
     val cameraState = rememberCameraSettingsState(remember(cameraSettingsViewModel) {
@@ -146,17 +149,28 @@ fun SettingsScreen(
         }
     }
 
-    val runReapply: () -> Unit = {
-        if (!operationState.isReapplyInProgress) {
-            if (!CscMuteManager.hasWritePermission(context)) {
-                restoreResultMessage = R.string.require_first_setup
-            } else if (!cameraState.developerOptionsEnabled || cameraSettingsViewModel.isWirelessDebuggingEnabled(context) == false) {
-                cameraSettingsViewModel.showSetupGuide(true)
-            } else if (!cameraSettingsViewModel.isLocalNetworkGranted(context)) {
-                deniedLocalNetworkAction = CameraAction.REAPPLY
-            } else {
-                cameraSettingsViewModel.setCameraMute(true)
-            }
+    fun runReapply(
+        developerConfirmedByUser: Boolean = false,
+        wirelessConfirmedByUser: Boolean = true
+    ) {
+        if (operationState.isReapplyInProgress) return
+        if (!CscMuteManager.hasWritePermission(context)) {
+            cameraSettingsViewModel.dismissSetupGuide()
+            restoreResultMessage = R.string.require_first_setup
+            return
+        }
+        cameraState.refresh()
+        val step = resolveSetupGuideStep(
+            cameraState.developerOptionsEnabled, cameraState.wirelessDebuggingEnabled,
+            wirelessConfirmedByUser, developerConfirmedByUser
+        )
+        if (step != SetupGuideStep.CONNECT_OR_APPLY) {
+            if (cameraSettingsViewModel.guideTarget.value != true) cameraSettingsViewModel.showSetupGuide(true)
+        } else if (!cameraSettingsViewModel.isLocalNetworkGranted(context)) {
+            cameraSettingsViewModel.dismissSetupGuide()
+            deniedLocalNetworkAction = CameraAction.REAPPLY
+        } else {
+            cameraSettingsViewModel.setCameraMute(true)
         }
     }
 
@@ -459,19 +473,22 @@ fun SettingsScreen(
                 onOpenWirelessDebugging = {
                     handleSettingsLaunch(SetupSettingsNavigator.openWirelessDebuggingOrDevOptions(context))
                 },
-                onContinue = {
-                    cameraSettingsViewModel.dismissSetupGuide()
+                onContinue = { wirelessConfirmedByUser ->
                     if (!cameraSettingsViewModel.isLocalNetworkGranted(context)) {
+                        cameraSettingsViewModel.dismissSetupGuide()
                         requestLocalNetworkPermission(if (targetMuted) CameraAction.REAPPLY else CameraAction.RESTORE)
                     } else if (targetMuted) {
-                        runReapply()
+                        runReapply(cameraSettingsViewModel.reapplyDeveloperConfirmed.value, wirelessConfirmedByUser)
                     } else {
+                        cameraSettingsViewModel.dismissSetupGuide()
                         showRestoreConfirm = true
                     }
                 },
                 onDismiss = {
                     cameraSettingsViewModel.dismissSetupGuide()
-                }
+                },
+                developerConfirmedByUser = targetMuted && reapplyDeveloperConfirmed,
+                onConfirmDeveloperOptions = if (targetMuted) cameraSettingsViewModel::confirmReapplyDeveloperOptions else null
             )
         }
 

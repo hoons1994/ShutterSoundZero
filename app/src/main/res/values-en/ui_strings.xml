@@ -10,6 +10,7 @@
     <string name="guide_restore_title">3/3 · Restore camera settings</string>
     <string name="guide_restore_body">Wireless debugging is ready. Tap [Restore] below to continue restoring camera settings.\n\nA valid existing connection does not need a new pairing code.</string>
     <string name="guide_start_pairing">Start connection guide</string>
+    <string name="guide_developer_confirmed">Developer options are already on</string>
     <string name="guide_wireless_confirmed">Wireless debugging is on · Next</string>
     <string name="recovery_reconnect">Reconnect with a six-digit code</string>
     <string name="failure_permission_title">Check app permissions</string>

@@ -10,6 +10,7 @@
     <string name="guide_restore_title">3/3 · カメラ設定を復元</string>
     <string name="guide_restore_body">ワイヤレスデバッグの準備ができました。下の［復元］を押してカメラ設定の復元を続けてください。\n\n既存の接続が有効であれば、新しいペア設定コードは不要です。</string>
     <string name="guide_start_pairing">接続ガイドを開始</string>
+    <string name="guide_developer_confirmed">開発者向けオプションはすでにオンです</string>
     <string name="guide_wireless_confirmed">ワイヤレスデバッグを有効にしました · 次へ</string>
     <string name="recovery_reconnect">6桁のコードで再接続</string>
     <string name="failure_permission_title">アプリの権限を確認してください</string>
