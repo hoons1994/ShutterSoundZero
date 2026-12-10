@@ -35,7 +35,5 @@
     <string name="diag_stream">システム音のミュート：%1$s</string>
     <string name="diag_fixed">音量固定：%1$s</string>
     <string name="diag_dnd">通知をミュート：%1$s</string>
-    <string name="diag_intro">ShutterSoundZeroの利用中に問題が発生したため、診断情報を送ります。</string>
-    <string name="diag_description">［利用者からの説明］</string>
-    <string name="diag_none">未記入</string>
+    <string name="diag_attach_txt">保存した診断レポート（.txt）を添付してください。</string>
 </resources>

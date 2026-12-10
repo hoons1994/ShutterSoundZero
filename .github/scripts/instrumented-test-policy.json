@@ -274,9 +274,10 @@
   },
   "io.github.hoons1994.shuttersoundzero.ui.settings.SettingsHelpSectionInstrumentedTest": {
     "methods": [
-      "actualReportAndPrivacyNoticeAreReviewedBeforeOpeningUnchangedEmailDraft",
       "closingDuringClearDoesNotReopenAnOldReport",
+      "documentPickerSavesTheDisplayedTextAfterCancelAndRecreation",
       "refreshFailureAfterClearCannotLeaveOldLogAvailableForSending",
+      "reviewedDiagnosticsAreExcludedFromTheEmailDraft",
       "routineImportLaunchKeepsManualGuideAccessibleWithoutClaimingSaved",
       "slowClearDisablesSendingUntilRefreshedAndPreservesUserInput",
       "slowReportLoadingLeavesTheSettingsScreenResponsive"
@@ -336,8 +337,8 @@
     "methods": [
       "actualBuilderIncludesFieldsTimestampRangeAndReadFailureWithoutExceptionText",
       "actualLogReadDistinguishesMissingAndUnreadableFilesAndKeepsFifoEvents",
-      "largestReportAndUnicodeDescriptionSurviveMailtoEncodingWithoutChangingSnapshot",
-      "localizedDraftsPreserveReviewedEventsTimestampAndDescription"
+      "largePreviewStaysOutOfMailtoWhileUnicodeDescriptionSurvivesEncoding",
+      "localizedDraftsPreserveSubjectDescriptionAndAttachmentReminder"
     ]
   },
   "io.github.hoons1994.shuttersoundzero.ui.settings.AppLanguageInstrumentedTest": {

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
+import io.github.hoons1994.shuttersoundzero.R
 import io.github.hoons1994.shuttersoundzero.testing.localizedTestContext
 import java.util.Locale
 import io.github.hoons1994.shuttersoundzero.logging.DiagnosticLogger
@@ -19,7 +20,7 @@ class DiagnosticReportInstrumentedTest {
     private val context = localizedTestContext(Locale.KOREAN)
     private val time = ZonedDateTime.parse("2026-11-01T21:30:15+09:00[Asia/Seoul]")
 
-    @Test fun localizedDraftsPreserveReviewedEventsTimestampAndDescription() = runBlocking {
+    @Test fun localizedDraftsPreserveSubjectDescriptionAndAttachmentReminder() = runBlocking {
         val events = (0..204).map { "$it | ADB_CONNECT | SUCCESS | &=+" }
         val description = "  한글・日本語 & + ? # %\nSecond line  "
         for ((locale, heading) in listOf(
@@ -45,7 +46,7 @@ class DiagnosticReportInstrumentedTest {
             }
             assertEquals(setOf("subject", "body"), fields.keys)
             assertEquals(report.subject, fields["subject"])
-            assertTrue(fields.getValue("body").endsWith("$description\n\n${report.diagnosticText}\n"))
+            assertEquals("$description\n\n" + localized.getString(R.string.diag_attach_txt), fields["body"])
             val otherLocale = if (locale == Locale.ENGLISH) Locale.JAPANESE else Locale.ENGLISH
             val afterSwitch = DiagnosticEmail.intent(localizedTestContext(otherLocale), report, description)
             assertEquals("An open draft must keep its original language", draft.data, afterSwitch.data)
@@ -96,7 +97,7 @@ class DiagnosticReportInstrumentedTest {
         }
     }
 
-    @Test fun largestReportAndUnicodeDescriptionSurviveMailtoEncodingWithoutChangingSnapshot() = runBlocking {
+    @Test fun largePreviewStaysOutOfMailtoWhileUnicodeDescriptionSurvivesEncoding() = runBlocking {
         val events = (0..249).map { "$it | " + "가&+?#%=😀".repeat(100) }
         val report = DiagnosticReportBuilder.build(context, { Result.success(events) }, { time })
         assertTrue(report.diagnosticText.length <= DiagnosticReportBuilder.MAX_DIAGNOSTIC_CHARS)
@@ -110,8 +111,8 @@ class DiagnosticReportInstrumentedTest {
         }
         assertEquals(setOf("subject", "body"), parts.keys)
         assertEquals(report.subject, parts["subject"])
-        assertEquals(DiagnosticEmail.body(report, description, context::getString), parts["body"])
+        assertEquals("$description\n\n" + context.getString(R.string.diag_attach_txt), parts["body"])
         assertFalse(intent.hasExtra(Intent.EXTRA_STREAM))
-        assertTrue(parts.getValue("body").endsWith(report.diagnosticText + "\n"))
+        assertFalse(parts.getValue("body").contains(report.diagnosticText.lineSequence().first()))
     }
 }

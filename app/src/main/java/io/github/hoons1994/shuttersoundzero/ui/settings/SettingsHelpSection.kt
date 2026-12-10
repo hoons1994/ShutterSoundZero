@@ -1,12 +1,17 @@
 package io.github.hoons1994.shuttersoundzero.ui.settings
 
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import io.github.hoons1994.shuttersoundzero.R
 import android.content.ActivityNotFoundException
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -39,11 +44,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,7 +63,6 @@ import io.github.hoons1994.shuttersoundzero.diagnostics.DiagnosticEmail
 import io.github.hoons1994.shuttersoundzero.data.withAppLanguage
 import io.github.hoons1994.shuttersoundzero.ui.components.openDeveloperDonation
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 
 private data class HelpQuestion(val id: String, @StringRes val question: Int, @StringRes val answer: Int)
@@ -111,40 +115,11 @@ private val helpQuestions = listOf(
     )
 )
 
-internal class DiagnosticPreviewViewModel : ViewModel() {
-    var report by mutableStateOf<DiagnosticReportBuilder.Report?>(null)
-    var isClearing by mutableStateOf(false)
-        private set
 
-    fun clearLog(
-        clear: suspend () -> Result<Boolean>,
-        rebuild: suspend () -> DiagnosticReportBuilder.Report,
-        notify: (Int) -> Unit
-    ) {
-        val previous = report ?: return
-        if (isClearing) return
-        isClearing = true
-        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
-            var cleared = false
-            try {
-                val deleted = clear().getOrThrow()
-                cleared = true
-                if (report === previous) {
-                    val refreshed = rebuild()
-                    if (report === previous) report = refreshed
-                }
-                notify(if (deleted) R.string.report_logs_deleted else R.string.report_no_logs)
-            } catch (error: CancellationException) {
-                if (report === previous) report = null
-                throw error
-            } catch (_: Exception) {
-                if (cleared && report === previous) report = null
-                notify(if (cleared) R.string.report_reload_failed else R.string.report_delete_failed)
-            } finally {
-                isClearing = false
-            }
-        }
-    }
+@Composable
+internal fun diagnosticPreviewViewModel(): DiagnosticPreviewViewModel {
+    val activity = LocalActivity.current as? ViewModelStoreOwner
+    return if (activity != null) viewModel(activity) else viewModel()
 }
 
 @Composable
@@ -156,8 +131,8 @@ fun SettingsHelpSection(
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var expandedQuestionId by remember { mutableStateOf<String?>(null) }
-    val preview: DiagnosticPreviewViewModel = viewModel()
-    var userDescription by rememberSaveable { mutableStateOf("") }
+    val preview = diagnosticPreviewViewModel()
+    val userDescription by preview.description.collectAsStateWithLifecycle()
     var isPreparingReport by remember { mutableStateOf(false) }
 
     SectionLabel(stringResource(R.string.faq_title))
@@ -213,7 +188,7 @@ fun SettingsHelpSection(
                 isPreparingReport = true
                 scope.launch {
                     try {
-                        preview.report = buildDiagnosticReport(context.applicationContext)
+                        preview.showReport(buildDiagnosticReport(context.applicationContext))
                     } catch (error: CancellationException) {
                         throw error
                     } catch (_: Exception) {
@@ -233,8 +208,25 @@ fun SettingsHelpSection(
     }
 
     preview.report?.let { report ->
+        val key = preview.pickerKey
+        val registry = checkNotNull(LocalActivityResultRegistryOwner.current).activityResultRegistry
+        val resolver = context.applicationContext.contentResolver
+        var picker by remember(registry, key) { mutableStateOf<ActivityResultLauncher<String>?>(null) }
+        DisposableEffect(registry, key) {
+            val launcher = registry.register(key, ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+                preview.finishDocument(key, open = uri?.let { destination ->
+                    {
+                        require(destination.scheme == ContentResolver.SCHEME_CONTENT)
+                        resolver.openOutputStream(destination, "wt")
+                    }
+                })
+            }
+            picker = launcher
+            onDispose { launcher.unregister() }
+        }
+        val writing = preview.saveState == ReportSaveState.WRITING
         AlertDialog(
-            onDismissRequest = { preview.report = null },
+            onDismissRequest = { preview.showReport(null) },
             title = { Text(stringResource(R.string.report_error)) },
             text = {
                 Column(
@@ -258,7 +250,7 @@ fun SettingsHelpSection(
 
                     OutlinedTextField(
                         value = userDescription,
-                        onValueChange = { userDescription = it.take(DiagnosticEmail.MAX_DESCRIPTION_CHARS) },
+                        onValueChange = preview::updateDescription,
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text(stringResource(R.string.report_description)) },
                         placeholder = {
@@ -268,6 +260,22 @@ fun SettingsHelpSection(
                         maxLines = 6
                     )
 
+                    TextButton(
+                        enabled = picker != null && !preview.isClearing && !writing &&
+                            preview.saveState != ReportSaveState.CHOOSING,
+                        onClick = {
+                            picker?.let { launcher ->
+                                preview.chooseDocument(key) { launcher.launch("SSZ-diagnostic-report.txt") }
+                            }
+                        }
+                    ) { Text(stringResource(R.string.report_save_txt)) }
+                    val saveMessage = when (preview.saveState) {
+                        ReportSaveState.WRITING -> R.string.report_writing
+                        ReportSaveState.SAVED -> R.string.report_file_saved
+                        ReportSaveState.FAILED -> R.string.report_save_failed
+                        else -> null
+                    }
+                    saveMessage?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
                     Text(
                         text = stringResource(R.string.report_preview),
                         style = MaterialTheme.typography.titleSmall,
@@ -281,7 +289,7 @@ fun SettingsHelpSection(
                     }
 
                     TextButton(
-                        enabled = !preview.isClearing,
+                        enabled = !preview.isClearing && !writing,
                         onClick = {
                             val app = context.applicationContext
                             preview.clearLog(
@@ -297,10 +305,10 @@ fun SettingsHelpSection(
             },
             confirmButton = {
                 TextButton(
-                    enabled = !preview.isClearing,
+                    enabled = !preview.isClearing && !writing,
                     onClick = {
-                        if (!preview.isClearing && preview.report === report) {
-                            sendDiagnosticEmail(context, report, userDescription)
+                        if (!preview.isClearing && preview.saveState != ReportSaveState.WRITING && preview.report === report) {
+                            sendDiagnosticEmail(context, report, preview.description.value)
                         }
                     }
                 ) {
@@ -308,7 +316,7 @@ fun SettingsHelpSection(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { preview.report = null }) {
+                TextButton(enabled = !writing, onClick = { preview.showReport(null) }) {
                     Text(stringResource(R.string.camera_routine_close))
                 }
             },
