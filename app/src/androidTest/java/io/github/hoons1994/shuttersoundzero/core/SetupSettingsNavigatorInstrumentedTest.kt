@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -57,6 +59,21 @@ class SetupSettingsNavigatorInstrumentedTest {
     }
 
     private val application: Application get() = ApplicationProvider.getApplicationContext()
+
+    @Test fun wifiSettingsUsesTheActivityTaskAndReportsLaunchFailure() {
+        ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val context = RecordingContext(activity, failures = 0)
+                assertTrue(SetupSettingsNavigator.openWifiSettings(context).isSuccess)
+                val intent = context.attempts.single()
+                assertEquals(Settings.ACTION_WIFI_SETTINGS, intent.action)
+                assertEquals(0, intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        }
+        val context = RecordingContext(application, failures = 1)
+        assertTrue(SetupSettingsNavigator.openWifiSettings(context).isFailure)
+        assertTrue(context.attempts.single().flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+    }
 
     @Test fun primarySettingsLaunchKeepsItsIntentAndDoesNotRetry() {
         val context = RecordingContext(application, failures = 0)

@@ -46,9 +46,8 @@
     <string name="setup_notifications_off">알림이 꺼져 있습니다. 코드를 입력하려면 알림을 켜 주세요.</string>
     <string name="camera_launch_failed">기본 카메라 앱을 실행할 수 없습니다.</string>
     <string name="galaxy_only">이 앱은 삼성 갤럭시 전용 앱입니다.</string>
-    <string name="connection_check">연결 확인</string>
     <string name="wifi_needed">Wi-Fi 연결이 필요해요</string>
-    <string name="wifi_setup_message">1회 설정을 하려면 Wi-Fi에 연결해 주세요.\n\nWi-Fi에 연결한 뒤 다시 [1회 설정 시작]을 눌러 주세요.</string>
+    <string name="wifi_setup_message">Wi-Fi 설정에서 네트워크에 연결한 뒤 이 앱으로 돌아오세요. 다음 단계를 안내합니다.</string>
     <string name="wifi_open">Wi-Fi 설정 열기</string>
     <string name="wireless_enable_title">무선 디버깅을 켜 주세요</string>
     <string name="wireless_during_change">카메라 설정을 바꾸는 동안에만 무선 디버깅이 필요합니다.\n\n</string>
@@ -72,7 +71,7 @@
     <string name="guide_developer_title">1/3 · 개발자 옵션 켜기</string>
     <string name="guide_developer_body">1. 아래 [휴대전화 정보 열기]를 누릅니다.\n2. [소프트웨어 정보]를 누릅니다.\n3. [빌드번호]를 연속으로 7번 누릅니다. 화면 잠금 인증이 나오면 진행해 주세요.\n4. 개발자 옵션이 켜지면 이 앱으로 돌아오세요. 다음 단계를 안내합니다.\n\n업데이트 후 다시 설정할 때도 같은 방법으로 켤 수 있습니다. 앱을 지우거나 다시 설치할 필요는 없습니다.</string>
     <string name="guide_wireless_title">2/3 · 무선 디버깅 켜기</string>
-    <string name="guide_wireless_body">1. Wi-Fi에 연결해 주세요.\n2. 아래 [무선 디버깅 켜기]를 누릅니다.\n3. 개발자 옵션에서 [무선 디버깅]을 켜고, 허용 여부를 물으면 [허용]을 누릅니다.\n4. 이 앱으로 돌아오세요. 다음 단계를 안내합니다.</string>
+    <string name="guide_wireless_body">1. 아래 [무선 디버깅 켜기]를 누릅니다.\n2. 개발자 옵션에서 [무선 디버깅]을 켜고, 허용 여부를 물으면 [허용]을 누릅니다.\n3. 이 앱으로 돌아오세요. 다음 단계를 안내합니다.</string>
     <string name="guide_pairing_title">3/3 · 코드로 연결하기</string>
     <string name="guide_pairing_body">1. 아래 [연결 안내 시작]을 누릅니다.\n2. 무선 디버깅에서 [페어링 코드로 기기 페어링]을 누릅니다.\n3. 6자리 코드 창을 열어 둔 채 ShutterSoundZero 알림의 [코드 입력]을 누릅니다.\n4. 화면에 표시된 6자리 코드를 입력합니다.\n\n알림이 보이지 않으면 앱으로 돌아와 [코드 입력]을 누르세요. 연결되면 요청한 카메라 설정을 자동으로 적용합니다.</string>
     <string name="guide_apply_title">3/3 · 카메라 무음 다시 적용</string>

@@ -2,7 +2,7 @@
     <string name="guide_developer_title">1/3 · Enable Developer options</string>
     <string name="guide_developer_body">1. Tap [Open phone information] below.\n2. Open [Software information].\n3. Tap [Build number] 7 times in a row. Complete the screen lock check if asked.\n4. Return to this app for the next step.\n\nUse these same steps after a software update. You do not need to uninstall or reinstall the app.</string>
     <string name="guide_wireless_title">2/3 · Enable Wireless debugging</string>
-    <string name="guide_wireless_body">1. Connect to Wi-Fi.\n2. Tap [Enable Wireless debugging] below.\n3. Turn on [Wireless debugging] in Developer options and tap [Allow] if asked.\n4. Return to this app for the next step.</string>
+    <string name="guide_wireless_body">1. Tap [Enable wireless debugging] below.\n2. Turn on [Wireless debugging] in Developer options and tap [Allow] if asked.\n3. Return to this app for the next step.</string>
     <string name="guide_pairing_title">3/3 · Connect with a code</string>
     <string name="guide_pairing_body">1. Tap [Start connection guide] below.\n2. In Wireless debugging, tap [Pair device with pairing code].\n3. Leave the 6-digit code window open and tap [Enter code] in the ShutterSoundZero notification.\n4. Enter the displayed 6-digit code.\n\nIf the notification is missing, return to the app and tap [Enter code]. Once connected, the requested camera setting is applied automatically.</string>
     <string name="guide_apply_title">3/3 · Reapply camera mute</string>
@@ -59,9 +59,8 @@
     <string name="setup_notifications_off">Notifications are off. Turn them on to enter the code.</string>
     <string name="camera_launch_failed">Could not open the default camera app.</string>
     <string name="galaxy_only">This app is for Galaxy devices only.</string>
-    <string name="connection_check">Connection check</string>
     <string name="wifi_needed">Connect to Wi-Fi</string>
-    <string name="wifi_setup_message">Initial setup needs a Wi-Fi connection.\n\nConnect to Wi-Fi, then tap Start initial setup again.</string>
+    <string name="wifi_setup_message">Connect to a network in Wi-Fi settings, then return to this app to continue setup.</string>
     <string name="wifi_open">Open Wi-Fi settings</string>
     <string name="wireless_enable_title">Turn on wireless debugging</string>
     <string name="wireless_during_change">Wireless debugging is needed only while the app changes the camera setting.\n\n</string>

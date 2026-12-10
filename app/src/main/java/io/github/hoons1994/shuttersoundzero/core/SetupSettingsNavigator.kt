@@ -60,7 +60,7 @@ object SetupSettingsNavigator {
     /** Wi-Fi 설정 화면을 연다. */
     fun openWifiSettings(context: Context): Result<Unit> = launchSettings(primary = {
         val intent = Intent(Settings.ACTION_WIFI_SETTINGS).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            flags = settingsTaskFlags(context)
         }
         context.startActivity(intent)
     })

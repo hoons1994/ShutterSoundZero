@@ -39,7 +39,8 @@
       "homeApplyRetryPreservesSavedEndpointAndDoesNotAskForAnotherCode",
       "permissionSettingsTargetsOnlyThisAppAndReportsUnavailableSettings",
       "primarySettingsLaunchKeepsItsIntentAndDoesNotRetry",
-      "successfulSettingsLaunchPrecedesPairingServiceAndGuidance"
+      "successfulSettingsLaunchPrecedesPairingServiceAndGuidance",
+      "wifiSettingsUsesTheActivityTaskAndReportsLaunchFailure"
     ]
   },
   "io.github.hoons1994.shuttersoundzero.core.WifiConnectionStatusInstrumentedTest": {
