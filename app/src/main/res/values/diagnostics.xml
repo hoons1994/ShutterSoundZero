@@ -35,7 +35,5 @@
     <string name="diag_stream">시스템 스트림 음소거: %1$s</string>
     <string name="diag_fixed">음량 고정: %1$s</string>
     <string name="diag_dnd">방해 금지: %1$s</string>
-    <string name="diag_intro">안녕하세요. ShutterSoundZero 사용 중 오류가 발생해 진단 정보를 보냅니다.</string>
-    <string name="diag_description">[사용자 설명]</string>
-    <string name="diag_none">작성하지 않음</string>
+    <string name="diag_attach_txt">저장한 진단 보고서(.txt)를 첨부해 주세요.</string>
 </resources>

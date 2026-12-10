@@ -24,6 +24,7 @@ import io.github.hoons1994.shuttersoundzero.ui.settings.SettingsPermissionRecove
 import io.github.hoons1994.shuttersoundzero.ui.settings.AppUpdateViewModel
 import io.github.hoons1994.shuttersoundzero.ui.settings.AvailableUpdateNotice
 import io.github.hoons1994.shuttersoundzero.ui.settings.currentVersionName
+import io.github.hoons1994.shuttersoundzero.ui.settings.diagnosticPreviewViewModel
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,13 +43,17 @@ internal fun MainNavigation(
   LaunchedEffect(updates) { updates.checkOnLaunch() }
   val permissionRecovery by cameraSettingsViewModel.permissionRecovery.collectAsState()
   val settingsGuideTarget by cameraSettingsViewModel.guideTarget.collectAsState()
+  val diagnostics = diagnosticPreviewViewModel()
   val initialEntries = remember {
-    if (cameraSettingsViewModel.guideTarget.value != null ||
+    if (diagnostics.report != null || cameraSettingsViewModel.guideTarget.value != null ||
       shouldRestoreSettings(cameraSettingsViewModel.permissionRecovery.value)) {
       arrayOf<NavKey>(Main, Settings)
     } else arrayOf<NavKey>(Main)
   }
   val backStack = rememberNavBackStack(*initialEntries)
+  if (Settings !in backStack) {
+    LaunchedEffect(diagnostics.saveState) { diagnostics.leaveSettings() }
+  }
   var pairingRecoveryTarget by rememberSaveable { mutableStateOf<Boolean?>(null) }
   var pairingRecoveryResetIdentity by rememberSaveable { mutableStateOf(false) }
 

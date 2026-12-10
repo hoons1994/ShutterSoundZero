@@ -12,16 +12,10 @@ import android.net.Uri
 internal object DiagnosticEmail {
     const val MAX_DESCRIPTION_CHARS = 2000
 
-    fun body(report: DiagnosticReportBuilder.Report, description: String, text: (Int) -> String): String {
+    fun body(description: String, text: (Int) -> String): String {
         require(description.length <= MAX_DESCRIPTION_CHARS)
-        return buildString {
-            appendLine(text(R.string.diag_intro))
-            appendLine()
-            appendLine(text(R.string.diag_description))
-            appendLine(description.ifBlank { text(R.string.diag_none) })
-            appendLine()
-            appendLine(report.diagnosticText)
-        }
+        val reminder = text(R.string.diag_attach_txt)
+        return if (description.isEmpty()) reminder else "$description\n\n$reminder"
     }
 
     fun intent(context: Context, report: DiagnosticReportBuilder.Report, description: String): Intent {
@@ -35,7 +29,7 @@ internal object DiagnosticEmail {
             Intent.ACTION_SENDTO,
             Uri.parse(
                 "mailto:${Uri.encode(DiagnosticReportBuilder.SUPPORT_EMAIL)}" +
-                    "?subject=${Uri.encode(report.subject)}&body=${Uri.encode(body(report, description, strings::getString))}"
+                    "?subject=${Uri.encode(report.subject)}&body=${Uri.encode(body(description, strings::getString))}"
             )
         )
     }

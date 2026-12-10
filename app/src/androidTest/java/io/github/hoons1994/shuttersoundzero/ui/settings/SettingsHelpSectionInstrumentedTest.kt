@@ -3,6 +3,16 @@ package io.github.hoons1994.shuttersoundzero.ui.settings
 import io.github.hoons1994.shuttersoundzero.testing.targetString
 import io.github.hoons1994.shuttersoundzero.R
 import androidx.activity.ComponentActivity
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.core.app.ActivityOptionsCompat
+import androidx.core.content.FileProvider
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -22,6 +32,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import io.github.hoons1994.shuttersoundzero.diagnostics.DiagnosticReportBuilder
 import java.io.IOException
+import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -57,7 +68,7 @@ class SettingsHelpSectionInstrumentedTest {
             targetString(R.string.camera_routine_vibrate))).assertExists()
     }
 
-    @Test fun actualReportAndPrivacyNoticeAreReviewedBeforeOpeningUnchangedEmailDraft() {
+    @Test fun reviewedDiagnosticsAreExcludedFromTheEmailDraft() {
         val opened = mutableListOf<android.content.Intent>()
         var builds = 0
         val capturingContext = object : android.content.ContextWrapper(composeTestRule.activity) {
@@ -96,9 +107,86 @@ class SettingsHelpSectionInstrumentedTest {
                 val pair = it.split('=', limit = 2)
                 android.net.Uri.decode(pair[0]) to android.net.Uri.decode(pair[1])
             }
-            org.junit.Assert.assertTrue(query.getValue("body").contains("한글 & + ? # % =\n다음 줄"))
-            org.junit.Assert.assertTrue(query.getValue("body").contains("2026-11-01T21:30:15+09:00 [Asia/Seoul]"))
-            org.junit.Assert.assertTrue(query.getValue("body").contains(targetString(R.string.diag_read_failed)))
+            assertEquals("한글 & + ? # % =\n다음 줄\n\n" + targetString(R.string.diag_attach_txt), query["body"])
+        }
+    }
+
+    @Test fun documentPickerSavesTheDisplayedTextAfterCancelAndRecreation() {
+        val activity = composeTestRule.activity
+        val text = buildString {
+            appendLine("첫 기록 日本語 😀")
+            repeat(98) { appendLine("합성 기록 $it · テスト 😀 " + "한글".repeat(120)) }
+            appendLine("마지막 기록")
+            append(targetString(R.string.diag_privacy_detail))
+        }
+        val registry = object : ActivityResultRegistry() {
+            var request = 0
+            override fun <I, O> onLaunch(
+                requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?
+            ) {
+                val intent = contract.createIntent(activity, input)
+                assertEquals(Intent.ACTION_CREATE_DOCUMENT, intent.action)
+                assertEquals("text/plain", intent.type)
+                assertEquals("SSZ-diagnostic-report.txt", intent.getStringExtra(Intent.EXTRA_TITLE))
+                request = requestCode
+            }
+        }
+        val owner = object : ActivityResultRegistryOwner { override val activityResultRegistry = registry }
+        val restore = StateRestorationTester(composeTestRule)
+        var builds = 0
+        var logDeletions = 0
+        restore.setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    SettingsHelpSection(buildDiagnosticReport = {
+                        builds++
+                        DiagnosticReportBuilder.Report("합성 신고", text)
+                    }, clearDiagnosticLog = {
+                        logDeletions++
+                        Result.success(true)
+                    })
+                }
+            }
+        }
+        openReport()
+        waitForText(text)
+        composeTestRule.onNode(hasSetTextAction()).performTextInput("설명 😀")
+        fun choose() = composeTestRule.onNodeWithText(targetString(R.string.report_save_txt))
+            .performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { click -> check(click()) }
+        choose()
+        composeTestRule.runOnIdle { registry.dispatchResult(registry.request, Activity.RESULT_CANCELED, null) }
+        composeTestRule.onNodeWithText(targetString(R.string.report_file_saved)).assertDoesNotExist()
+        composeTestRule.onNode(hasSetTextAction()).assertTextContains("설명 😀")
+        choose()
+        composeTestRule.runOnIdle {
+            val unavailable = Uri.parse("content://ssz-test.invalid/unavailable/report.txt")
+            registry.dispatchResult(registry.request, Activity.RESULT_OK, Intent().setData(unavailable))
+        }
+        waitForText(targetString(R.string.report_save_failed))
+        composeTestRule.onNodeWithText(targetString(R.string.report_file_saved)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(text).assertExists()
+        composeTestRule.onNode(hasSetTextAction()).assertTextContains("설명 😀")
+        choose()
+        restore.emulateSavedInstanceStateRestore()
+        val sharedCache = File(activity.cacheDir, "routine-templates")
+        check(sharedCache.isDirectory || sharedCache.mkdirs())
+        val file = File.createTempFile("ssz-synthetic-", ".txt", sharedCache)
+        try {
+            file.writeBytes(ByteArray(text.toByteArray(Charsets.UTF_8).size + 100))
+            val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.routine-template", file)
+            composeTestRule.runOnIdle {
+                registry.dispatchResult(registry.request, Activity.RESULT_OK, Intent().setData(uri))
+            }
+            waitForText(targetString(R.string.report_file_saved))
+            composeTestRule.onNodeWithText(text).assertExists()
+            org.junit.Assert.assertArrayEquals(text.toByteArray(Charsets.UTF_8), file.readBytes())
+            composeTestRule.onNode(hasSetTextAction()).assertTextContains("설명 😀")
+            composeTestRule.runOnIdle {
+                assertEquals(1, builds)
+                assertEquals(0, logDeletions)
+            }
+        } finally {
+            file.delete()
         }
     }
 
