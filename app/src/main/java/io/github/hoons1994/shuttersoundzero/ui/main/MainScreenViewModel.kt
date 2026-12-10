@@ -16,6 +16,7 @@ import io.github.hoons1994.shuttersoundzero.R
 import io.github.hoons1994.shuttersoundzero.core.CscMuteManager
 import io.github.hoons1994.shuttersoundzero.core.DeveloperOptionsManager
 import io.github.hoons1994.shuttersoundzero.core.SetupSettingsNavigator
+import io.github.hoons1994.shuttersoundzero.core.WifiConnectionStatus
 import io.github.hoons1994.shuttersoundzero.core.SystemVolumeVerifier
 import io.github.hoons1994.shuttersoundzero.core.adb.LocalNetworkAccess
 import io.github.hoons1994.shuttersoundzero.core.adb.CameraMuteFailure
@@ -258,6 +259,11 @@ class MainScreenViewModel internal constructor(
         } else {
             prefs.beginPairingSetup(targetMuted, resetIdentity)
         }
+        if (!WifiConnectionStatus.isWifiConnected(context)) {
+            refreshState()
+            showPairingGuide()
+            return
+        }
         val resumeApply = request.authenticated
         val devOptionsOff = !developerOptionsState(context)
         if (!handleSettingsLaunch(SetupSettingsNavigator.openPairingSetupScreen(context))) return
@@ -353,7 +359,8 @@ class MainScreenViewModel internal constructor(
         val wirelessDebuggingEnabled = wirelessDebuggingState(app)
         val developerEnabled = developerOptionsState(app)
         val step = resolveSetupGuideStep(
-            developerEnabled, wirelessDebuggingEnabled, wirelessConfirmedByUser, developerConfirmedByUser
+            developerEnabled, wirelessDebuggingEnabled, WifiConnectionStatus.isWifiConnected(app),
+            wirelessConfirmedByUser, developerConfirmedByUser
         )
         if (step != SetupGuideStep.CONNECT_OR_APPLY) {
             savedStateHandle[CAMERA_GUIDE_TARGET] = enableMute

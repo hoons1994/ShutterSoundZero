@@ -2,7 +2,7 @@
     <string name="guide_developer_title">1/3 · 開発者向けオプションを有効にする</string>
     <string name="guide_developer_body">1. 下の［端末情報を開く］を押します。\n2. ［ソフトウェア情報］を開きます。\n3. ［ビルド番号］を続けて7回押します。画面ロックの認証が表示されたら進めてください。\n4. このアプリに戻ると次の手順が表示されます。\n\nソフトウェア更新後も同じ手順で有効にできます。アプリを再インストールする必要はありません。</string>
     <string name="guide_wireless_title">2/3 · ワイヤレスデバッグを有効にする</string>
-    <string name="guide_wireless_body">1. Wi-Fiに接続してください。\n2. 下の［ワイヤレスデバッグを有効にする］を押します。\n3. 開発者向けオプションで［ワイヤレスデバッグ］を有効にし、確認が出たら［許可］を押します。\n4. このアプリに戻ると次の手順が表示されます。</string>
+    <string name="guide_wireless_body">1. 下の［ワイヤレスデバッグをオンにする］を押します。\n2. 開発者向けオプションで［ワイヤレスデバッグ］を有効にし、確認が出たら［許可］を押します。\n3. このアプリに戻ると次の手順が表示されます。</string>
     <string name="guide_pairing_title">3/3 · コードで接続する</string>
     <string name="guide_pairing_body">1. 下の［接続ガイドを開始］を押します。\n2. ワイヤレスデバッグで［ペア設定コードによるデバイスのペア設定］を押します。\n3. 6桁のコード画面を開いたまま、ShutterSoundZero通知の［コード入力］を押します。\n4. 表示された6桁のコードを入力します。\n\n通知が見つからない場合はアプリに戻って［コード入力］を押してください。接続後、指定したカメラ設定を自動で適用します。</string>
     <string name="guide_apply_title">3/3 · カメラ消音を再適用</string>
@@ -59,9 +59,8 @@
     <string name="setup_notifications_off">通知がオフです。コードを入力するには通知をオンにしてください。</string>
     <string name="camera_launch_failed">標準カメラを開けません。</string>
     <string name="galaxy_only">このアプリはGalaxy専用です。</string>
-    <string name="connection_check">接続の確認</string>
     <string name="wifi_needed">Wi-Fiに接続してください</string>
-    <string name="wifi_setup_message">初期設定にはWi-Fi接続が必要です。\n\n接続してから「初期設定を開始」をもう一度タップしてください。</string>
+    <string name="wifi_setup_message">Wi-Fi設定でネットワークに接続してから、このアプリに戻ってください。続きの手順を表示します。</string>
     <string name="wifi_open">Wi-Fi設定を開く</string>
     <string name="wireless_enable_title">ワイヤレスデバッグをオンにしてください</string>
     <string name="wireless_during_change">ワイヤレスデバッグが必要なのは、カメラ設定を変更するときだけです。\n\n</string>

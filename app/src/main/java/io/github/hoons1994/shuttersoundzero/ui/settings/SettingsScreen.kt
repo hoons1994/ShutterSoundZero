@@ -59,6 +59,7 @@ import io.github.hoons1994.shuttersoundzero.R
 import io.github.hoons1994.shuttersoundzero.core.CscMuteManager
 import io.github.hoons1994.shuttersoundzero.core.DeveloperOptionsManager
 import io.github.hoons1994.shuttersoundzero.core.SetupSettingsNavigator
+import io.github.hoons1994.shuttersoundzero.core.WifiConnectionStatus
 import io.github.hoons1994.shuttersoundzero.core.adb.LocalNetworkAccess
 import io.github.hoons1994.shuttersoundzero.core.adb.CameraMuteFailure
 import io.github.hoons1994.shuttersoundzero.ui.components.CameraMuteFailureDialog
@@ -149,6 +150,20 @@ fun SettingsScreen(
         }
     }
 
+    fun currentSetupStep(
+        developerConfirmedByUser: Boolean = false,
+        wirelessConfirmedByUser: Boolean = true
+    ): SetupGuideStep {
+        cameraState.refresh()
+        return resolveSetupGuideStep(
+            developerOptionsEnabled = cameraState.developerOptionsEnabled,
+            wirelessDebuggingEnabled = cameraState.wirelessDebuggingEnabled,
+            wifiConnected = WifiConnectionStatus.isWifiConnected(context),
+            wirelessConfirmedByUser = wirelessConfirmedByUser,
+            developerConfirmedByUser = developerConfirmedByUser
+        )
+    }
+
     fun runReapply(
         developerConfirmedByUser: Boolean = false,
         wirelessConfirmedByUser: Boolean = true
@@ -159,12 +174,7 @@ fun SettingsScreen(
             restoreResultMessage = R.string.require_first_setup
             return
         }
-        cameraState.refresh()
-        val step = resolveSetupGuideStep(
-            cameraState.developerOptionsEnabled, cameraState.wirelessDebuggingEnabled,
-            wirelessConfirmedByUser, developerConfirmedByUser
-        )
-        if (step != SetupGuideStep.CONNECT_OR_APPLY) {
+        if (currentSetupStep(developerConfirmedByUser, wirelessConfirmedByUser) != SetupGuideStep.CONNECT_OR_APPLY) {
             if (cameraSettingsViewModel.guideTarget.value != true) cameraSettingsViewModel.showSetupGuide(true)
         } else if (!cameraSettingsViewModel.isLocalNetworkGranted(context)) {
             cameraSettingsViewModel.dismissSetupGuide()
@@ -175,12 +185,10 @@ fun SettingsScreen(
     }
 
     val resumeCameraAction: (CameraAction) -> Unit = { action ->
-        cameraState.refresh()
         if (!CscMuteManager.hasWritePermission(context)) {
             restoreResultMessage = R.string.require_first_setup
-        } else if (!cameraState.developerOptionsEnabled || cameraSettingsViewModel.isWirelessDebuggingEnabled(context) == false) {
-            if (action == CameraAction.REAPPLY) cameraSettingsViewModel.showSetupGuide(true)
-            else cameraSettingsViewModel.showSetupGuide(false)
+        } else if (currentSetupStep() != SetupGuideStep.CONNECT_OR_APPLY) {
+            cameraSettingsViewModel.showSetupGuide(action == CameraAction.REAPPLY)
         } else if (!cameraSettingsViewModel.isLocalNetworkGranted(context)) {
             deniedLocalNetworkAction = action
         } else when (action) {
@@ -280,10 +288,9 @@ fun SettingsScreen(
                         subtitle = stringResource(R.string.settings_force_off),
                         onClick = {
                             cameraSettingsViewModel.cancelPermissionRecovery()
-                            cameraState.refresh()
                             if (!CscMuteManager.hasWritePermission(context)) {
                                 restoreResultMessage = R.string.require_first_setup
-                            } else if (!cameraState.developerOptionsEnabled || cameraSettingsViewModel.isWirelessDebuggingEnabled(context) == false) {
+                            } else if (currentSetupStep() != SetupGuideStep.CONNECT_OR_APPLY) {
                                 cameraSettingsViewModel.showSetupGuide(false)
                             } else if (!cameraSettingsViewModel.isLocalNetworkGranted(context)) {
                                 requestLocalNetworkPermission(CameraAction.RESTORE)
@@ -470,6 +477,9 @@ fun SettingsScreen(
                 onOpenSoftwareInfo = {
                     handleSettingsLaunch(SetupSettingsNavigator.openSoftwareInfoSettings(context))
                 },
+                onOpenWifiSettings = {
+                    handleSettingsLaunch(SetupSettingsNavigator.openWifiSettings(context))
+                },
                 onOpenWirelessDebugging = {
                     handleSettingsLaunch(SetupSettingsNavigator.openWirelessDebuggingOrDevOptions(context))
                 },
@@ -511,6 +521,12 @@ fun SettingsScreen(
                         enabled = !operationState.isRestoreInProgress,
                         onClick = {
                             if (operationState.isRestoreInProgress) return@TextButton
+                            if (currentSetupStep() != SetupGuideStep.CONNECT_OR_APPLY) {
+                                showRestoreConfirm = false
+                                cameraSettingsViewModel.cancelPermissionRecovery()
+                                cameraSettingsViewModel.showSetupGuide(false)
+                                return@TextButton
+                            }
                             if (!cameraSettingsViewModel.isLocalNetworkGranted(context)) {
                                 showRestoreConfirm = false
                                 requestLocalNetworkPermission(CameraAction.RESTORE)
