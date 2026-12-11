@@ -229,6 +229,7 @@
       "supersededPermissionReturnCannotStartAnOlderIdentityReset",
       "unavailablePermissionSettingsKeepsTheRestoreRecoveryAction",
       "unavailableWirelessSettingsDoesNotLeaveAnAutomaticApplyQueued",
+      "updateNotificationKeepsPendingRestoreAfterPermissionLoss",
       "updateReapplyShowsBuildNumberThenWirelessGuideWithExistingPermission"
     ]
   },

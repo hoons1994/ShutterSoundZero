@@ -9,7 +9,9 @@ import java.io.OutputStream
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -34,6 +36,103 @@ class DiagnosticPreviewViewModelTest {
 
     @Before fun setUp() { Dispatchers.setMain(dispatcher) }
     @After fun tearDown() { Dispatchers.resetMain() }
+
+    @Test fun deletingInAnotherPreviewInvalidatesOpenPickersAndIdleReports() = runTest(dispatcher) {
+        val choosing = preview()
+        val idle = preview()
+        val key = choosing.pickerKey
+        choosing.chooseDocument(key) {}
+        val deleting = preview()
+        val fresh = Report("report", "no events")
+        deleting.clearLog({ Result.success(true) }, { fresh }, {})
+        runCurrent()
+
+        var opens = 0
+        choosing.finishDocument(key, dispatcher) { opens++; ByteArrayOutputStream() }
+        idle.chooseDocument(idle.pickerKey) { opens++ }
+        runCurrent()
+        assertEquals(0, opens)
+        assertNull(choosing.report)
+        assertNull(idle.report)
+        assertNotEquals(ReportSaveState.SAVED, choosing.saveState)
+        assertEquals("합성 설명\n日本語 😀", choosing.description.value)
+        assertSame(fresh, deleting.report)
+    }
+
+    @Test fun savingWaitsForAnotherScreensClearAndHonorsItsResult() = runTest(dispatcher) {
+        for (succeeded in listOf(true, false)) {
+            val choosing = preview()
+            val key = choosing.pickerKey
+            choosing.chooseDocument(key) {}
+            val result = CompletableDeferred<Result<Boolean>>()
+            preview().clearLog({ result.await() }, { Report("report", "empty") }, {})
+            val output = ByteArrayOutputStream()
+            var opens = 0
+            choosing.finishDocument(key, dispatcher) { opens++; output }
+            runCurrent()
+            val opensBeforeResult = opens
+            result.complete(if (succeeded) Result.success(false) else Result.failure(IOException()))
+            runCurrent()
+            assertEquals(0, opensBeforeResult)
+            if (succeeded) {
+                assertEquals(0, opens)
+                assertNull(choosing.report)
+                assertNotEquals(ReportSaveState.SAVED, choosing.saveState)
+            } else {
+                assertSame(before, choosing.report)
+                assertEquals(ReportSaveState.SAVED, choosing.saveState)
+                assertEquals(before.diagnosticText, output.toString("UTF-8"))
+            }
+        }
+    }
+
+    @Test fun clearCannotOvertakeAnAlreadyStartedWrite() = runTest(dispatcher) {
+        val writer = preview()
+        val deleting = preview()
+        val io = TestCoroutineScheduler()
+        val output = ByteArrayOutputStream()
+        val key = writer.pickerKey
+        writer.chooseDocument(key) {}
+        writer.finishDocument(key, StandardTestDispatcher(io)) { output }
+        runCurrent()
+
+        var cleared = false
+        deleting.clearLog({ cleared = true; Result.success(true) }, { Report("report", "empty") }, {})
+        runCurrent()
+        assertFalse(cleared)
+        io.runCurrent()
+        runCurrent()
+        assertEquals(before.diagnosticText, output.toString("UTF-8"))
+        assertTrue(cleared)
+        assertNull(writer.report)
+        assertEquals("empty", deleting.report?.diagnosticText)
+    }
+
+    @Test fun reportReadBeforeDeletionCannotReappearAfterItCompletes() = runTest(dispatcher) {
+        val loading = DiagnosticPreviewViewModel(SavedStateHandle())
+        val pending = CompletableDeferred<Report>()
+        val read = launch { loading.loadReport { pending.await() } }
+        runCurrent()
+        preview().clearLog({ Result.success(true) }, { Report("report", "empty") }, {})
+        pending.complete(before)
+        read.join()
+        assertNull(loading.report)
+        loading.loadReport { Report("report", "new event") }
+        assertEquals("new event", loading.report?.diagnosticText)
+    }
+
+    @Test fun descriptionLimitNeverSplitsAnEmoji() {
+        val preview = preview()
+        val fits = "가".repeat(1998) + "😀"
+        preview.updateDescription(fits + "끝")
+        assertEquals(fits, preview.description.value)
+        val prefix = "가".repeat(1999)
+        preview.updateDescription(prefix + "😀")
+        assertEquals(prefix, preview.description.value)
+        assertTrue(Charsets.UTF_8.newEncoder().canEncode(preview.description.value))
+        preview.updateDescription(prefix + "일본어")
+        assertEquals(prefix + "일", preview.description.value)
+    }
 
     @Test fun sendingStaysBlockedUntilTheReplacementReportIsReady() = runTest(dispatcher) {
         val preview = preview()

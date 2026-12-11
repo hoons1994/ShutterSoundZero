@@ -319,7 +319,10 @@ fun MainScreen(
         if (setupGuideRequested) {
             onSetupGuideHandled()
             viewModel.refreshState()
-            if (CscMuteManager.hasWritePermission(context) && !prefs.isPermissionRevokedByUser) {
+            if (prefs.pendingPairingSetup() != null) {
+                // An update can invalidate authentication without changing the requested camera state.
+                viewModel.showPairingGuide()
+            } else if (CscMuteManager.hasWritePermission(context) && !prefs.isPermissionRevokedByUser) {
                 reapplyAction()
             } else {
                 startSetup(true, false)

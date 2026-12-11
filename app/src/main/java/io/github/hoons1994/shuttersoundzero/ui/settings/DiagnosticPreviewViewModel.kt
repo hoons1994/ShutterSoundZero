@@ -1,6 +1,7 @@
 package io.github.hoons1994.shuttersoundzero.ui.settings
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.setValue
@@ -18,14 +19,26 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 internal enum class ReportSaveState { IDLE, CHOOSING, WRITING, SAVED, FAILED }
 
 internal class DiagnosticPreviewViewModel(private val state: SavedStateHandle) : ViewModel() {
-    var report by mutableStateOf<Report?>(null, referentialEqualityPolicy())
-        private set
+    // Activities have separate previews, but deleting the log invalidates all of them.
+    private companion object {
+        val fileOperations = Mutex()
+        var logRevision by mutableLongStateOf(0L)
+    }
+
+    private var reportRevision by mutableLongStateOf(logRevision)
+    private var currentReport by mutableStateOf<Report?>(null, referentialEqualityPolicy())
+    val report: Report?
+        get() = currentReport.takeIf { reportRevision == logRevision || isClearing }
+
     val description = state.getStateFlow("diagnosticDescription", "")
     var isClearing by mutableStateOf(false)
         private set
@@ -35,7 +48,10 @@ internal class DiagnosticPreviewViewModel(private val state: SavedStateHandle) :
         private set
 
     fun updateDescription(value: String) {
-        state["diagnosticDescription"] = value.take(DiagnosticEmail.MAX_DESCRIPTION_CHARS)
+        val limited = value.take(DiagnosticEmail.MAX_DESCRIPTION_CHARS)
+        state["diagnosticDescription"] = if (limited.lastOrNull()?.isHighSurrogate() == true) {
+            limited.dropLast(1)
+        } else limited
     }
 
     // A late document result must never be delivered to the next preview, even for identical text.
@@ -45,12 +61,20 @@ internal class DiagnosticPreviewViewModel(private val state: SavedStateHandle) :
         if (saveState == ReportSaveState.WRITING) return
         pickerKey = newPickerKey()
         saveState = ReportSaveState.IDLE
-        report = value
+        reportRevision = logRevision
+        currentReport = value
+    }
+
+    suspend fun loadReport(build: suspend () -> Report) {
+        val key = pickerKey
+        val revision = logRevision
+        val loaded = build()
+        if (pickerKey == key && revision == logRevision) showReport(loaded)
     }
 
     fun leaveSettings() {
         if (saveState == ReportSaveState.WRITING) return
-        if (report != null) showReport(null)
+        if (currentReport != null) showReport(null)
         updateDescription("")
     }
 
@@ -75,14 +99,20 @@ internal class DiagnosticPreviewViewModel(private val state: SavedStateHandle) :
         saveState = ReportSaveState.WRITING
         viewModelScope.launch {
             try {
-                withContext(io) {
-                    val encoded = Charsets.UTF_8.newEncoder().encode(CharBuffer.wrap(snapshot.diagnosticText))
-                    val bytes = ByteArray(encoded.remaining())
-                    encoded.get(bytes)
-                    val stream = open() ?: throw IOException("No output stream")
-                    stream.use { it.write(bytes) }
+                fileOperations.withLock {
+                    if (reportRevision != logRevision) {
+                        saveState = ReportSaveState.IDLE
+                        return@launch
+                    }
+                    withContext(io) {
+                        val encoded = Charsets.UTF_8.newEncoder().encode(CharBuffer.wrap(snapshot.diagnosticText))
+                        val bytes = ByteArray(encoded.remaining())
+                        encoded.get(bytes)
+                        val stream = open() ?: throw IOException("No output stream")
+                        stream.use { it.write(bytes) }
+                    }
+                    saveState = ReportSaveState.SAVED
                 }
-                saveState = ReportSaveState.SAVED
             } catch (error: CancellationException) {
                 saveState = ReportSaveState.IDLE
                 throw error
@@ -101,17 +131,23 @@ internal class DiagnosticPreviewViewModel(private val state: SavedStateHandle) :
         if (isClearing || saveState == ReportSaveState.WRITING) return
         pickerKey = newPickerKey()
         val revision = pickerKey
+        val sourceRevision = reportRevision
         saveState = ReportSaveState.IDLE
         isClearing = true
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             var cleared = false
             try {
-                val deleted = clear().getOrThrow()
-                cleared = true
-                if (pickerKey == revision) {
-                    val refreshed = rebuild()
-                    if (pickerKey == revision) showReport(refreshed)
-                }
+                // An accepted deletion outlives its Activity, even if a save is still finishing.
+                val deleted = withContext(NonCancellable) {
+                    fileOperations.withLock {
+                        if (sourceRevision != logRevision) return@withLock null
+                        val removed = clear().getOrThrow()
+                        logRevision++
+                        cleared = true
+                        removed
+                    }
+                } ?: return@launch
+                if (pickerKey == revision) loadReport(rebuild)
                 notify(if (deleted) R.string.report_logs_deleted else R.string.report_no_logs)
             } catch (error: CancellationException) {
                 if (pickerKey == revision) showReport(null)
