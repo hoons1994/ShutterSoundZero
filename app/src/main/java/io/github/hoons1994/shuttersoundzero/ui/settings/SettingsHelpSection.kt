@@ -188,7 +188,7 @@ fun SettingsHelpSection(
                 isPreparingReport = true
                 scope.launch {
                     try {
-                        preview.showReport(buildDiagnosticReport(context.applicationContext))
+                        preview.loadReport { buildDiagnosticReport(context.applicationContext) }
                     } catch (error: CancellationException) {
                         throw error
                     } catch (_: Exception) {

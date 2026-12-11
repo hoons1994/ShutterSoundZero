@@ -114,6 +114,28 @@ class DiagnosticLoggerTest {
         assertFalse(File(file.parentFile, "new.log.tmp").exists())
     }
 
+    @Test fun clearRemovesStagedEventsEvenWhenTheMainLogIsMissing() {
+        val file = temporaryFolder.newFile("events.log")
+        val staged = temporaryFolder.newFile("events.log.tmp")
+        staged.writeText("interrupted update")
+        assertTrue(DiagnosticLogger.clear(file).getOrThrow())
+        assertFalse(file.exists())
+        assertFalse(staged.exists())
+        staged.writeText("interrupted first write")
+        assertTrue(DiagnosticLogger.clear(file).getOrThrow())
+        assertFalse(staged.exists())
+        assertFalse(DiagnosticLogger.clear(file).getOrThrow())
+    }
+
+    @Test fun failedStagingCleanupKeepsTheCommittedLogForRetry() {
+        val file = temporaryFolder.newFile("events.log").apply { writeText("committed") }
+        val blocked = temporaryFolder.newFolder("events.log.tmp")
+        File(blocked, "child").writeText("unrelated")
+        assertTrue(DiagnosticLogger.clear(file).isFailure)
+        assertEquals("committed", file.readText())
+        assertTrue(File(blocked, "child").exists())
+    }
+
     @Test
     fun clearDeletesExistingLogAndIsIdempotent() {
         val file = temporaryFolder.newFile("events.log")

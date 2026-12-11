@@ -53,6 +53,8 @@ class MainPermissionRecoveryInstrumentedTest {
     private lateinit var viewModel: MainScreenViewModel
     private lateinit var registry: RecordingRegistry
     private lateinit var context: RecordingContext
+    private val setupGuideRequested = androidx.compose.runtime.mutableStateOf(false)
+
     private var permissionGranted = false
     private var wirelessEnabled: Boolean? = true
     private var developerEnabled = true
@@ -104,7 +106,11 @@ class MainPermissionRecoveryInstrumentedTest {
                 LocalContext provides context,
                 LocalActivityResultRegistryOwner provides owner
             ) {
-                MainScreen(viewModel = viewModel)
+                MainScreen(
+                    viewModel = viewModel,
+                    setupGuideRequested = setupGuideRequested.value,
+                    onSetupGuideHandled = { setupGuideRequested.value = false }
+                )
             }
         }
     }
@@ -358,6 +364,30 @@ class MainPermissionRecoveryInstrumentedTest {
         }
     }
 
+    @Test fun updateNotificationKeepsPendingRestoreAfterPermissionLoss() {
+        val pending = composeTestRule.runOnIdle {
+            val request = prefs.beginPairingSetup(false)
+            prefs.recordPairingAuthenticated(request.revision)
+            prefs.invalidatePairingAuthentication()
+            context.writePermissionLost = true
+            setupGuideRequested.value = true
+            requireNotNull(prefs.pendingPairingSetup())
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.runOnIdle {
+            assertFalse(setupGuideRequested.value)
+            assertEquals(pending, prefs.pendingPairingSetup())
+            assertEquals(pending.revision, viewModel.pairingGuideRevision.value)
+            assertNull(viewModel.cameraGuideTarget.value)
+            assertEquals(0, context.serviceStarts)
+            viewModel.startNotificationPairing(context)
+            val intent = requireNotNull(context.lastServiceIntent)
+            assertFalse(intent.getBooleanExtra("target_muted", true))
+            assertEquals(pending.revision, intent.getLongExtra("setup_revision", -1L))
+            assertFalse(intent.getBooleanExtra("reset_identity", true))
+        }
+    }
+
     @Test fun updateReapplyShowsBuildNumberThenWirelessGuideWithExistingPermission() {
         permissionGranted = true
         developerEnabled = false
@@ -531,6 +561,14 @@ class MainPermissionRecoveryInstrumentedTest {
         var serviceStarts = 0
         var lastServiceIntent: Intent? = null
         var failSettingsLaunch = false
+        var writePermissionLost = false
+        override fun checkSelfPermission(permission: String): Int {
+            if (writePermissionLost && permission == "android.permission.WRITE_SECURE_SETTINGS") {
+                return android.content.pm.PackageManager.PERMISSION_DENIED
+            }
+            return super.checkSelfPermission(permission)
+        }
+
         override fun startActivity(intent: Intent) {
             settingsIntents += intent
             if (failSettingsLaunch) throw ActivityNotFoundException("Injected settings launch failure")

@@ -158,7 +158,7 @@ object DiagnosticLogger {
         }
     ) {
         file.parentFile?.mkdirs()
-        val staged = File(file.parentFile, "${file.name}.tmp")
+        val staged = stagingFile(file)
         try {
             write(staged, lines.joinToString(separator = "\n", postfix = if (lines.isEmpty()) "" else "\n"))
             // No copy/delete fallback: a failed replacement must preserve committed events.
@@ -177,6 +177,8 @@ object DiagnosticLogger {
         Result.failure(error)
     }
 
+    private fun stagingFile(file: File) = File(file.parentFile, "${file.name}.tmp")
+
     /** true: deleted; false: already absent. An uncertain or failed deletion is a failure. */
     suspend fun clear(context: Context): Result<Boolean> = try {
         val appContext = context.applicationContext
@@ -188,11 +190,15 @@ object DiagnosticLogger {
     }
 
     internal fun clear(file: File): Result<Boolean> = runCatching {
-        when {
-            file.delete() -> true
-            Files.notExists(file.toPath()) -> false
-            else -> throw IOException("Unable to delete diagnostic log")
-        }
+        // Remove an interrupted write first. If that fails, keep the committed log for retry.
+        val removedStaging = deleteIfPresent(stagingFile(file))
+        deleteIfPresent(file) || removedStaging
+    }
+
+    private fun deleteIfPresent(file: File): Boolean = when {
+        file.delete() -> true
+        Files.notExists(file.toPath()) -> false
+        else -> throw IOException("Unable to delete diagnostic log")
     }
 
     internal fun trimForStorage(lines: List<String>): List<String> {
