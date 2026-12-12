@@ -90,6 +90,40 @@ class MainScreenTest {
         composeTestRule.runOnIdle { assertEquals(1, clicks) }
     }
 
+    @Test fun previousPermissionDoesNotCompleteFreshPairingOrItsCameraStep() {
+        showHome(MainUiState(
+            isDeveloperOptionsEnabled = true, isWirelessDebuggingEnabled = true,
+            hasCscPermission = true, isCscMuted = true,
+            pendingPairingTarget = true, pendingPairingIdentityReset = true
+        ))
+        assertEquals(2, composeTestRule.onAllNodesWithText(targetString(R.string.status_done)).fetchSemanticsNodes().size)
+        composeTestRule.onNodeWithText(targetString(R.string.setup_use_code)).assertExists()
+        composeTestRule.onNodeWithText(targetString(R.string.setup_open_popup)).assertHasClickAction()
+        composeTestRule.onNodeWithText(targetString(R.string.setup_apply_automatic)).assertExists()
+    }
+
+    @Test fun earlierConnectionFailureDoesNotMarkDisabledWirelessDebuggingComplete() {
+        showHome(MainUiState(
+            isDeveloperOptionsEnabled = true, isWirelessDebuggingEnabled = false,
+            pendingPairingTarget = true, setupIssue = SetupIssue.PAIRING_CONNECTION
+        ))
+        assertEquals(1, composeTestRule.onAllNodesWithText(targetString(R.string.status_done)).fetchSemanticsNodes().size)
+        composeTestRule.onNodeWithText(targetString(R.string.setup_open_wireless)).assertExists()
+        composeTestRule.onNodeWithText(targetString(R.string.setup_open_popup)).assertDoesNotExist()
+    }
+
+    @Test fun interruptedAuthenticatedRestoreOffersRetryEvenWithoutAnError() {
+        showHome(MainUiState(
+            isDeveloperOptionsEnabled = true, isWirelessDebuggingEnabled = true,
+            hasCscPermission = true, isCscMuted = true,
+            pendingPairingTarget = false, pendingPairingAuthenticated = true
+        ))
+        composeTestRule.onNodeWithText(targetString(R.string.home_first_setup)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(targetString(R.string.pairing_action_retry_apply)).assertIsEnabled()
+        composeTestRule.onNodeWithText(targetString(R.string.setup_use_code)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(targetString(R.string.settings_restore)).assertExists()
+    }
+
     @Test fun pendingRestoreShowsRestoreAsUnfinishedWhileCameraIsMuted() {
         showHome(MainUiState(
             isDeveloperOptionsEnabled = true,

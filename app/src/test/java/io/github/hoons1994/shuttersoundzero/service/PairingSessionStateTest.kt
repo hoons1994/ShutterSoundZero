@@ -6,6 +6,25 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PairingSessionStateTest {
+    @Test fun rejectedForegroundPromotionInvalidatesOnlyTheLiveSession() {
+        for (paired in listOf(false, true)) {
+            val prompts = MutableStateFlow<PairingCodePrompt?>(null)
+            val session = PairingSessionState(prompts)
+            val old = session.begin(paired = paired, targetMuted = false, revision = 8)
+            val failure = SecurityException("Foreground denied")
+            assertSame(failure, session.enterForeground { throw failure }.exceptionOrNull())
+            assertFalse(session.isActive)
+            assertNull(prompts.value)
+
+            val retry = session.begin(paired = paired, targetMuted = false, revision = 8)
+            assertTrue(session.enterForeground { }.isSuccess)
+            assertFalse(session.dispatchCommand(old) { fail("Stale notification") })
+            assertTrue(session.dispatchCommand(retry) { })
+            assertEquals(paired, session.hasPaired)
+            assertFalse(session.targetMuted)
+        }
+    }
+
     @Test fun delayedDismissalDuringSubmissionDoesNotSuppressDiscoveryAfterFailure() {
         val prompts = MutableStateFlow<PairingCodePrompt?>(null)
         val session = PairingSessionState(prompts)

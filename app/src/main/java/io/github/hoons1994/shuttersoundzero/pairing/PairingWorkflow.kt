@@ -95,7 +95,8 @@ internal class PairingWorkflow(
     private suspend fun applyWithRetry(onEvent: (PairingEvent) -> Unit) {
         var applied = applyCameraMute(targetMuted)
         currentCoroutineContext().ensureActive()
-        if (applied.exceptionOrNull().let { it is AdbServiceNotFoundException || it is AdbConnectionFailedException }) {
+        val failure = applied.exceptionOrNull()
+        if (failure is AdbServiceNotFoundException || (failure is AdbConnectionFailedException && failure.canRetry)) {
             onEvent(PairingEvent.ApplyRetrying)
             delay(500)
             currentCoroutineContext().ensureActive()

@@ -2,7 +2,21 @@ package io.github.hoons1994.shuttersoundzero.ui.settings
 
 import io.github.hoons1994.shuttersoundzero.testing.targetString
 import io.github.hoons1994.shuttersoundzero.R
+import android.content.ActivityNotFoundException
+import android.content.ContextWrapper
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.app.ActivityOptionsCompat
+import io.github.hoons1994.shuttersoundzero.core.adb.LocalNetworkPermissionRequiredException
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import android.content.res.Configuration
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -94,6 +108,88 @@ class SettingsScreenTest {
         composeTestRule.onNodeWithText(targetString(R.string.report_send)).assertHasClickAction()
         composeTestRule.onNodeWithText(targetString(R.string.camera_routine_close)).performClick()
         composeTestRule.onNodeWithText(targetString(R.string.report_error)).assertDoesNotExist()
+    }
+
+    @Test fun restoreConfirmationRechecksPermissionBeforeApplying() {
+        val activity = composeTestRule.activity
+        val context = object : ContextWrapper(activity) {
+            override fun checkSelfPermission(permission: String): Int =
+                if (permission == "android.permission.WRITE_SECURE_SETTINGS") PackageManager.PERMISSION_DENIED
+                else super.checkSelfPermission(permission)
+        }
+        var calls = 0
+        val factory = viewModelFactory {
+            initializer {
+                CameraSettingsOperationViewModel(
+                    activity.application,
+                    ChangeCameraMute({ calls++; Result.success(Unit) }, { true }, { Result.success(Unit) }),
+                    SavedStateHandle(), localNetworkGranted = { true }, wirelessDebuggingState = { true }
+                )
+            }
+        }
+        val model = composeTestRule.runOnUiThread {
+            ViewModelProvider(activity, factory)[CameraSettingsOperationViewModel::class.java].apply {
+                requireRestoreConfirmation()
+            }
+        }
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalContext provides context) { SettingsScreen(onBackClick = {}) }
+        }
+        composeTestRule.onNodeWithText(targetString(R.string.restore_action)).performClick()
+        composeTestRule.onNodeWithText(targetString(R.string.require_first_setup)).assertExists()
+        composeTestRule.runOnIdle {
+            assertNull(model.permissionRecovery.value)
+            assertEquals(0, calls)
+        }
+    }
+
+    @Test fun networkPermissionLostDuringRestoreCanReopenSettingsForThatRestore() {
+        val activity = composeTestRule.activity
+        val context = object : ContextWrapper(activity) {
+            override fun startActivity(intent: Intent) {
+                throw ActivityNotFoundException("No external activity")
+            }
+        }
+        val launches = mutableListOf<Intent>()
+        val owner = object : ActivityResultRegistryOwner {
+            override val activityResultRegistry = object : ActivityResultRegistry() {
+                override fun <I, O> onLaunch(
+                    requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?
+                ) {
+                    launches += contract.createIntent(activity, input)
+                    if (launches.size == 1) throw ActivityNotFoundException("First launch blocked")
+                }
+            }
+        }
+        val factory = viewModelFactory {
+            initializer {
+                CameraSettingsOperationViewModel(
+                    activity.application,
+                    ChangeCameraMute({ Result.failure(LocalNetworkPermissionRequiredException()) },
+                        { error("Must not verify") }, { error("Must not clean up") }),
+                    SavedStateHandle()
+                )
+            }
+        }
+        val model = composeTestRule.runOnUiThread {
+            ViewModelProvider(activity, factory)[CameraSettingsOperationViewModel::class.java].apply {
+                setCameraMute(false)
+            }
+        }
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalContext provides context, LocalActivityResultRegistryOwner provides owner) {
+                SettingsScreen(onBackClick = {})
+            }
+        }
+        val repair = composeTestRule.onNodeWithText(targetString(R.string.pairing_action_permission_settings))
+        repair.performClick()
+        composeTestRule.runOnIdle { assertNull(model.permissionRecovery.value) }
+        repair.performClick()
+        composeTestRule.runOnIdle {
+            assertEquals(2, launches.size)
+            assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, launches.last().action)
+            assertEquals(SettingsPermissionRecovery.WAITING_RESTORE, model.permissionRecovery.value)
+        }
     }
 
     @Test fun restoredResultUsesTheCurrentLanguageAfterRecreation() {

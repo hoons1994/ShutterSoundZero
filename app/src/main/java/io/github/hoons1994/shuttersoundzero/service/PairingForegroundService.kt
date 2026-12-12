@@ -1,6 +1,7 @@
 package io.github.hoons1994.shuttersoundzero.service
 
 import io.github.hoons1994.shuttersoundzero.data.withAppLanguage
+import android.app.Notification
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -13,7 +14,6 @@ import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
-import androidx.core.content.ContextCompat
 import io.github.hoons1994.shuttersoundzero.AppDependencies
 import io.github.hoons1994.shuttersoundzero.pairing.PairingWorkflow
 import io.github.hoons1994.shuttersoundzero.pairing.PairingEvent
@@ -77,7 +77,7 @@ class PairingForegroundService : Service() {
         private const val EXTRA_SETUP_REVISION = "setup_revision"
 
         fun start(context: Context, isDevOptionsOff: Boolean, targetMuted: Boolean = true,
-                  resetIdentity: Boolean = false, setupRevision: Long? = null) {
+                  resetIdentity: Boolean = false, setupRevision: Long? = null): Boolean {
             val intent = Intent(context, PairingForegroundService::class.java).apply {
                 action = ACTION_START
                 putExtra(EXTRA_DEV_OPTIONS_OFF, isDevOptionsOff)
@@ -85,16 +85,27 @@ class PairingForegroundService : Service() {
                 putExtra(EXTRA_RESET_IDENTITY, resetIdentity)
                 if (setupRevision != null) putExtra(EXTRA_SETUP_REVISION, setupRevision)
             }
-            ContextCompat.startForegroundService(context, intent)
+            return deliverForegroundCommand(context, intent)
         }
 
-        fun submitCode(context: Context, code: String, sessionId: String) {
+        fun submitCode(context: Context, code: String, sessionId: String): Boolean {
             val intent = Intent(context, PairingForegroundService::class.java).apply {
                 action = ACTION_SUBMIT_CODE
                 identifier = sessionId
                 putExtra(EXTRA_PAIRING_CODE, code)
             }
-            ContextCompat.startForegroundService(context, intent)
+            return deliverForegroundCommand(context, intent)
+        }
+
+        // Android may deny the launch after the settings Activity takes the foreground.
+        private fun deliverForegroundCommand(context: Context, intent: Intent): Boolean = try {
+            checkNotNull(context.startForegroundService(intent))
+            true
+        } catch (error: RuntimeException) {
+            // The intent may carry a one-time code. Never log it or the exception message.
+            Log.w(TAG, "Pairing service unavailable (${error.javaClass.simpleName})")
+            DiagnosticLogger.record(context, DiagnosticLogger.Stage.PAIRING_WORKFLOW, DiagnosticLogger.Outcome.FAILURE, error)
+            false
         }
 
         fun stop(context: Context, sessionId: String) {
@@ -213,6 +224,25 @@ class PairingForegroundService : Service() {
         return START_NOT_STICKY
     }
 
+    private fun enterForeground(notification: () -> Notification): Boolean {
+        val result = session.enterForeground {
+            startForeground(
+                PairingNotificationHelper.NOTIFICATION_ID,
+                notification(),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+            )
+        }
+        val failure = result.exceptionOrNull() ?: return true
+        // Keep the persisted target and any completed authentication for an explicit retry.
+        unregisterSetupObserver()
+        stopPairingDiscovery()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+        DiagnosticLogger.record(this, DiagnosticLogger.Stage.PAIRING_WORKFLOW, DiagnosticLogger.Outcome.FAILURE, failure)
+        Toast.makeText(withAppLanguage(), R.string.pairing_start_failed, Toast.LENGTH_LONG).show()
+        return false
+    }
+
     private fun startPairing(targetMuted: Boolean, recovering: Boolean = false) {
         // 새 1회 설정 시작은 이전 코드 제출 작업의 완료보다 우선한다.
         pairingGeneration.invalidate()
@@ -235,17 +265,15 @@ class PairingForegroundService : Service() {
             DiagnosticLogger.Outcome.STARTED
         )
 
-        val notification = PairingNotificationHelper.buildPairingNotification(
-            this,
-            sessionId = requireNotNull(session.id),
-            state = setupState.notificationState,
-            isDevOptionsOff = !setupState.developerOptionsEnabled
-        )
-        startForeground(
-            PairingNotificationHelper.NOTIFICATION_ID,
-            notification,
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
-        )
+        val started = enterForeground {
+            PairingNotificationHelper.buildPairingNotification(
+                this,
+                sessionId = sessionId,
+                state = setupState.notificationState,
+                isDevOptionsOff = !setupState.developerOptionsEnabled
+            )
+        }
+        if (!started) return
 
         registerSetupObserver()
 
@@ -265,7 +293,7 @@ class PairingForegroundService : Service() {
         isPairingCompleting = false
         notificationRefresh.reset(readPairingSetupState())
         retryApply()
-        registerSetupObserver()
+        if (session.isActive) registerSetupObserver()
     }
 
     private fun startPairingDiscovery(): Boolean {
@@ -361,17 +389,14 @@ class PairingForegroundService : Service() {
                 DiagnosticLogger.Stage.PAIRING_CODE_SUBMITTED,
                 DiagnosticLogger.Outcome.FAILURE
             )
-            val notification = PairingNotificationHelper.buildPairingNotification(
-                this,
-                sessionId = requireNotNull(session.id),
-                pairingPort = pairingPort,
-                state = PairingNotificationState.INVALID_PAIRING_CODE
-            )
-            startForeground(
-                PairingNotificationHelper.NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
-            )
+            enterForeground {
+                PairingNotificationHelper.buildPairingNotification(
+                    this,
+                    sessionId = requireNotNull(session.id),
+                    pairingPort = pairingPort,
+                    state = PairingNotificationState.INVALID_PAIRING_CODE
+                )
+            }
             return
         }
 
@@ -394,11 +419,7 @@ class PairingForegroundService : Service() {
     private fun launchWorkflow(code: String?) {
         isPairingCompleting = false
 
-        startForeground(
-            PairingNotificationHelper.NOTIFICATION_ID,
-            PairingNotificationHelper.buildProgressNotification(this),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
-        )
+        if (!enterForeground { PairingNotificationHelper.buildProgressNotification(this) }) return
 
         val generation = pairingGeneration.next()
         val revision = setupRevision

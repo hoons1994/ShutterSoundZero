@@ -4,6 +4,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import android.widget.Toast
+import io.github.hoons1994.shuttersoundzero.R
+import io.github.hoons1994.shuttersoundzero.data.withAppLanguage
 import androidx.core.app.RemoteInput
 import io.github.hoons1994.shuttersoundzero.service.PairingForegroundService
 import io.github.hoons1994.shuttersoundzero.ui.notification.PairingNotificationHelper
@@ -24,7 +27,9 @@ class PairingNotificationReceiver : BroadcastReceiver() {
                     ?.trim()
                     .orEmpty()
 
-                PairingForegroundService.submitCode(context, code, sessionId)
+                if (!PairingForegroundService.submitCode(context, code, sessionId)) {
+                    Toast.makeText(context.withAppLanguage(), R.string.pairing_start_failed, Toast.LENGTH_LONG).show()
+                }
             }
 
             PairingNotificationHelper.ACTION_CANCEL_PAIRING -> {

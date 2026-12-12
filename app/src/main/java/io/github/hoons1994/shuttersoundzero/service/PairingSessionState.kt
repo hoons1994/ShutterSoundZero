@@ -42,6 +42,14 @@ internal class PairingSessionState(
         return requireNotNull(id)
     }
 
+    /** Delivery of the start intent does not guarantee Android will allow foreground execution. */
+    fun enterForeground(promote: () -> Unit): Result<Unit> = try {
+        Result.success(promote())
+    } catch (error: RuntimeException) {
+        end()
+        Result.failure(error)
+    }
+
     fun end() {
         id = null
         hasPaired = false

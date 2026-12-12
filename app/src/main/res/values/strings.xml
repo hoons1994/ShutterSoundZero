@@ -41,6 +41,7 @@
     <string name="app_lock_prompt_subtitle">지문 또는 화면 잠금으로 확인해 주세요.</string>
     <string name="app_lock_authentication_unavailable">인증을 완료할 수 없습니다. 잠금 방식을 확인한 뒤 다시 시도해 주세요.</string>
 
+    <string name="pairing_start_failed">페어링을 시작할 수 없습니다. 앱으로 돌아와 다시 시도해 주세요.</string>
     <string name="main_pairing_code_entry_guidance">[페어링 코드로 기기 페어링] 화면에서 알림의 [코드 입력]을 사용해 6자리 코드를 입력해 주세요.</string>
     <string name="main_write_secure_settings_required">보안 설정 변경 권한이 필요합니다. 아래 [1회 설정 시작]을 눌러 주세요.</string>
     <string name="main_mute_applied_wireless_disabled">카메라 설정값을 적용했고 무선 디버깅도 껐습니다. 실제 촬영음을 확인해 주세요.</string>

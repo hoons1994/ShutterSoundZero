@@ -169,7 +169,7 @@ fun SettingsScreen(
         wirelessConfirmedByUser: Boolean = true
     ) {
         if (operationState.isReapplyInProgress) return
-        if (!CscMuteManager.hasWritePermission(context)) {
+        if (!CscMuteManager.hasActiveLinkage(context)) {
             cameraSettingsViewModel.dismissSetupGuide()
             restoreResultMessage = R.string.require_first_setup
             return
@@ -185,7 +185,7 @@ fun SettingsScreen(
     }
 
     val resumeCameraAction: (CameraAction) -> Unit = { action ->
-        if (!CscMuteManager.hasWritePermission(context)) {
+        if (!CscMuteManager.hasActiveLinkage(context)) {
             restoreResultMessage = R.string.require_first_setup
         } else if (currentSetupStep() != SetupGuideStep.CONNECT_OR_APPLY) {
             cameraSettingsViewModel.showSetupGuide(action == CameraAction.REAPPLY)
@@ -206,6 +206,17 @@ fun SettingsScreen(
     ) {
         if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
             cameraSettingsViewModel.resumePermissionRecovery()
+        }
+    }
+
+    fun openCameraPermissionSettings(action: CameraAction) {
+        cameraSettingsViewModel.preparePermissionRecovery(action)
+        try {
+            permissionSettingsLauncher.launch(SetupSettingsNavigator.appPermissionSettingsIntent(context))
+        } catch (_: Exception) {
+            cameraSettingsViewModel.cancelPermissionRecovery()
+            deniedLocalNetworkAction = action
+            Toast.makeText(context, settingsLaunchFailureMessage, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -288,7 +299,7 @@ fun SettingsScreen(
                         subtitle = stringResource(R.string.settings_force_off),
                         onClick = {
                             cameraSettingsViewModel.cancelPermissionRecovery()
-                            if (!CscMuteManager.hasWritePermission(context)) {
+                            if (!CscMuteManager.hasActiveLinkage(context)) {
                                 restoreResultMessage = R.string.require_first_setup
                             } else if (currentSetupStep() != SetupGuideStep.CONNECT_OR_APPLY) {
                                 cameraSettingsViewModel.showSetupGuide(false)
@@ -307,7 +318,7 @@ fun SettingsScreen(
                             cameraSettingsViewModel.cancelPermissionRecovery()
                             cameraState.refresh()
                             if (!operationState.isReapplyInProgress) {
-                                if (!CscMuteManager.hasWritePermission(context)) {
+                                if (!CscMuteManager.hasActiveLinkage(context)) {
                                     onPairingRecoveryRequested(true)
                                 } else {
                                     cameraSettingsViewModel.showSetupGuide(true)
@@ -416,7 +427,7 @@ fun SettingsScreen(
             GroupLabel(stringResource(R.string.settings_device))
             SettingsCard {
                 NotificationPopupSettingsRow(
-                    onClick = { PairingNotificationHelper.openNotificationSettings(context) }
+                    onClick = { handleSettingsLaunch(PairingNotificationHelper.openNotificationSettings(context)) }
                 )
                 RowDivider()
                 ClickableRow(
@@ -521,6 +532,12 @@ fun SettingsScreen(
                         enabled = !operationState.isRestoreInProgress,
                         onClick = {
                             if (operationState.isRestoreInProgress) return@TextButton
+                            if (!CscMuteManager.hasActiveLinkage(context)) {
+                                showRestoreConfirm = false
+                                cameraSettingsViewModel.cancelPermissionRecovery()
+                                restoreResultMessage = R.string.require_first_setup
+                                return@TextButton
+                            }
                             if (currentSetupStep() != SetupGuideStep.CONNECT_OR_APPLY) {
                                 showRestoreConfirm = false
                                 cameraSettingsViewModel.cancelPermissionRecovery()
@@ -563,7 +580,7 @@ fun SettingsScreen(
                 onReconnect = { onPairingRecoveryRequested(failedCameraMuteTarget) },
                 onOpenSettings = {
                     if (failure == CameraMuteFailure.LOCAL_NETWORK_PERMISSION) {
-                        handleSettingsLaunch(SetupSettingsNavigator.openAppPermissionSettings(context))
+                        openCameraPermissionSettings(if (failedCameraMuteTarget) CameraAction.REAPPLY else CameraAction.RESTORE)
                     } else {
                         handleSettingsLaunch(SetupSettingsNavigator.openWirelessDebuggingOrDevOptions(context))
                     }
@@ -576,15 +593,7 @@ fun SettingsScreen(
                 failure = CameraMuteFailure.LOCAL_NETWORK_PERMISSION,
                 onDismiss = { deniedLocalNetworkAction = null },
                 onReconnect = {},
-                onOpenSettings = {
-                    cameraSettingsViewModel.preparePermissionRecovery(action)
-                    try {
-                        permissionSettingsLauncher.launch(SetupSettingsNavigator.appPermissionSettingsIntent(context))
-                    } catch (_: Exception) {
-                        cameraSettingsViewModel.cancelPermissionRecovery()
-                        Toast.makeText(context, settingsLaunchFailureMessage, Toast.LENGTH_LONG).show()
-                    }
-                }
+                onOpenSettings = { openCameraPermissionSettings(action) }
             )
         }
 

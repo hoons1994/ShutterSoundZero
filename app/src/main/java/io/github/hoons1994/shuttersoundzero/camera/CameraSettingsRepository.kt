@@ -104,10 +104,18 @@ internal class CameraSettingsRepository(
         val setupRevision = prefs.pairingSetupRevision
         return runCommands("셔터음 설정 변경 중 오류가 발생했습니다. 무선 디버깅 상태를 확인해 주세요.") {
             diagnosed(if (enableMute) DiagnosticLogger.Stage.CSC_REAPPLY else DiagnosticLogger.Stage.CSC_RESTORE) {
+                // A queued action can outlive the permission check on its originating screen.
+                requireActiveLinkage()
                 connect(null, 4_000)
-                applyAndVerifyMute(enableMute)
+                applyAndVerifyMute(enableMute) { requireActiveLinkage() }
                 prefs.recordVerifiedCameraTarget(enableMute, setupRevision)
             }
+        }
+    }
+
+    private fun requireActiveLinkage() {
+        if (!CscMuteManager.hasActiveLinkage(context)) {
+            throw SecurityException("Camera permission linkage is no longer active")
         }
     }
 

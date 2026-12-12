@@ -61,8 +61,41 @@ class PairingRestoreInstrumentedTest {
         }
     }
 
+    @Test fun revokedLinkageStopsQueuedChangesAndChangesWaitingForConnection() = runBlocking {
+        withCameraRepository { context, prefs, _ ->
+            shell("pm grant ${context.packageName} android.permission.WRITE_SECURE_SETTINGS")
+            assertTrue(CscMuteManager.hasWritePermission(context))
+            for (revokeBeforeConnect in listOf(true, false)) {
+                prefs.isPermissionRevokedByUser = revokeBeforeConnect
+                prefs.shouldMuteOnBoot = true
+                val pending = prefs.beginPairingSetup(targetMuted = true)
+                var connections = 0
+                var writes = 0
+                val repository = CameraSettingsRepository(context) { _, operation ->
+                    runCatching { operation(object : AdbCommandSession {
+                        override suspend fun connect(port: Int?, timeoutMs: Long) {
+                            connections++
+                            prefs.isPermissionRevokedByUser = true
+                        }
+                        override suspend fun execute(command: String): String {
+                            writes++
+                            error("No write after revocation")
+                        }
+                    }) }
+                }
+                assertTrue(repository.setCameraMute(false).isFailure)
+                assertEquals(if (revokeBeforeConnect) 0 else 1, connections)
+                assertEquals(0, writes)
+                assertTrue(prefs.shouldMuteOnBoot)
+                assertEquals(pending, prefs.pendingPairingSetup())
+            }
+        }
+    }
+
     @Test fun verifiedDirectChangeSupersedesAnOlderOppositeSetupInBothDirections() = runBlocking {
         withCameraRepository { context, prefs, repository ->
+            shell("pm grant ${context.packageName} android.permission.WRITE_SECURE_SETTINGS")
+            prefs.isPermissionRevokedByUser = false
             for (target in listOf(true, false)) {
                 prefs.pendingPairingTarget = !target
                 prefs.lastSetupIssue = SetupIssue.CAMERA_APPLY

@@ -1,5 +1,6 @@
 package io.github.hoons1994.shuttersoundzero.core.adb
 
+import io.github.muntashirakon.adb.AdbShellIdentity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
@@ -25,8 +26,10 @@ internal object AdbConnectionResolver {
                 throw error
             } catch (error: BlockingOperationBusyException) {
                 throw error
-            } catch (_: Exception) {
-                // A saved port can belong to an old wireless-debugging session.
+            } catch (error: Exception) {
+                // A stale port can move, but a rejected identity must stop this request.
+                val failure = AdbConnectionFailedException(error)
+                if (!failure.canRetry) throw failure
             }
         }
 
@@ -43,7 +46,8 @@ internal object AdbConnectionResolver {
                             connect(candidate)
                         },
                         discover = {
-                            failure = AdbServiceNotFoundException()
+                            // A stalled lookup has no new reason or NSD code to replace the last one.
+                            if (failure !is AdbServiceNotFoundException) failure = AdbServiceNotFoundException()
                             discover()
                         }
                     )
@@ -51,7 +55,7 @@ internal object AdbConnectionResolver {
                     failure = error
                 } catch (error: AdbConnectionFailedException) {
                     // Waiting for startup cannot repair a rejected certificate or peer identity.
-                    if (error.cause is SSLHandshakeException || error.cause is SecurityException) throw error
+                    if (!error.canRetry) throw error
                     failure = error
                 }
                 if (resolved == null) delay(RETRY_DELAY_MS)
@@ -105,4 +109,7 @@ internal class AdbServiceNotFoundException(
 
 internal class AdbConnectionFailedException(cause: Throwable? = null) : IOException(
     "무선 디버깅 서비스는 찾았지만 기기에 연결하지 못했습니다.", cause
-)
+) {
+    val canRetry: Boolean = cause !is SSLHandshakeException && cause !is SecurityException &&
+        cause !is AdbShellIdentity.UnverifiedPeerException
+}

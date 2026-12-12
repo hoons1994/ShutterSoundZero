@@ -172,6 +172,23 @@ class PairingNotificationReceiverInstrumentedTest {
         assertNull(context.lastStartedServiceIntent)
     }
 
+    @Test fun rejectedCodeDeliveryDoesNotCrashOrStartAnotherService() {
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val context = RecordingContext(baseContext).apply { rejectSubmission = true }
+            val intent = PairingNotificationHelper.codeSubmissionIntent(context, sessionId)
+            val remoteInput = RemoteInput.Builder(PairingNotificationHelper.KEY_PAIRING_CODE).build()
+            RemoteInput.addResultsToIntent(arrayOf(remoteInput), intent, Bundle().apply {
+                putCharSequence(PairingNotificationHelper.KEY_PAIRING_CODE, "123456")
+            })
+
+            PairingNotificationReceiver().onReceive(context, intent)
+
+            assertEquals(1, context.foregroundAttempts)
+            assertNull(context.lastStartedServiceIntent)
+            assertNull(context.lastStoppedServiceIntent)
+        }
+    }
+
     @Test
     fun cancelAction_forwardsStopCommandWithoutStartingPairing() {
         val context = RecordingContext(baseContext)
@@ -328,6 +345,8 @@ class PairingNotificationReceiverInstrumentedTest {
     }
 
     private class RecordingContext(base: Context) : ContextWrapper(base) {
+        var rejectSubmission = false
+        var foregroundAttempts = 0
         var lastStartedServiceIntent: Intent? = null
             private set
         var lastForegroundServiceIntent: Intent? = null
@@ -341,6 +360,8 @@ class PairingNotificationReceiverInstrumentedTest {
         }
 
         override fun startForegroundService(service: Intent): ComponentName? {
+            foregroundAttempts++
+            if (rejectSubmission) throw SecurityException("Service denied")
             lastForegroundServiceIntent = Intent(service)
             return service.component
         }
