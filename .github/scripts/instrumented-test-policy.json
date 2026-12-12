@@ -276,9 +276,10 @@
   "io.github.hoons1994.shuttersoundzero.ui.settings.SettingsHelpSectionInstrumentedTest": {
     "methods": [
       "closingDuringClearDoesNotReopenAnOldReport",
-      "documentPickerSavesTheDisplayedTextAfterCancelAndRecreation",
+      "recreatedPreviewKeepsDescriptionAndFiftyEventsInEmail",
       "refreshFailureAfterClearCannotLeaveOldLogAvailableForSending",
-      "reviewedDiagnosticsAreExcludedFromTheEmailDraft",
+      "emailDraftIncludesTheReviewedDiagnostics",
+      "failedEmailLaunchKeepsTheReviewedDraftForRetry",
       "routineImportLaunchKeepsManualGuideAccessibleWithoutClaimingSaved",
       "slowClearDisablesSendingUntilRefreshedAndPreservesUserInput",
       "slowReportLoadingLeavesTheSettingsScreenResponsive"
@@ -338,8 +339,9 @@
     "methods": [
       "actualBuilderIncludesFieldsTimestampRangeAndReadFailureWithoutExceptionText",
       "actualLogReadDistinguishesMissingAndUnreadableFilesAndKeepsFifoEvents",
-      "largePreviewStaysOutOfMailtoWhileUnicodeDescriptionSurvivesEncoding",
-      "localizedDraftsPreserveSubjectDescriptionAndAttachmentReminder"
+      "errorSummaryPrecedesCurrentStateAndKeepsOlderErrorsOutOfDetails",
+      "largeDraftPreservesTheLastFiftyEventsAndPrivacyNotice",
+      "localizedDraftsIncludeTheReviewedReportAndDescription"
     ]
   },
   "io.github.hoons1994.shuttersoundzero.ui.settings.AppLanguageInstrumentedTest": {

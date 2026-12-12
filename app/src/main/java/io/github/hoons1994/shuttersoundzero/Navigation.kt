@@ -52,7 +52,7 @@ internal fun MainNavigation(
   }
   val backStack = rememberNavBackStack(*initialEntries)
   if (Settings !in backStack) {
-    LaunchedEffect(diagnostics.saveState) { diagnostics.leaveSettings() }
+    LaunchedEffect(diagnostics) { diagnostics.leaveSettings() }
   }
   var pairingRecoveryTarget by rememberSaveable { mutableStateOf<Boolean?>(null) }
   var pairingRecoveryResetIdentity by rememberSaveable { mutableStateOf(false) }

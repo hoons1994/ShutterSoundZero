@@ -2,16 +2,12 @@ package io.github.hoons1994.shuttersoundzero.ui.settings
 
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.activity.compose.LocalActivity
-import androidx.activity.compose.LocalActivityResultRegistryOwner
-import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import io.github.hoons1994.shuttersoundzero.R
 import android.content.ActivityNotFoundException
-import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -44,7 +40,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -208,23 +203,6 @@ fun SettingsHelpSection(
     }
 
     preview.report?.let { report ->
-        val key = preview.pickerKey
-        val registry = checkNotNull(LocalActivityResultRegistryOwner.current).activityResultRegistry
-        val resolver = context.applicationContext.contentResolver
-        var picker by remember(registry, key) { mutableStateOf<ActivityResultLauncher<String>?>(null) }
-        DisposableEffect(registry, key) {
-            val launcher = registry.register(key, ActivityResultContracts.CreateDocument("text/plain")) { uri ->
-                preview.finishDocument(key, open = uri?.let { destination ->
-                    {
-                        require(destination.scheme == ContentResolver.SCHEME_CONTENT)
-                        resolver.openOutputStream(destination, "wt")
-                    }
-                })
-            }
-            picker = launcher
-            onDispose { launcher.unregister() }
-        }
-        val writing = preview.saveState == ReportSaveState.WRITING
         AlertDialog(
             onDismissRequest = { preview.showReport(null) },
             title = { Text(stringResource(R.string.report_error)) },
@@ -237,7 +215,11 @@ fun SettingsHelpSection(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = stringResource(R.string.report_instructions),
+                        text = stringResource(
+                            R.string.report_instructions,
+                            DiagnosticReportBuilder.MAX_RECENT_ERRORS,
+                            DiagnosticReportBuilder.MAX_EMAIL_EVENTS
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -260,22 +242,6 @@ fun SettingsHelpSection(
                         maxLines = 6
                     )
 
-                    TextButton(
-                        enabled = picker != null && !preview.isClearing && !writing &&
-                            preview.saveState != ReportSaveState.CHOOSING,
-                        onClick = {
-                            picker?.let { launcher ->
-                                preview.chooseDocument(key) { launcher.launch("SSZ-diagnostic-report.txt") }
-                            }
-                        }
-                    ) { Text(stringResource(R.string.report_save_txt)) }
-                    val saveMessage = when (preview.saveState) {
-                        ReportSaveState.WRITING -> R.string.report_writing
-                        ReportSaveState.SAVED -> R.string.report_file_saved
-                        ReportSaveState.FAILED -> R.string.report_save_failed
-                        else -> null
-                    }
-                    saveMessage?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
                     Text(
                         text = stringResource(R.string.report_preview),
                         style = MaterialTheme.typography.titleSmall,
@@ -289,7 +255,7 @@ fun SettingsHelpSection(
                     }
 
                     TextButton(
-                        enabled = !preview.isClearing && !writing,
+                        enabled = !preview.isClearing,
                         onClick = {
                             val app = context.applicationContext
                             preview.clearLog(
@@ -305,9 +271,9 @@ fun SettingsHelpSection(
             },
             confirmButton = {
                 TextButton(
-                    enabled = !preview.isClearing && !writing,
+                    enabled = !preview.isClearing,
                     onClick = {
-                        if (!preview.isClearing && preview.saveState != ReportSaveState.WRITING && preview.report === report) {
+                        if (!preview.isClearing && preview.report === report) {
                             sendDiagnosticEmail(context, report, preview.description.value)
                         }
                     }
@@ -316,7 +282,7 @@ fun SettingsHelpSection(
                 }
             },
             dismissButton = {
-                TextButton(enabled = !writing, onClick = { preview.showReport(null) }) {
+                TextButton(onClick = { preview.showReport(null) }) {
                     Text(stringResource(R.string.camera_routine_close))
                 }
             },
@@ -474,19 +440,21 @@ private fun sendDiagnosticEmail(
     report: DiagnosticReportBuilder.Report,
     userDescription: String
 ) {
+    val chooser = Intent.createChooser(
+        DiagnosticEmail.intent(context, report, userDescription),
+        context.getString(R.string.report_send_chooser)
+    )
     try {
-        context.startActivity(
-            Intent.createChooser(
-                DiagnosticEmail.intent(context, report, userDescription),
-                context.getString(R.string.report_send_chooser)
-            )
-        )
+        context.startActivity(chooser)
     } catch (_: ActivityNotFoundException) {
         Toast.makeText(
             context,
             context.getString(R.string.report_no_email),
             Toast.LENGTH_LONG
         ).show()
+    } catch (_: RuntimeException) {
+        // Starting a chooser with a large draft can fail at the Android IPC boundary.
+        Toast.makeText(context, R.string.report_open_failed, Toast.LENGTH_LONG).show()
     }
 }
 

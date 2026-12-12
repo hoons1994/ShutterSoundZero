@@ -3,15 +3,7 @@ package io.github.hoons1994.shuttersoundzero.ui.settings
 import io.github.hoons1994.shuttersoundzero.testing.targetString
 import io.github.hoons1994.shuttersoundzero.R
 import androidx.activity.ComponentActivity
-import android.app.Activity
 import android.content.Intent
-import android.net.Uri
-import androidx.activity.compose.LocalActivityResultRegistryOwner
-import androidx.activity.result.ActivityResultRegistry
-import androidx.activity.result.ActivityResultRegistryOwner
-import androidx.activity.result.contract.ActivityResultContract
-import androidx.core.app.ActivityOptionsCompat
-import androidx.core.content.FileProvider
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
@@ -32,7 +24,6 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import io.github.hoons1994.shuttersoundzero.diagnostics.DiagnosticReportBuilder
 import java.io.IOException
-import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -68,9 +59,10 @@ class SettingsHelpSectionInstrumentedTest {
             targetString(R.string.camera_routine_vibrate))).assertExists()
     }
 
-    @Test fun reviewedDiagnosticsAreExcludedFromTheEmailDraft() {
+    @Test fun emailDraftIncludesTheReviewedDiagnostics() {
         val opened = mutableListOf<android.content.Intent>()
         var builds = 0
+        lateinit var reviewed: DiagnosticReportBuilder.Report
         val capturingContext = object : android.content.ContextWrapper(composeTestRule.activity) {
             override fun startActivity(intent: android.content.Intent) { opened += intent }
         }
@@ -83,7 +75,7 @@ class SettingsHelpSectionInstrumentedTest {
                         builds++
                         DiagnosticReportBuilder.build(it, { Result.failure(IOException("private error")) }, {
                             java.time.ZonedDateTime.parse("2026-11-01T21:30:15+09:00[Asia/Seoul]")
-                        })
+                        }).also { reviewed = it }
                     })
                 }
             }
@@ -100,93 +92,94 @@ class SettingsHelpSectionInstrumentedTest {
         composeTestRule.runOnIdle {
             assertEquals(1, builds)
             assertEquals(1, opened.size)
-            assertEquals(android.content.Intent.ACTION_CHOOSER, opened.single().action)
-            @Suppress("DEPRECATION")
-            val draft = opened.single().getParcelableExtra<android.content.Intent>(android.content.Intent.EXTRA_INTENT)!!
-            val query = draft.data!!.encodedSchemeSpecificPart.substringAfter('?').split('&').associate {
-                val pair = it.split('=', limit = 2)
-                android.net.Uri.decode(pair[0]) to android.net.Uri.decode(pair[1])
-            }
-            assertEquals("한글 & + ? # % =\n다음 줄\n\n" + targetString(R.string.diag_attach_txt), query["body"])
+            val query = draftFields(opened.single())
+            val body = query.getValue("body")
+            assertEquals(reviewed.subject, query["subject"])
+            org.junit.Assert.assertTrue(body.endsWith("한글 & + ? # % =\n다음 줄\n\n${reviewed.diagnosticText}"))
+            org.junit.Assert.assertFalse(body.contains("private error"))
         }
     }
 
-    @Test fun documentPickerSavesTheDisplayedTextAfterCancelAndRecreation() {
-        val activity = composeTestRule.activity
-        val text = buildString {
-            appendLine("첫 기록 日本語 😀")
-            repeat(98) { appendLine("합성 기록 $it · テスト 😀 " + "한글".repeat(120)) }
-            appendLine("마지막 기록")
-            append(targetString(R.string.diag_privacy_detail))
-        }
-        val registry = object : ActivityResultRegistry() {
-            var request = 0
-            override fun <I, O> onLaunch(
-                requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?
-            ) {
-                val intent = contract.createIntent(activity, input)
-                assertEquals(Intent.ACTION_CREATE_DOCUMENT, intent.action)
-                assertEquals("text/plain", intent.type)
-                assertEquals("SSZ-diagnostic-report.txt", intent.getStringExtra(Intent.EXTRA_TITLE))
-                request = requestCode
+    @Test fun failedEmailLaunchKeepsTheReviewedDraftForRetry() {
+        val explanation = "설명 日本語 😀"
+        val text = "첫 기록\n마지막 기록"
+        var builds = 0
+        var attempts = 0
+        val context = object : android.content.ContextWrapper(composeTestRule.activity) {
+            override fun startActivity(intent: Intent) {
+                attempts++
+                if (attempts == 1) throw SecurityException("synthetic launch failure")
             }
         }
-        val owner = object : ActivityResultRegistryOwner { override val activityResultRegistry = registry }
-        val restore = StateRestorationTester(composeTestRule)
-        var builds = 0
-        var logDeletions = 0
-        restore.setContent {
-            CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+        composeTestRule.setContent {
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalContext provides context) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     SettingsHelpSection(buildDiagnosticReport = {
                         builds++
                         DiagnosticReportBuilder.Report("합성 신고", text)
-                    }, clearDiagnosticLog = {
-                        logDeletions++
-                        Result.success(true)
+                    })
+                }
+            }
+        }
+
+        openReport()
+        waitForText(text)
+        composeTestRule.onNode(hasSetTextAction()).performTextInput(explanation)
+        val open = composeTestRule.onNodeWithText(targetString(R.string.report_send))
+        open.performClick()
+        composeTestRule.onNode(hasSetTextAction()).assertTextContains(explanation)
+        composeTestRule.onNodeWithText(text).assertExists()
+        open.assertIsEnabled().performClick()
+        composeTestRule.runOnIdle {
+            assertEquals(2, attempts)
+            assertEquals(1, builds)
+        }
+    }
+
+    @Test fun recreatedPreviewKeepsDescriptionAndFiftyEventsInEmail() {
+        val report = buildString {
+            repeat(50) { appendLine("기록 $it · 日本語 😀 " + "한글".repeat(240)) }
+            append(targetString(R.string.diag_privacy_detail))
+        }
+        var builds = 0
+        val opened = mutableListOf<Intent>()
+        val context = object : android.content.ContextWrapper(composeTestRule.activity) {
+            override fun startActivity(intent: Intent) { opened += intent }
+        }
+        val restore = StateRestorationTester(composeTestRule)
+        restore.setContent {
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalContext provides context) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    SettingsHelpSection(buildDiagnosticReport = {
+                        builds++
+                        DiagnosticReportBuilder.Report("합성 신고", report)
                     })
                 }
             }
         }
         openReport()
-        waitForText(text)
+        waitForText(report)
         composeTestRule.onNode(hasSetTextAction()).performTextInput("설명 😀")
-        fun choose() = composeTestRule.onNodeWithText(targetString(R.string.report_save_txt))
-            .performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { click -> check(click()) }
-        choose()
-        composeTestRule.runOnIdle { registry.dispatchResult(registry.request, Activity.RESULT_CANCELED, null) }
-        composeTestRule.onNodeWithText(targetString(R.string.report_file_saved)).assertDoesNotExist()
-        composeTestRule.onNode(hasSetTextAction()).assertTextContains("설명 😀")
-        choose()
-        composeTestRule.runOnIdle {
-            val unavailable = Uri.parse("content://ssz-test.invalid/unavailable/report.txt")
-            registry.dispatchResult(registry.request, Activity.RESULT_OK, Intent().setData(unavailable))
-        }
-        waitForText(targetString(R.string.report_save_failed))
-        composeTestRule.onNodeWithText(targetString(R.string.report_file_saved)).assertDoesNotExist()
-        composeTestRule.onNodeWithText(text).assertExists()
-        composeTestRule.onNode(hasSetTextAction()).assertTextContains("설명 😀")
-        choose()
         restore.emulateSavedInstanceStateRestore()
-        val sharedCache = File(activity.cacheDir, "routine-templates")
-        check(sharedCache.isDirectory || sharedCache.mkdirs())
-        val file = File.createTempFile("ssz-synthetic-", ".txt", sharedCache)
-        try {
-            file.writeBytes(ByteArray(text.toByteArray(Charsets.UTF_8).size + 100))
-            val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.routine-template", file)
-            composeTestRule.runOnIdle {
-                registry.dispatchResult(registry.request, Activity.RESULT_OK, Intent().setData(uri))
-            }
-            waitForText(targetString(R.string.report_file_saved))
-            composeTestRule.onNodeWithText(text).assertExists()
-            org.junit.Assert.assertArrayEquals(text.toByteArray(Charsets.UTF_8), file.readBytes())
-            composeTestRule.onNode(hasSetTextAction()).assertTextContains("설명 😀")
-            composeTestRule.runOnIdle {
-                assertEquals(1, builds)
-                assertEquals(0, logDeletions)
-            }
-        } finally {
-            file.delete()
+        composeTestRule.onNode(hasSetTextAction()).assertTextContains("설명 😀")
+        composeTestRule.onNodeWithText(report).assertExists()
+        composeTestRule.onNodeWithText(targetString(R.string.report_send)).performClick()
+        composeTestRule.runOnIdle {
+            assertEquals(1, builds)
+            val body = draftFields(opened.single()).getValue("body")
+            org.junit.Assert.assertTrue(body.endsWith("설명 😀\n\n$report"))
+        }
+    }
+
+    private fun draftFields(chooser: Intent): Map<String, String> {
+        assertEquals(Intent.ACTION_CHOOSER, chooser.action)
+        @Suppress("DEPRECATION")
+        val draft = requireNotNull(chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT))
+        assertEquals(Intent.ACTION_SENDTO, draft.action)
+        org.junit.Assert.assertFalse(draft.hasExtra(Intent.EXTRA_STREAM))
+        return requireNotNull(draft.data).encodedSchemeSpecificPart.substringAfter('?').split('&').associate {
+            val pair = it.split('=', limit = 2)
+            android.net.Uri.decode(pair[0]) to android.net.Uri.decode(pair[1])
         }
     }
 

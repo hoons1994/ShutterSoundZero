@@ -20,7 +20,7 @@ class DiagnosticReportInstrumentedTest {
     private val context = localizedTestContext(Locale.KOREAN)
     private val time = ZonedDateTime.parse("2026-11-01T21:30:15+09:00[Asia/Seoul]")
 
-    @Test fun localizedDraftsPreserveSubjectDescriptionAndAttachmentReminder() = runBlocking {
+    @Test fun localizedDraftsIncludeTheReviewedReportAndDescription() = runBlocking {
         val events = (0..204).map { "$it | ADB_CONNECT | SUCCESS | &=+" }
         val description = "  한글・日本語 & + ? # %\nSecond line  "
         for ((locale, heading) in listOf(
@@ -33,7 +33,7 @@ class DiagnosticReportInstrumentedTest {
             assertEquals(heading, report.diagnosticText.lineSequence().first())
             assertTrue(report.diagnosticText.contains("2026-11-01T21:30:15+09:00 [Asia/Seoul]"))
             assertTrue(report.diagnosticText.contains("WRITE_SECURE_SETTINGS:"))
-            assertEquals(events.takeLast(100), report.diagnosticText.lines().filter { "| ADB_CONNECT |" in it })
+            assertEquals(events.takeLast(50), report.diagnosticText.lines().filter { "| ADB_CONNECT |" in it })
 
             val draft = DiagnosticEmail.intent(localized, report, description)
             assertEquals(Intent.ACTION_SENDTO, draft.action)
@@ -46,7 +46,11 @@ class DiagnosticReportInstrumentedTest {
             }
             assertEquals(setOf("subject", "body"), fields.keys)
             assertEquals(report.subject, fields["subject"])
-            assertEquals("$description\n\n" + localized.getString(R.string.diag_attach_txt), fields["body"])
+            val body = fields.getValue("body")
+            assertTrue(body.startsWith(localized.getString(R.string.diag_description) + "\n"))
+            assertTrue(body.contains(localized.getString(R.string.diag_no_errors)))
+            assertTrue(body.endsWith("$description\n\n${report.diagnosticText}"))
+            assertEquals(events.takeLast(50), body.lines().filter { "| ADB_CONNECT |" in it })
             val otherLocale = if (locale == Locale.ENGLISH) Locale.JAPANESE else Locale.ENGLISH
             val afterSwitch = DiagnosticEmail.intent(localizedTestContext(otherLocale), report, description)
             assertEquals("An open draft must keep its original language", draft.data, afterSwitch.data)
@@ -58,12 +62,13 @@ class DiagnosticReportInstrumentedTest {
         for (field in listOf("앱 버전:", "기기:", "Android:", "One UI:", "보안 패치:", "소프트웨어 빌드:",
             "WRITE_SECURE_SETTINGS:", "CSC 카메라 무음 설정값:", "실제 촬영음: 앱에서 자동 확인하지 않음",
             "개발자 옵션:", "무선 디버깅:", "로컬 네트워크 접근:", "마지막 ADB 연결 포트:",
-            "시스템 음량:", "소리 모드:", "방해 금지:", "최근 최대 200개 보관 / 마지막 최대 100개 포함",
+            "시스템 음량:", "소리 모드:", "방해 금지:", "최근 최대 200개 보관 / 마지막 최대 50개 포함",
             "2026-11-01T21:30:15+09:00 [Asia/Seoul]", "진단 기록을 읽지 못했습니다.")) {
             assertTrue("Missing report field: $field", report.diagnosticText.contains(field))
         }
         assertFalse(report.diagnosticText.contains("기록된 진단 이벤트가 없습니다"))
         assertFalse(report.diagnosticText.contains("private failure details"))
+        assertFalse(report.diagnosticText.contains(context.getString(R.string.diag_no_errors)))
     }
 
     @Test fun actualLogReadDistinguishesMissingAndUnreadableFilesAndKeepsFifoEvents() = runBlocking {
@@ -86,10 +91,10 @@ class DiagnosticReportInstrumentedTest {
                     DiagnosticLogger.VolumeReason.INDEX_APPLIED)
             }
             val populated = DiagnosticReportBuilder.build(isolated)
-            assertTrue(populated.diagnosticText.contains("보관된 200개 중 마지막 100개"))
-            assertTrue(populated.diagnosticText.contains("requested=150 |"))
+            assertTrue(populated.diagnosticText.contains("보관된 200개 중 마지막 50개"))
+            assertTrue(populated.diagnosticText.contains("requested=200 |"))
             assertTrue(populated.diagnosticText.contains("requested=249 |"))
-            assertFalse(populated.diagnosticText.contains("requested=149 |"))
+            assertFalse(populated.diagnosticText.contains("requested=199 |"))
         } finally {
             // All accepted writes precede this FIFO read, then only our unique fixture is removed.
             DiagnosticLogger.read(isolated)
@@ -97,10 +102,27 @@ class DiagnosticReportInstrumentedTest {
         }
     }
 
-    @Test fun largePreviewStaysOutOfMailtoWhileUnicodeDescriptionSurvivesEncoding() = runBlocking {
-        val events = (0..249).map { "$it | " + "가&+?#%=😀".repeat(100) }
+    @Test fun errorSummaryPrecedesCurrentStateAndKeepsOlderErrorsOutOfDetails() = runBlocking {
+        val older = "2026-12-12T01:02:03.000Z | CSC_VERIFY | FAILURE | error=IOException | duration_ms=123"
+        val newer = "2026-12-12T01:05:06.000Z | PAIRING | TIMEOUT"
+        val events = listOf(older) + List(50) { "$it | ADB_CONNECT | SUCCESS" } + newer
         val report = DiagnosticReportBuilder.build(context, { Result.success(events) }, { time })
-        assertTrue(report.diagnosticText.length <= DiagnosticReportBuilder.MAX_DIAGNOSTIC_CHARS)
+        val text = report.diagnosticText
+        val summary = text.substringAfter(context.getString(R.string.diag_error_summary))
+            .substringBefore(context.getString(R.string.diag_state_section))
+        assertTrue(text.indexOf(context.getString(R.string.diag_error_summary)) in
+            1 until text.indexOf(context.getString(R.string.diag_state_section)))
+        assertTrue(summary.contains("CSC_VERIFY · FAILURE · IOException"))
+        assertTrue(summary.indexOf("PAIRING · TIMEOUT") in 0 until summary.indexOf("CSC_VERIFY"))
+        assertFalse(text.contains("duration_ms=123"))
+        assertEquals(events.takeLast(50), text.lines().filter { " | " in it })
+    }
+
+    @Test fun largeDraftPreservesTheLastFiftyEventsAndPrivacyNotice() = runBlocking {
+        val events = (0..249).map { "$it | " + "가&+?#%=😀".repeat(150) }
+        val report = DiagnosticReportBuilder.build(context, { Result.success(events) }, { time })
+        assertTrue(report.diagnosticText.length > 54_000)
+        assertEquals(events.takeLast(50), report.diagnosticText.lines().filter { " | 가&" in it })
         val description = "  한글 & + ? # % = 😀\n다음 줄  "
         val intent = DiagnosticEmail.intent(context, report, description)
         assertEquals(Intent.ACTION_SENDTO, intent.action)
@@ -111,8 +133,10 @@ class DiagnosticReportInstrumentedTest {
         }
         assertEquals(setOf("subject", "body"), parts.keys)
         assertEquals(report.subject, parts["subject"])
-        assertEquals("$description\n\n" + context.getString(R.string.diag_attach_txt), parts["body"])
+        val body = parts.getValue("body")
+        assertTrue(body.endsWith("$description\n\n${report.diagnosticText}"))
+        assertTrue(body.endsWith(context.getString(R.string.diag_privacy_detail)))
+        assertEquals(events.takeLast(50), body.lines().filter { " | 가&" in it })
         assertFalse(intent.hasExtra(Intent.EXTRA_STREAM))
-        assertFalse(parts.getValue("body").contains(report.diagnosticText.lineSequence().first()))
     }
 }
