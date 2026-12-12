@@ -35,5 +35,9 @@
     <string name="diag_stream">System stream muted: %1$s</string>
     <string name="diag_fixed">Volume fixed: %1$s</string>
     <string name="diag_dnd">Do not disturb: %1$s</string>
-    <string name="diag_attach_txt">Please attach the diagnostic report (.txt) you saved.</string>
+    <string name="diag_error_summary">[Recent errors · newest first · UTC]</string>
+    <string name="diag_no_errors">No failures or timeouts in the retained log.</string>
+    <string name="diag_errors_unavailable">The log could not be read, so the error summary is unavailable.</string>
+    <string name="diag_description">[User description]</string>
+    <string name="diag_none">No description provided</string>
 </resources>
