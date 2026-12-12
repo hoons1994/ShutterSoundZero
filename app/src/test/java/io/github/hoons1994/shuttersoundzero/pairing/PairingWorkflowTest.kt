@@ -1,7 +1,9 @@
 package io.github.hoons1994.shuttersoundzero.pairing
 
 import io.github.hoons1994.shuttersoundzero.service.OperationGeneration
+import io.github.hoons1994.shuttersoundzero.core.adb.AdbConnectionFailedException
 import io.github.hoons1994.shuttersoundzero.core.adb.AdbServiceNotFoundException
+import javax.net.ssl.SSLHandshakeException
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -60,6 +62,36 @@ class PairingWorkflowTest {
         assertEquals(26_800L, currentTime)
         assertEquals(PairingEvent.ApplySucceeded, events.last())
         assertFalse(events.contains(PairingEvent.TimedOut))
+    }
+
+    @Test fun rejectedIdentityStopsBothInitialAndManualApplyWithoutAutomaticRetry() = runTest {
+        for (cause in listOf(SSLHandshakeException("Rejected"), SecurityException("Unverified"))) {
+            val failure = AdbConnectionFailedException(cause)
+            val events = mutableListOf<PairingEvent>()
+            var attempts = 0
+            val workflow = PairingWorkflow({ 37123 }, { _, _ -> Result.success(Unit) }, {
+                attempts++
+                Result.failure(failure)
+            })
+            workflow.run("123456", events::add)
+            assertEquals(1, attempts)
+            assertEquals(PairingEvent.ApplyFailed(failure), events.last())
+            workflow.retryApply(events::add)
+            assertEquals(2, attempts)
+            assertEquals(PairingEvent.ApplyFailed(failure), events.last())
+            assertFalse(events.contains(PairingEvent.ApplyRetrying))
+        }
+    }
+
+    @Test fun transientConnectionFailureCanStillRecoverWithoutRepeatingPairing() = runTest {
+        var attempts = 0
+        val events = mutableListOf<PairingEvent>()
+        PairingWorkflow({ null }, { _, _ -> error("Already paired") }, {
+            if (++attempts == 1) Result.failure(AdbConnectionFailedException(IOException()))
+            else Result.success(Unit)
+        }).retryApply(events::add)
+        assertEquals(2, attempts)
+        assertEquals(listOf(PairingEvent.ApplyStarted, PairingEvent.ApplyRetrying, PairingEvent.ApplySucceeded), events)
     }
 
     @Test fun discoveryFailureRetriesApplyWithoutPairingAgain() = runTest {

@@ -183,7 +183,7 @@ fun MainScreen(
                 resources.getString(R.string.setup_notifications_off),
                 Toast.LENGTH_LONG
             ).show()
-            PairingNotificationHelper.openNotificationSettings(context)
+            viewModel.handleSettingsLaunch(PairingNotificationHelper.openNotificationSettings(context))
         } else {
             requestLocalNetworkAccess()
         }
@@ -305,7 +305,7 @@ fun MainScreen(
                         }
                 } else {
                     Toast.makeText(context, R.string.setup_notifications_off, Toast.LENGTH_LONG).show()
-                    viewModel.handleSettingsLaunch(runCatching { PairingNotificationHelper.openNotificationSettings(context) })
+                    viewModel.handleSettingsLaunch(PairingNotificationHelper.openNotificationSettings(context))
                 }
             }
         } else if (prefs.pendingPairingSetup() == null) startSetup(true, false)
@@ -322,7 +322,7 @@ fun MainScreen(
             if (prefs.pendingPairingSetup() != null) {
                 // An update can invalidate authentication without changing the requested camera state.
                 viewModel.showPairingGuide()
-            } else if (CscMuteManager.hasWritePermission(context) && !prefs.isPermissionRevokedByUser) {
+            } else if (CscMuteManager.hasActiveLinkage(context)) {
                 reapplyAction()
             } else {
                 startSetup(true, false)

@@ -54,7 +54,8 @@ internal fun StatusHeroCard(
     pairingAuthenticated: Boolean = false
 ) {
     val hasSetupIssue = status == HomeStatus.SETUP_REQUIRED && setupIssue != null
-    val retryingApply = setupIssue == SetupIssue.CAMERA_APPLY || (hasSetupIssue && pairingAuthenticated)
+    val retryingApply = status == HomeStatus.SETUP_REQUIRED && !isInProgress &&
+        (setupIssue == SetupIssue.CAMERA_APPLY || pairingAuthenticated)
     val title = when (status) {
         HomeStatus.APPLYING -> stringResource(R.string.camera_settings_applying)
         HomeStatus.READY -> stringResource(R.string.home_applied)
@@ -85,6 +86,8 @@ internal fun StatusHeroCard(
             }
         } else if (hasSetupIssue) {
             stringResource(R.string.home_retry_step)
+        } else if (retryingApply) {
+            stringResource(R.string.pairing_state_connection_retry)
         } else {
             stringResource(R.string.home_connect_steps)
         }

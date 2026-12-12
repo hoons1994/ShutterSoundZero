@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.Settings
 import android.util.Log
+import io.github.hoons1994.shuttersoundzero.data.PreferencesRepository
 
 /**
  * 기기 특화 CSC 설정 관리자
@@ -73,4 +74,7 @@ object CscMuteManager {
             PackageManager.PERMISSION_GRANTED
     }
 
+    /** Direct changes require both the OS grant and an active user linkage. Pairing can establish a new one. */
+    internal fun hasActiveLinkage(context: Context): Boolean =
+        !PreferencesRepository.getInstance(context).isPermissionRevokedByUser && hasWritePermission(context)
 }

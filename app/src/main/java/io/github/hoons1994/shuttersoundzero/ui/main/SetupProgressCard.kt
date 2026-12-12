@@ -1,5 +1,6 @@
 package io.github.hoons1994.shuttersoundzero.ui.main
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -51,12 +52,12 @@ internal fun SetupProgressCard(
     val context = LocalContext.current
     val issue = uiState.setupIssue
     val developerOptionsComplete = uiState.isDeveloperOptionsEnabled
-    val wirelessComplete = developerOptionsComplete && uiState.isWirelessDebuggingEnabled != null &&
-        (uiState.isWirelessDebuggingEnabled == true || (issue != null && issue != SetupIssue.LOCAL_NETWORK_PERMISSION))
+    val wirelessComplete = developerOptionsComplete && uiState.isWirelessDebuggingEnabled == true
+    // The OS permission can outlive an earlier pairing. A new request needs its own proof.
     val pairingComplete = uiState.pendingPairingAuthenticated ||
-        uiState.hasCscPermission || issue == SetupIssue.CAMERA_APPLY
+        (uiState.pendingPairingTarget == null && (uiState.hasCscPermission || issue == SetupIssue.CAMERA_APPLY))
     val targetMuted = uiState.pendingPairingTarget ?: true
-    val applyComplete = isSetupTargetApplied(
+    val applyComplete = pairingComplete && isSetupTargetApplied(
         uiState.hasCscPermission, uiState.isCscMuted, targetMuted
     )
 
@@ -68,6 +69,7 @@ internal fun SetupProgressCard(
         else -> StepVisualState.PENDING
     }
     val step3State = when {
+        uiState.pendingPairingAuthenticated -> StepVisualState.COMPLETE
         !developerOptionsComplete -> StepVisualState.PENDING
         issue != null && issue != SetupIssue.CAMERA_APPLY && issue != SetupIssue.LOCAL_NETWORK_PERMISSION -> StepVisualState.ERROR
         pairingComplete -> StepVisualState.COMPLETE
@@ -171,7 +173,9 @@ internal fun SetupProgressCard(
             if (wirelessComplete && !pairingComplete && issue != SetupIssue.LOCAL_NETWORK_PERMISSION) {
                 NotificationPopupStyleHint(
                     onOpenSettings = {
-                        PairingNotificationHelper.openNotificationSettings(context)
+                        if (PairingNotificationHelper.openNotificationSettings(context).isFailure) {
+                            Toast.makeText(context, R.string.settings_launch_failed, Toast.LENGTH_LONG).show()
+                        }
                     }
                 )
             }

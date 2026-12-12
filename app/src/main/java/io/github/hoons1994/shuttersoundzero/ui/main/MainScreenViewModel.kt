@@ -111,7 +111,7 @@ class MainScreenViewModel internal constructor(
 
     private fun createInitialState(): MainUiState {
         val app = getApplication<Application>()
-        val hasPermission = !prefs.isPermissionRevokedByUser && CscMuteManager.hasWritePermission(app)
+        val hasPermission = CscMuteManager.hasActiveLinkage(app)
         val isMuted = CscMuteManager.readCscMutedState(app)
         return MainUiState(
             isCscMuted = isMuted,
@@ -124,7 +124,7 @@ class MainScreenViewModel internal constructor(
 
     fun refreshState() {
         val app = getApplication<Application>()
-        val perm = !prefs.isPermissionRevokedByUser && CscMuteManager.hasWritePermission(app)
+        val perm = CscMuteManager.hasActiveLinkage(app)
         val isMuted = CscMuteManager.readCscMutedState(app)
         val wirelessDebuggingEnabled = wirelessDebuggingState(app)
         val pendingSetup = prefs.pendingPairingSetup()
@@ -267,6 +267,12 @@ class MainScreenViewModel internal constructor(
         val resumeApply = request.authenticated
         val devOptionsOff = !developerOptionsState(context)
         if (!handleSettingsLaunch(SetupSettingsNavigator.openPairingSetupScreen(context))) return
+        if (!PairingForegroundService.start(context, devOptionsOff, targetMuted, request.resetIdentity, request.revision)) {
+            _uiState.update {
+                it.withPairingSetupState().copy(infoMessage = null, errorMessage = R.string.pairing_start_failed)
+            }
+            return
+        }
         if (!resumeApply) {
             prefs.clearTransientAdbConnectionState()
             prefs.lastSetupIssue = null
@@ -277,12 +283,7 @@ class MainScreenViewModel internal constructor(
                 cameraMuteFailure = null,
                 pendingCameraMuteTarget = null,
                 showSwitchFailureHelp = false,
-                showWirelessDebuggingCleanupHelp = false
-            )
-        }
-        PairingForegroundService.start(context, devOptionsOff, targetMuted, request.resetIdentity, request.revision)
-        _uiState.update {
-            it.copy(
+                showWirelessDebuggingCleanupHelp = false,
                 infoMessage = if (resumeApply) R.string.pairing_help_connection_retry
                     else R.string.main_pairing_code_entry_guidance,
                 errorMessage = null
@@ -342,7 +343,7 @@ class MainScreenViewModel internal constructor(
             return
         }
 
-        if (!CscMuteManager.hasWritePermission(app)) {
+        if (!CscMuteManager.hasActiveLinkage(app)) {
             dismissCameraGuide()
             _uiState.update {
                 it.copy(errorMessage = R.string.main_write_secure_settings_required)

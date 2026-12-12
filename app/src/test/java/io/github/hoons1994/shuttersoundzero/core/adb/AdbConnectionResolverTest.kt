@@ -1,5 +1,6 @@
 package io.github.hoons1994.shuttersoundzero.core.adb
 
+import io.github.muntashirakon.adb.AdbShellIdentity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.currentTime
@@ -65,6 +66,52 @@ class AdbConnectionResolverTest {
         )
         assertEquals(42000, port)
         assertEquals(listOf(40000, 41000, 42000), attempted)
+    }
+
+    @Test fun cachedEndpointRejectionDoesNotTryOtherPortsOrLoseTheCause() = runTest {
+        for (cause in listOf(SSLHandshakeException("Rejected"), SecurityException("Rejected"))) {
+            val attempted = mutableListOf<Int>()
+            val failure = try {
+                AdbConnectionResolver.resolve(listOf(40000, 40001),
+                    connect = { attempted += it; throw cause },
+                    discover = { error("Authentication failure must not start discovery") })
+                error("Unexpected success")
+            } catch (error: AdbConnectionFailedException) { error }
+            assertCausePreserved(cause, failure)
+            assertEquals(listOf(40000), attempted)
+        }
+        assertEquals(0L, currentTime)
+    }
+
+    @Test fun missingShellProofStopsDiscoveryRetries() = runTest {
+        var attempts = 0
+        val failure = try {
+            AdbConnectionResolver.resolve(emptyList(), connect = {
+                attempts++
+                AdbShellIdentity.begin("com.example.adb_auth", 0, 1000L).use { it.requireAcknowledged() }
+                true
+            }, discover = { 41000 })
+            error("Unverified endpoint")
+        } catch (error: AdbConnectionFailedException) { error }
+        assertTrue(failure.cause is AdbShellIdentity.UnverifiedPeerException)
+        assertEquals(1, attempts)
+        assertEquals(0L, currentTime)
+    }
+
+    @Test fun stalledDiscoveryRetryPreservesTheLastReportedNsdFailure() = runTest {
+        var discoveries = 0
+        val failure = try {
+            AdbConnectionResolver.resolve(emptyList(), { error("No endpoint") }, {
+                if (++discoveries == 1) {
+                    throw AdbServiceNotFoundException(reason = AdbDiscoveryReason.RESOLVE_FAILED, nsdErrorCode = 3)
+                }
+                awaitCancellation()
+            })
+            error("Expected timeout")
+        } catch (error: AdbServiceNotFoundException) { error }
+        assertEquals(AdbDiscoveryReason.RESOLVE_FAILED, failure.reason)
+        assertEquals(3, failure.nsdErrorCode)
+        assertEquals(15_000L, currentTime)
     }
 
     @Test fun rejectedCertificateStopsWithoutWaitingForStartup() = runTest {

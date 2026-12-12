@@ -207,7 +207,7 @@ public class CancellableAdbConnectionTest {
             Socket tls = handshake(socket, false);
             assertClosedByClient(tls);
         }); CancellableAdbConnection client = connection(peer.server.getLocalPort())) {
-            assertThrows(IOException.class, () -> client.connect(2500));
+            assertThrows(AdbShellIdentity.UnverifiedPeerException.class, () -> client.connect(2500));
             assertFalse(client.isConnected());
             assertThrows(IOException.class, () -> client.readShell("settings put system forbidden 0", 1000, data -> true));
         }

@@ -35,6 +35,20 @@ class DiagnosticLogStoreTest {
         }
     }
 
+    @Test(timeout = 30000)
+    fun uncertainExistenceCheckDoesNotReplaceEarlierEventsWithOnlyTheNewOne() = runBlocking {
+        val file = temporaryFolder.newFile("uncertain-lookup.log").apply { writeText("earlier\n") }
+        // File.exists() also returns false when the status query could not be completed.
+        val uncertain = object : File(file.path) {
+            override fun exists(): Boolean = false
+        }
+        DiagnosticLogStore().use { store ->
+            store.update({ uncertain }) { it + "new" }
+            assertEquals(listOf("earlier", "new"), store.read { file }.getOrThrow())
+        }
+        assertEquals(listOf("earlier", "new"), file.readLines())
+    }
+
     @Test fun closedQueueCannotMasqueradeAsAnEmptyLog() = runBlocking {
         val store = DiagnosticLogStore()
         store.close()

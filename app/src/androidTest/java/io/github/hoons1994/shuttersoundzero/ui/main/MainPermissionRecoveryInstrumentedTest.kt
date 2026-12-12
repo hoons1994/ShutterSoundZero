@@ -230,6 +230,21 @@ class MainPermissionRecoveryInstrumentedTest {
         composeTestRule.runOnIdle { assertEquals(listOf(false), appliedTargets) }
     }
 
+    @Test fun revokedLinkageDoesNotResumeSavedCameraActionEvenWithOsPermission() {
+        composeTestRule.runOnIdle {
+            permissionGranted = true
+            viewModel.prepareAfterPermissionSettings(cameraTarget = true)
+            prefs.isPermissionRevokedByUser = true
+            assertTrue(CscMuteManager.hasWritePermission(application))
+            viewModel.resumeAfterPermissionSettings(context)
+            assertTrue(appliedTargets.isEmpty())
+            assertEquals(R.string.main_write_secure_settings_required, viewModel.uiState.value.errorMessage)
+            prefs.isPermissionRevokedByUser = false
+            viewModel.resumeAfterPermissionSettings(context)
+            assertTrue(appliedTargets.isEmpty())
+        }
+    }
+
     @Test fun newManualRequestCancelsTheOlderPermissionSettingsRequest() {
         beginReapply()
         openPermissionSettings()

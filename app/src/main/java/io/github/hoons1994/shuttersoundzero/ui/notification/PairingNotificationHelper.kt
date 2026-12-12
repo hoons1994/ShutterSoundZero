@@ -40,28 +40,32 @@ object PairingNotificationHelper {
         val bigText: String
     )
 
-    fun areNotificationsEnabled(context: Context): Boolean {
+    fun areNotificationsEnabled(context: Context): Boolean = try {
         createNotificationChannel(context)
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channel = manager.getNotificationChannel(CHANNEL_ID) ?: return false
-        return appNotificationsEnabled(context) && channel.importance != NotificationManager.IMPORTANCE_NONE
+        val channel = manager.getNotificationChannel(CHANNEL_ID)
+        channel != null && appNotificationsEnabled(context) && channel.importance != NotificationManager.IMPORTANCE_NONE
+    } catch (_: RuntimeException) {
+        false
     }
 
     private fun appNotificationsEnabled(context: Context): Boolean =
         (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
             NotificationManagerCompat.from(context).areNotificationsEnabled()
 
-    fun openNotificationSettings(context: Context) {
-        val channel = context.getSystemService(NotificationManager::class.java).getNotificationChannel(CHANNEL_ID)
-        val channelBlocked = appNotificationsEnabled(context) &&
-            channel?.importance == NotificationManager.IMPORTANCE_NONE
-        val intent = Intent(if (channelBlocked) Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS else Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-            if (channelBlocked) putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL_ID)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        context.startActivity(intent)
-    }
+    fun openNotificationSettings(context: Context): Result<Unit> = SetupSettingsNavigator.launchSettings(
+        primary = {
+            val channel = context.getSystemService(NotificationManager::class.java).getNotificationChannel(CHANNEL_ID)
+            val channelBlocked = appNotificationsEnabled(context) && channel?.importance == NotificationManager.IMPORTANCE_NONE
+            val action = if (channelBlocked) Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS else Settings.ACTION_APP_NOTIFICATION_SETTINGS
+            context.startActivity(Intent(action).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                if (channelBlocked) putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL_ID)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            })
+        },
+        fallback = { context.startActivity(SetupSettingsNavigator.appPermissionSettingsIntent(context)) }
+    )
 
     fun createNotificationChannel(context: Context) {
         val strings = context.withAppLanguage().resources

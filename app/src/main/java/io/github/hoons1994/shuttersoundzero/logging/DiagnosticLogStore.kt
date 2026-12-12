@@ -89,16 +89,13 @@ internal class DiagnosticLogStore(
     }
 
     private fun readExisting(file: File): List<String> =
-        if (file.exists()) file.readLines(Charsets.UTF_8) else emptyList()
+        // Only a confirmed absence permits starting from an empty history.
+        if (java.nio.file.Files.notExists(file.toPath())) emptyList() else file.readLines(Charsets.UTF_8)
 
     suspend fun read(file: () -> File): Result<List<String>> = try {
         submit {
             try {
-                val target = file()
-                Result.success(
-                    if (java.nio.file.Files.notExists(target.toPath())) emptyList()
-                    else DiagnosticLogger.trimForStorage(target.readLines(Charsets.UTF_8))
-                )
+                Result.success(DiagnosticLogger.trimForStorage(readExisting(file())))
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {

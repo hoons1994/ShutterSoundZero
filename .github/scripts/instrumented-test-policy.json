@@ -37,8 +37,10 @@
       "failedSettingsLaunchDoesNotStartPairingOrDiscardSavedRecoveryState",
       "fallbackSettingsLaunchDropsThePackageAndKeepsTheAction",
       "homeApplyRetryPreservesSavedEndpointAndDoesNotAskForAnotherCode",
+      "notificationSettingsFallsBackToAppDetailsAndReportsBothFailures",
       "permissionSettingsTargetsOnlyThisAppAndReportsUnavailableSettings",
       "primarySettingsLaunchKeepsItsIntentAndDoesNotRetry",
+      "rejectedPairingStartKeepsTheRequestAndOnlyClearsStateOnRetry",
       "successfulSettingsLaunchPrecedesPairingServiceAndGuidance",
       "wifiSettingsUsesTheActivityTaskAndReportsLaunchFailure"
     ]
@@ -83,6 +85,7 @@
   "io.github.hoons1994.shuttersoundzero.pairing.PairingRestoreInstrumentedTest": {
     "methods": [
       "authenticatedRestoreSurvivesRecreationAndPermissionFailureWithoutAnotherCode",
+      "revokedLinkageStopsQueuedChangesAndChangesWaitingForConnection",
       "rePairingRestoresCscAndDisablesMuteOnBoot",
       "supersededSetupStopsAtConnectionGrantAndCscBoundaries",
       "verifiedDirectChangeSupersedesAnOlderOppositeSetupInBothDirections"
@@ -122,6 +125,7 @@
       "pairingFailureState_asksForFreshPairingWindow",
       "pairingNotification_hidesInternalPortAndFocusesOnCodeEntry",
       "progressNotification_avoidsPermissionLinkageJargon",
+      "rejectedCodeDeliveryDoesNotCrashOrStartAnotherService",
       "remoteInput_trimsCodeAndForwardsSubmitCommand",
       "serviceCompanion_buildsStartTransition",
       "tlsAndCodeAuthenticationFailuresShowDifferentRecoveryInstructions",
@@ -226,6 +230,7 @@
       "permanentDenialCanReopenSettingsAndResumeTheOriginalRestoreOnlyOnce",
       "restoreGoalSurvivesPermissionRepairWhenWirelessDebuggingAlsoNeedsEnabling",
       "returningWithWirelessStillOffCanRetryTheSameGoalOnce",
+      "revokedLinkageDoesNotResumeSavedCameraActionEvenWithOsPermission",
       "supersededPermissionReturnCannotStartAnOlderIdentityReset",
       "unavailablePermissionSettingsKeepsTheRestoreRecoveryAction",
       "unavailableWirelessSettingsDoesNotLeaveAnAutomaticApplyQueued",
@@ -242,13 +247,16 @@
       "existingSetupButtonRestoresOnlyWhileWaitingForCode",
       "pairingRecoveryAllowsOurSettingsTaskButStopsAfterHome",
       "discoveryFailure_showsWirelessDebuggingRecovery",
+      "earlierConnectionFailureDoesNotMarkDisabledWirelessDebuggingComplete",
       "home_doesNotShowDetailedLegalNotice",
+      "interruptedAuthenticatedRestoreOffersRetryEvenWithoutAnError",
       "localNetworkPermissionFailure_opensAppSettings",
       "localNetworkPermissionFailureAfterAuthenticationMarksCodeEntryComplete",
       "pairingFailure_isShownInlineAtCodeStep",
       "pendingCameraChangeNeverShowsCompletionOrAllowsAnotherAction",
       "pendingRestoreShowsRestoreAsUnfinishedWhileCameraIsMuted",
       "pendingVolumeChangeKeepsRequestedValueWithoutReportingCompletion",
+      "previousPermissionDoesNotCompleteFreshPairingOrItsCameraStep",
       "readyHomeHidesWirelessDebuggingSettingsActionWhenEnabled",
       "readyHome_keepsCameraCheckAsSecondaryAction",
       "reapplyHomeOpensWirelessDebuggingWithoutStartingPairingAgain",
@@ -291,6 +299,8 @@
       "developerLinks_areAvailableFromHelpSection",
       "deviceReportEntry_isNotAvailable",
       "errorReporting_isStillAvailable",
+      "networkPermissionLostDuringRestoreCanReopenSettingsForThatRestore",
+      "restoreConfirmationRechecksPermissionBeforeApplying",
       "restoredResultUsesTheCurrentLanguageAfterRecreation",
       "settings_areGroupedByUserGoal"
     ]
