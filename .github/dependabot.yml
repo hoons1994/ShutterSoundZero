@@ -12,10 +12,18 @@ updates:
     commit-message:
       prefix: "chore(deps)"
     groups:
+      kotlin-plugins:
+        applies-to: version-updates
+        patterns:
+          - "org.jetbrains.kotlin.plugin.compose"
+          - "org.jetbrains.kotlin.plugin.serialization"
       gradle-minor-patch:
         applies-to: version-updates
         patterns:
           - "*"
+        exclude-patterns:
+          - "org.jetbrains.kotlin.plugin.compose"
+          - "org.jetbrains.kotlin.plugin.serialization"
         update-types:
           - "minor"
           - "patch"
