@@ -51,6 +51,10 @@ class PreferencesRepository(context: Context) {
         prefs.edit { putBoolean(KEY_INITIAL_NOTICE_SEEN, isExistingInstall) }
     }
 
+    /** An absent preference is not evidence that the user intentionally restored the default. */
+    internal val lastVerifiedMuteTarget: Boolean?
+        get() = if (prefs.contains(KEY_SHOULD_MUTE_ON_BOOT)) shouldMuteOnBoot else null
+
     var shouldMuteOnBoot: Boolean
         get() = prefs.getBoolean(KEY_SHOULD_MUTE_ON_BOOT, false)
         set(value) = prefs.edit { putBoolean(KEY_SHOULD_MUTE_ON_BOOT, value) }
@@ -181,7 +185,7 @@ class PreferencesRepository(context: Context) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             when (key) {
                 KEY_PAIRING_SETUP_REVISION, KEY_PAIRING_RESET_IDENTITY, KEY_PAIRING_AUTHENTICATED,
-                KEY_LAST_SETUP_ISSUE, null -> onChanged()
+                KEY_LAST_SETUP_ISSUE, KEY_SHOULD_MUTE_ON_BOOT, null -> onChanged()
             }
         }
         prefs.registerOnSharedPreferenceChangeListener(listener)

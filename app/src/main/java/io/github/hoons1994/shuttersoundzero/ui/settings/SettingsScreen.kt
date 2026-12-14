@@ -429,7 +429,12 @@ fun SettingsScreen(
                 NotificationPopupSettingsRow(
                     onClick = { handleSettingsLaunch(PairingNotificationHelper.openNotificationSettings(context)) }
                 )
-                RowDivider()
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            GroupLabel(stringResource(R.string.settings_advanced))
+            SettingsCard {
                 ClickableRow(
                     title = stringResource(R.string.settings_disable_developer),
                     subtitle = stringResource(R.string.settings_disable_developer_hint),
@@ -441,14 +446,12 @@ fun SettingsScreen(
                         }
                     }
                 )
+                RowDivider()
+                IdentityRecoveryRow(
+                    enabled = !operationState.isReapplyInProgress && !operationState.isRestoreInProgress,
+                    onConfirmed = { onIdentityRecoveryRequested(prefs.pendingPairingTarget ?: prefs.shouldMuteOnBoot) }
+                )
             }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            IdentityRecoveryRow(
-                enabled = !operationState.isReapplyInProgress && !operationState.isRestoreInProgress,
-                onConfirmed = { onIdentityRecoveryRequested(prefs.pendingPairingTarget ?: prefs.shouldMuteOnBoot) }
-            )
 
             Spacer(modifier = Modifier.height(24.dp))
 

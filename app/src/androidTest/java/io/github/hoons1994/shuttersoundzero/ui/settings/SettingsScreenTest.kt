@@ -56,9 +56,33 @@ class SettingsScreenTest {
         composeTestRule.onNodeWithText(targetString(R.string.settings_security)).fetchSemanticsNode()
         composeTestRule.onNodeWithText(targetString(R.string.settings_status_updates)).fetchSemanticsNode()
         composeTestRule.onNodeWithText(targetString(R.string.settings_device)).fetchSemanticsNode()
+        composeTestRule.onNodeWithText(targetString(R.string.settings_advanced)).fetchSemanticsNode()
+        composeTestRule.onNodeWithText(targetString(R.string.recovery_reset)).assertHasClickAction()
+        composeTestRule.onNodeWithText(targetString(R.string.settings_disable_developer)).assertHasClickAction()
         composeTestRule.onNodeWithText(targetString(R.string.faq_title)).fetchSemanticsNode()
         composeTestRule.onNodeWithText(targetString(R.string.support_title)).fetchSemanticsNode()
         composeTestRule.onNodeWithText(targetString(R.string.settings_about)).fetchSemanticsNode()
+    }
+
+    @Test fun tappingASwitchLabelChangesItsStateExactlyOnce() {
+        val checked = mutableStateOf(false)
+        var changes = 0
+        composeTestRule.setContent {
+            SwitchRow("테스트 스위치", "테스트 설명", checked.value) {
+                changes++
+                checked.value = it
+            }
+        }
+        composeTestRule.onNodeWithText("테스트 스위치").performClick()
+        composeTestRule.runOnIdle {
+            assertEquals(true, checked.value)
+            assertEquals(1, changes)
+        }
+        composeTestRule.onNodeWithText("테스트 설명").performClick()
+        composeTestRule.runOnIdle {
+            assertEquals(false, checked.value)
+            assertEquals(2, changes)
+        }
     }
 
     @Test

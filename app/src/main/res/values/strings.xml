@@ -5,17 +5,18 @@
     <string name="app_theme_system">시스템 기본값</string>
     <string name="app_theme_light">라이트 모드</string>
     <string name="app_theme_dark">다크 모드</string>
-    <string name="app_name">셔터사운드 제로</string>
-    <string name="tile_name">셔터사운드 제로</string>
-    <string name="tile_muted">셔터사운드 제로 켜짐</string>
-    <string name="tile_unmuted">셔터사운드 제로 꺼짐</string>
+    <string name="app_name" translatable="false">ShutterSoundZero</string>
+    <string name="tile_name" translatable="false">@string/app_name</string>
+    <string name="tile_muted">ShutterSoundZero 켜짐</string>
+    <string name="tile_unmuted">ShutterSoundZero 꺼짐</string>
     <string name="tile_permission_required">권한 필요</string>
     <string name="camera_settings_applying">카메라 설정 변경 중</string>
     <string name="main_reenable_wireless_debugging">무선 디버깅 다시 켜기</string>
     <string name="main_open_wireless_debugging_settings">무선 디버깅 설정 열기</string>
-    <string name="home_ready_description">셔터음 강제 설정값이 해제되어 있습니다. 실제 촬영음은 카메라에서 확인해 주세요.</string>
-    <string name="home_ready_persistence">앱을 종료해도 설정값은 유지됩니다.</string>
-    <string name="home_notice_heading">사용 전에 확인해 주세요</string>
+    <string name="home_ready_description">앱을 닫아도 설정은 유지됩니다. 실제 촬영음은 카메라에서 확인해 주세요.</string>
+    <string name="home_notice_heading">사용 안내와 문제 해결</string>
+    <string name="section_expanded">펼쳐짐</string>
+    <string name="section_collapsed">접힘</string>
     <string name="home_notice_wireless_label">무선 디버깅 안내</string>
     <string name="home_notice_wireless_title">무선 디버깅이 켜지지 않나요?</string>
     <string name="home_notice_reapply_label">업데이트 후 안내</string>
@@ -43,7 +44,7 @@
 
     <string name="pairing_start_failed">페어링을 시작할 수 없습니다. 앱으로 돌아와 다시 시도해 주세요.</string>
     <string name="main_pairing_code_entry_guidance">[페어링 코드로 기기 페어링] 화면에서 알림의 [코드 입력]을 사용해 6자리 코드를 입력해 주세요.</string>
-    <string name="main_write_secure_settings_required">보안 설정 변경 권한이 필요합니다. 아래 [1회 설정 시작]을 눌러 주세요.</string>
+    <string name="main_write_secure_settings_required">설정을 변경할 권한이 없습니다. 홈에서 기기 연결을 진행해 주세요.</string>
     <string name="main_mute_applied_wireless_disabled">카메라 설정값을 적용했고 무선 디버깅도 껐습니다. 실제 촬영음을 확인해 주세요.</string>
     <string name="main_restore_applied_wireless_disabled">카메라 셔터음을 기본 상태로 복원했고 무선 디버깅도 껐습니다.</string>
     <string name="main_mute_applied_disable_wireless_manually">카메라 설정값을 적용했습니다. 실제 촬영음을 확인하고 무선 디버깅은 직접 꺼 주세요.</string>
@@ -92,14 +93,14 @@
     <string name="pairing_state_identity_failed">연결 인증 정보를 준비하지 못했습니다</string>
     <string name="pairing_state_tls_failed">보안 연결을 완료하지 못했습니다</string>
     <string name="pairing_state_authentication_failed">페어링 코드 인증을 완료하지 못했습니다</string>
-    <string name="pairing_help_identity">휴대전화의 날짜·시간 설정을 확인하고 [1회 설정 시작]을 다시 눌러 주세요. 인증 정보 오류가 계속되면 앱 설정의 [연결 정보 재설정]에서 새 코드로 연결할 수 있습니다. 해결되지 않으면 앱 설정에서 진단 정보를 보내 주세요.</string>
+    <string name="pairing_help_identity">기기의 날짜와 시간을 확인하고 다시 연결하세요. 인증 오류가 반복되면 설정 → 고급 설정 → [연결 정보 재설정]을 확인하세요. 계속 실패하면 [오류 신고하기]에서 진단 정보를 보내 주세요.</string>
     <string name="pairing_help_tls">휴대전화의 날짜·시간 설정을 확인하고 무선 디버깅을 껐다 켠 뒤 다시 시도해 주세요. 계속 실패하면 앱 설정에서 진단 정보를 보내 주세요.</string>
     <string name="pairing_help_authentication">페어링 창을 다시 열고 새 6자리 코드를 입력해 주세요. 창은 코드를 제출할 때까지 열어 두세요.</string>
     <string name="pairing_state_timeout">기기 응답 시간이 초과되었습니다</string>
     <string name="pairing_state_error">기기 연결 중 문제가 발생했습니다</string>
     <string name="pairing_help_local_network">[앱 권한 설정]에서 [근처 기기]를 허용한 뒤 앱으로 돌아와 1회 설정을 계속해 주세요. 기기에 따라 [로컬 네트워크]로 표시될 수 있습니다.</string>
     <string name="pairing_help_discovery">연결 화면을 계속 찾고 있습니다. Wi-Fi와 무선 디버깅을 확인하고 [페어링 코드로 기기 페어링] 화면을 열어 주세요. 연결 화면을 찾으면 나타나는 [코드 입력]에서 현재 6자리 코드를 다시 입력해 주세요.</string>
-    <string name="pairing_help_discovery_restart">Wi-Fi와 무선 디버깅을 확인해 주세요. 알림을 눌러 앱으로 돌아간 뒤 [1회 설정 시작]을 다시 눌러 주세요.</string>
+    <string name="pairing_help_discovery_restart">Wi-Fi와 무선 디버깅을 확인하세요. 알림을 눌러 앱으로 돌아간 뒤 홈에 표시된 [%1$s] 또는 [%2$s]를 누르세요.</string>
     <string name="pairing_help_invalid_code">연결 화면의 숫자 6자리를 확인하고 새 코드가 표시되면 그 코드를 입력해 주세요.</string>
     <string name="pairing_help_connection">페어링 창이 닫혔거나 연결 정보가 바뀌었을 수 있습니다. 창을 다시 열고 새 6자리 코드로 시도해 주세요.</string>
     <string name="pairing_help_timeout">Wi-Fi와 무선 디버깅을 확인한 뒤 페어링 창을 다시 열고 새 코드로 시도해 주세요.</string>
@@ -165,7 +166,7 @@
     <string name="app_update_open_releases">GitHub 릴리즈 열기</string>
     <string name="app_update_open_failed">GitHub 릴리즈 페이지를 열 수 없습니다.</string>
     <string name="donation_prompt_title">셔터음 제거가\n완료되었습니다.</string>
-    <string name="donation_prompt_message">셔터사운드제로가 도움이 되셨다면 후원으로 개발을 응원하실 수 있습니다.\n\n후원은 앱을 꾸준히 개선하는 데 큰 힘이 됩니다.</string>
+    <string name="donation_prompt_message">ShutterSoundZero가 도움이 되셨다면 후원으로 개발을 응원하실 수 있습니다.\n\n후원은 앱을 꾸준히 개선하는 데 큰 힘이 됩니다.</string>
     <string name="donation_prompt_action">개발자 후원하기</string>
     <string name="donation_prompt_dismiss">닫기</string>
     <string name="pairing_recovery_question">코드 입력 알림을 다시 띄울까요?</string>
