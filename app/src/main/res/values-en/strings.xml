@@ -74,7 +74,7 @@
     <string name="pairing_default_code_detail">Pairing service found. Tap Enter code below and enter the six digits on screen.</string>
     <string name="pairing_default_open_pairing_detail">In wireless debugging settings, display the pairing code, then tap Enter code in the notification.</string>
     <string name="pairing_title_setup_ready">Preparing initial setup</string>
-    <string name="pairing_title_code_entry">Enter the six-digit code</string>
+    <string name="pairing_title_code_entry">Six-digit pairing code</string>
     <string name="pairing_title_setup_in_progress">Initial setup in progress</string>
     <string name="pairing_state_developer_options_ready">Developer options ready</string>
     <string name="pairing_state_wireless_debugging_ready">Wireless debugging ready</string>
