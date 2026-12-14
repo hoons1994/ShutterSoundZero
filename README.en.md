@@ -2,7 +2,7 @@
 
 [한국어](README.md) · [日本語](README.ja.md)
 
-This guide covers **v1.6.10**. If pairing stops, you can resume applying or restoring the shutter sound setting. The home screen shows which steps are complete based on the current wireless debugging state and whether this pairing attempt was authenticated. [Release notes](https://github.com/hoons1994/ShutterSoundZero/releases/tag/v1.6.10)
+This guide covers **v1.6.11**. The home screen shows the next step in setup. It also distinguishes a setting you restored yourself from a mute setting that was reset after an update. [Release notes](https://github.com/hoons1994/ShutterSoundZero/releases/tag/v1.6.11)
 
 ShutterSoundZero changes the Galaxy camera setting (CSC) that forces the shutter sound to play. On phones that honor this setting, the camera can follow the phone’s sound mode. Take a photo with the default camera to check the result. Camera apps, firmware, sound mode, and system volume can all affect what you hear.
 
@@ -20,14 +20,17 @@ Open the guide from the update notification, **Reapply** on the home screen, or 
 
 ## Initial setup
 
-1. Open the app. On Android 13 or later, allow notifications so you can enter the pairing code. On Android 17 or later, allow local network access when prompted.
-2. Tap **Start initial setup**. If Developer options are off, follow the dialog: open About phone → Software information and tap Build number seven times. Complete the screen lock check if asked, then return to the app.
-3. If you are not connected to Wi-Fi, tap **Open Wi-Fi settings**, connect to Wi-Fi, and return to the app. Follow the guide to enable Wireless debugging. Return to the app, tap **Start connection guide**, and open the pairing code screen. Leave the six-digit code visible.
-4. In the ShutterSoundZero notification, tap **Enter code** and enter the six digits. If the code changes, use the new one. After connecting, the app obtains permission to change the setting, disables forced shutter sound, and tries to turn wireless debugging off. If debugging stays on, turn it off yourself.
+Open the app. On Android 13 or later, allow notifications so you can enter the pairing code. On Android 17 or later, allow local network access when prompted.
+
+1. Tap **Start initial setup**. If Developer options are off, open About phone → Software information and tap Build number seven times. Complete the screen lock check if asked, then return to the app.
+2. If you are not connected to Wi-Fi, tap **Open Wi-Fi settings**, connect to Wi-Fi, and return to the app. Follow the guide to enable Wireless debugging. Return to the app.
+3. Tap **Start connection guide** and leave the pairing code window open. In the ShutterSoundZero notification, tap **Enter code** and enter the six digits. If the code changes, use the new one.
+
+If you paused setup, tap **Continue setup**. After connecting, the app obtains permission to change the setting, disables forced shutter sound, and tries to turn wireless debugging off. If debugging stays on, turn it off yourself.
 
 ## Reapply or restore the camera setting
 
-If an update resets the camera setting, tap **Reapply** and follow the guide. You can reuse a valid pairing without entering another code. The app checks the setting on your phone. Take a photo with the default camera to check the sound.
+If the home screen shows **Default setting restored**, you can leave it as it is. If an update resets the camera setting and you see **Mute setting is off**, tap **Reapply** and follow the guide. You can reuse a valid pairing without entering another code. The app checks the setting on your phone. Take a photo with the default camera to check the sound.
 
 To restore the original behavior, choose **Settings → Camera settings → Restore default shutter sound**. If you grant local network access again during restoration, return to the app and tap **Restore default** to confirm. Revoking the permission link cancels any pending change.
 
@@ -39,17 +42,17 @@ To restore the original behavior, choose **Settings → Camera settings → Rest
 - **Wireless debugging is blocked:** Check Wi-Fi and the security settings on your phone. If you temporarily disable Auto Blocker, turn wireless debugging off and re-enable Auto Blocker when finished.
 - **Setup stopped after the code was accepted** — Keep Wi-Fi and wireless debugging on. Tap **Retry connection and setup** to continue without entering the code again.
 - **Connection failed** — The app retries while the connection is starting. If authentication is rejected, automatic retries stop. If pairing has expired, choose **Reconnect with a six-digit code** in the connection error dialog.
-- **Credential errors keep returning:** Check your phone’s date and time first. If reconnecting does not help, **Reset connection credentials** creates a new ADB key when you start pairing. You will need a new six-digit code.
+- **Credential errors keep returning:** Check your phone’s date and time first. If reconnecting does not help, **Settings → Advanced settings → Reset connection credentials** creates a new ADB key when you start pairing. You will need a new six-digit code.
 - **The shutter still sounds:** Check the phone’s sound mode and system volume, then try the default camera. In Sound mode, zero system volume can also make the shutter inaudible.
 
 ## Report an issue
 
-1. Go to **Settings → Contact and support → Still having trouble?**
+1. Go to **Settings → Contact and support → Report a problem**
 2. Describe what you did just before the problem and review **Diagnostic report included in the email**. Leave out pairing codes and personal information.
 3. Tap **Open email** to put your description and the report in the email body. No attachment is needed.
 4. Check for **[Privacy]** at the end of the draft. If the text was cut short, copy the full report from the preview and replace the incomplete report in the draft. Review the draft and tap Send in your email app.
 
-The phone keeps up to 200 diagnostic events. The report summarizes up to five of the most recent failures and timeouts across that history, newest first. It also includes details for up to 50 recent events. Tap **Delete diagnostic log** in the preview to clear the stored events.
+The phone keeps up to 200 diagnostic events. The report summarizes up to five of the most recent failures and timeouts across that history, newest first. It also includes details for up to 50 recent events. You can add a description of up to 2,000 characters. To clear all stored events, tap **Delete diagnostic log**, then **Delete all**. Your description and app settings are kept.
 
 ## If you dismiss the pairing notification
 
