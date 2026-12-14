@@ -5,10 +5,10 @@
     <string name="app_theme_system">시스템 기본값</string>
     <string name="app_theme_light">라이트 모드</string>
     <string name="app_theme_dark">다크 모드</string>
-    <string name="app_name">셔터사운드 제로</string>
-    <string name="tile_name">셔터사운드 제로</string>
-    <string name="tile_muted">셔터사운드 제로 켜짐</string>
-    <string name="tile_unmuted">셔터사운드 제로 꺼짐</string>
+    <string name="app_name" translatable="false">ShutterSoundZero</string>
+    <string name="tile_name" translatable="false">@string/app_name</string>
+    <string name="tile_muted">ShutterSoundZero 켜짐</string>
+    <string name="tile_unmuted">ShutterSoundZero 꺼짐</string>
     <string name="tile_permission_required">권한 필요</string>
     <string name="camera_settings_applying">카메라 설정 변경 중</string>
     <string name="main_reenable_wireless_debugging">무선 디버깅 다시 켜기</string>
@@ -166,7 +166,7 @@
     <string name="app_update_open_releases">GitHub 릴리즈 열기</string>
     <string name="app_update_open_failed">GitHub 릴리즈 페이지를 열 수 없습니다.</string>
     <string name="donation_prompt_title">셔터음 제거가\n완료되었습니다.</string>
-    <string name="donation_prompt_message">셔터사운드제로가 도움이 되셨다면 후원으로 개발을 응원하실 수 있습니다.\n\n후원은 앱을 꾸준히 개선하는 데 큰 힘이 됩니다.</string>
+    <string name="donation_prompt_message">ShutterSoundZero가 도움이 되셨다면 후원으로 개발을 응원하실 수 있습니다.\n\n후원은 앱을 꾸준히 개선하는 데 큰 힘이 됩니다.</string>
     <string name="donation_prompt_action">개발자 후원하기</string>
     <string name="donation_prompt_dismiss">닫기</string>
     <string name="pairing_recovery_question">코드 입력 알림을 다시 띄울까요?</string>

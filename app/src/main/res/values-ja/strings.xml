@@ -5,8 +5,6 @@
     <string name="app_theme_system">システム設定に合わせる</string>
     <string name="app_theme_light">ライト</string>
     <string name="app_theme_dark">ダーク</string>
-    <string name="app_name">ShutterSoundZero</string>
-    <string name="tile_name">ShutterSoundZero</string>
     <string name="tile_muted">ShutterSoundZero オン</string>
     <string name="tile_unmuted">ShutterSoundZero オフ</string>
     <string name="tile_permission_required">権限が必要です</string>

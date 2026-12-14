@@ -5,8 +5,6 @@
     <string name="app_theme_system">System default</string>
     <string name="app_theme_light">Light</string>
     <string name="app_theme_dark">Dark</string>
-    <string name="app_name">ShutterSoundZero</string>
-    <string name="tile_name">ShutterSoundZero</string>
     <string name="tile_muted">ShutterSoundZero on</string>
     <string name="tile_unmuted">ShutterSoundZero off</string>
     <string name="tile_permission_required">Permission required</string>

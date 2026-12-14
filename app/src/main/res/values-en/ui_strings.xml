@@ -224,7 +224,6 @@
     <string name="action_turn_off">Turn off</string>
     <string name="developer_manual_body">The app cannot turn off Developer options directly on this phone.\n\nOpen Developer options and turn off the switch at the top.</string>
     <string name="developer_open">Open Developer options</string>
-    <string name="license_copyright">Shutter Sound Zero\nCopyright (C) 2026 charmingcolor</string>
     <string name="license_terms">This program is free software. You may redistribute or modify it under the terms of the GNU General Public License version 3 (GPL-3.0), as published by the Free Software Foundation.\n\nIt is distributed in the hope that it will be useful, but without any warranty, including the implied warranties of merchantability or fitness for a particular purpose.</string>
     <string name="license_libraries">Open-source libraries</string>
     <string name="license_list">• Android Jetpack / Compose (Apache 2.0)\n• libadb-android (GPL-3.0 / Apache 2.0)\n• SPAKE2 (Muntashir Al-Islam, LGPL-3.0, with modified source)\n• Bouncy Castle (Bouncy Castle Licence)\n• Conscrypt (Apache 2.0)</string>

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -16,11 +17,15 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.hoons1994.shuttersoundzero.ui.AppTheme
 import io.github.hoons1994.shuttersoundzero.ui.onboarding.FirstRunNoticeDialog
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -48,6 +53,15 @@ class MainAccessibilityInstrumentedTest {
             }
         }
 
+        composeTestRule.onNodeWithText("ShutterSoundZero")
+            .assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { getLayout ->
+                val results = mutableListOf<TextLayoutResult>()
+                assertTrue(getLayout(results))
+                val layout = results.single()
+                assertEquals(1, layout.lineCount)
+                assertFalse(layout.hasVisualOverflow)
+            }
         composeTestRule.onNodeWithContentDescription(targetString(R.string.action_settings))
             .assertHasClickAction()
             .assertIsDisplayed()

@@ -224,7 +224,6 @@
     <string name="action_turn_off">オフにする</string>
     <string name="developer_manual_body">この端末ではアプリから開発者向けオプションを直接オフにできません。\n\n開発者向けオプションの画面を開き、上部のスイッチをオフにしてください。</string>
     <string name="developer_open">開発者向けオプションを開く</string>
-    <string name="license_copyright">Shutter Sound Zero（ShutterSoundZero）\nCopyright (C) 2026 charmingcolor</string>
     <string name="license_terms">本プログラムは自由ソフトウェアです。Free Software Foundationが公開するGNU General Public Licenseバージョン3（GPL-3.0）の条件に従い、再配布または変更できます。\n\n有用であることを願って配布していますが、商品性や特定目的への適合性を含め、いかなる保証もありません。</string>
     <string name="license_libraries">使用しているオープンソースライブラリ</string>
     <string name="license_list">• Android Jetpack / Compose (Apache 2.0)\n• libadb-android (GPL-3.0 / Apache 2.0)\n• SPAKE2 (Muntashir Al-Islam, LGPL-3.0、変更したソースを含む)\n• Bouncy Castle (Bouncy Castle Licence)\n• Conscrypt (Apache 2.0)</string>
