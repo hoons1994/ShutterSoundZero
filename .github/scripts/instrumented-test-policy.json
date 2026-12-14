@@ -204,14 +204,16 @@
   "io.github.hoons1994.shuttersoundzero.ui.main.MainAccessibilityInstrumentedTest": {
     "methods": [
       "compactScreenAt200PercentFont_keepsPrimaryFlowReachable",
-      "importantHomeActions_exposeTalkBackLabelsAndActions"
+      "importantHomeActions_exposeTalkBackLabelsAndActions",
+      "largeFontFirstRunNoticeScrollsToTheEndAndKeepsConfirmationAccessible"
     ]
   },
   "io.github.hoons1994.shuttersoundzero.ui.components.SetupGuideDialogTest": {
     "methods": [
       "reapplyingAfterAnUpdateGuidesEachStepWithoutReinstallingOrPairingAgain",
       "turningDeveloperOptionsOffAgainReturnsToBuildNumberInstructions",
-      "unreadableWirelessSettingOffersAnExplicitNextStepAndCanBeDeferred"
+      "unreadableWirelessSettingOffersAnExplicitNextStepAndCanBeDeferred",
+      "lastGuideStepNamesTheActualNotificationHomeAndRestoreActions"
     ]
   },
   "io.github.hoons1994.shuttersoundzero.ui.main.MainPermissionRecoveryInstrumentedTest": {
@@ -235,11 +237,13 @@
       "unavailablePermissionSettingsKeepsTheRestoreRecoveryAction",
       "unavailableWirelessSettingsDoesNotLeaveAnAutomaticApplyQueued",
       "updateNotificationKeepsPendingRestoreAfterPermissionLoss",
-      "updateReapplyShowsBuildNumberThenWirelessGuideWithExistingPermission"
+      "updateReapplyShowsBuildNumberThenWirelessGuideWithExistingPermission",
+      "verifiedRestoreUpdatesHomeWithoutRestartingOrChangingTheCamera"
     ]
   },
   "io.github.hoons1994.shuttersoundzero.ui.main.MainScreenTest": {
     "methods": [
+      "activeCodePromptKeepsFailureDetailsAndPermissionRecoveryReachable",
       "cameraApplyFailure_isShownInlineAtApplyStep",
       "connectionFailure_explainsChangedPairingPort",
       "developerOptionsStep_isMarkedCompleteWhenEnabled",
@@ -266,7 +270,9 @@
       "setupRequiredHome_focusesOnCurrentAction",
       "unreadableCscStateShowsRetryWithoutClaimingSuccessOrReset",
       "unreadableWirelessStateDoesNotAskToTurnItOnAgain",
-      "zeroVolumeInSoundModeCanStillBeRaised"
+      "zeroVolumeInSoundModeCanStillBeRaised",
+      "restoredDefaultIsNeutralAndReapplyRemainsOptional",
+      "unfinishedSetupOffersResumeAndShowsTheCurrentStep"
     ]
   },
   "io.github.hoons1994.shuttersoundzero.ui.settings.AppUpdateSectionTest": {
@@ -290,7 +296,8 @@
       "failedEmailLaunchKeepsTheReviewedDraftForRetry",
       "routineImportLaunchKeepsManualGuideAccessibleWithoutClaimingSaved",
       "slowClearDisablesSendingUntilRefreshedAndPreservesUserInput",
-      "slowReportLoadingLeavesTheSettingsScreenResponsive"
+      "slowReportLoadingLeavesTheSettingsScreenResponsive",
+      "cancelClearKeepsTheReviewedReportAndDescriptionAtTheInputLimit"
     ]
   },
   "io.github.hoons1994.shuttersoundzero.ui.settings.SettingsScreenTest": {
@@ -302,7 +309,8 @@
       "networkPermissionLostDuringRestoreCanReopenSettingsForThatRestore",
       "restoreConfirmationRechecksPermissionBeforeApplying",
       "restoredResultUsesTheCurrentLanguageAfterRecreation",
-      "settings_areGroupedByUserGoal"
+      "settings_areGroupedByUserGoal",
+      "tappingASwitchLabelChangesItsStateExactlyOnce"
     ]
   },
   "io.github.hoons1994.shuttersoundzero.ui.settings.SettingsWirelessDebuggingTest": {

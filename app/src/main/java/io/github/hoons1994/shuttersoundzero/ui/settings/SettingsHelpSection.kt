@@ -31,9 +31,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -44,12 +41,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.hoons1994.shuttersoundzero.logging.DiagnosticLogger
@@ -125,84 +127,52 @@ fun SettingsHelpSection(
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
-    var expandedQuestionId by remember { mutableStateOf<String?>(null) }
+    var expandedQuestionId by rememberSaveable { mutableStateOf<String?>(null) }
     val preview = diagnosticPreviewViewModel()
     val userDescription by preview.description.collectAsStateWithLifecycle()
     var isPreparingReport by remember { mutableStateOf(false) }
 
-    SectionLabel(stringResource(R.string.faq_title))
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column {
-            helpQuestions.forEachIndexed { index, item ->
-                HelpAccordionItem(
-                    item = item,
-                    expanded = expandedQuestionId == item.id,
-                    onToggle = {
-                        expandedQuestionId = if (expandedQuestionId == item.id) null else item.id
-                    }
-                )
-                if (index < helpQuestions.lastIndex) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = 20.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        thickness = 0.5.dp
-                    )
+    GroupLabel(stringResource(R.string.support_title))
+    SettingsCard {
+        SupportRow(enabled = !isPreparingReport && !preview.isClearing, isLoading = isPreparingReport, onClick = {
+            if (isPreparingReport || preview.isClearing) return@SupportRow
+            isPreparingReport = true
+            scope.launch {
+                try {
+                    preview.loadReport { buildDiagnosticReport(context.applicationContext) }
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
+                    Toast.makeText(context, resources.getString(R.string.report_load_failed), Toast.LENGTH_SHORT).show()
+                } finally {
+                    isPreparingReport = false
                 }
             }
-        }
+        })
+        RowDivider()
+        OpenChatSupportRow(onClick = { openDeveloperOpenChat(context) })
+        RowDivider()
+        DeveloperDonationRow(onClick = { openDeveloperDonation(context) })
     }
 
     Spacer(modifier = Modifier.height(24.dp))
 
-    SectionLabel(stringResource(R.string.support_title))
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column {
-            OpenChatSupportRow(onClick = { openDeveloperOpenChat(context) })
-            HorizontalDivider(
-                modifier = Modifier.padding(start = 20.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                thickness = 0.5.dp
-            )
-            SupportRow(enabled = !isPreparingReport && !preview.isClearing, isLoading = isPreparingReport, onClick = {
-                if (isPreparingReport || preview.isClearing) return@SupportRow
-                isPreparingReport = true
-                scope.launch {
-                    try {
-                        preview.loadReport { buildDiagnosticReport(context.applicationContext) }
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (_: Exception) {
-                        Toast.makeText(context, resources.getString(R.string.report_load_failed), Toast.LENGTH_SHORT).show()
-                    } finally {
-                        isPreparingReport = false
-                    }
+    GroupLabel(stringResource(R.string.faq_title))
+    SettingsCard {
+        helpQuestions.forEachIndexed { index, item ->
+            HelpAccordionItem(
+                item = item,
+                expanded = expandedQuestionId == item.id,
+                onToggle = {
+                    expandedQuestionId = if (expandedQuestionId == item.id) null else item.id
                 }
-            })
-            HorizontalDivider(
-                modifier = Modifier.padding(start = 20.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                thickness = 0.5.dp
             )
-            DeveloperDonationRow(onClick = { openDeveloperDonation(context) })
+            if (index < helpQuestions.lastIndex) RowDivider()
         }
     }
 
     preview.report?.let { report ->
+        var confirmClear by remember(report) { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { preview.showReport(null) },
             title = { Text(stringResource(R.string.report_error)) },
@@ -238,6 +208,19 @@ fun SettingsHelpSection(
                         placeholder = {
                             Text(stringResource(R.string.report_example))
                         },
+                        supportingText = {
+                            val limit = DiagnosticEmail.MAX_DESCRIPTION_CHARS
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                if (userDescription.length >= limit) {
+                                    Text(stringResource(R.string.report_description_full))
+                                }
+                                Text(
+                                    text = stringResource(R.string.report_description_count, userDescription.length, limit),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    textAlign = TextAlign.End
+                                )
+                            }
+                        },
                         minLines = 3,
                         maxLines = 6
                     )
@@ -255,14 +238,9 @@ fun SettingsHelpSection(
                     }
 
                     TextButton(
-                        enabled = !preview.isClearing,
+                        enabled = !preview.isClearing && !confirmClear,
                         onClick = {
-                            val app = context.applicationContext
-                            preview.clearLog(
-                                clear = { clearDiagnosticLog(app) },
-                                rebuild = { buildDiagnosticReport(app) },
-                                notify = { Toast.makeText(app.withAppLanguage(), it, Toast.LENGTH_SHORT).show() }
-                            )
+                            if (!preview.isClearing && preview.report === report) confirmClear = true
                         }
                     ) {
                         Text(stringResource(if (preview.isClearing) R.string.report_deleting else R.string.report_delete))
@@ -271,9 +249,9 @@ fun SettingsHelpSection(
             },
             confirmButton = {
                 TextButton(
-                    enabled = !preview.isClearing,
+                    enabled = !preview.isClearing && !confirmClear,
                     onClick = {
-                        if (!preview.isClearing && preview.report === report) {
+                        if (!confirmClear && !preview.isClearing && preview.report === report) {
                             sendDiagnosticEmail(context, report, preview.description.value)
                         }
                     }
@@ -289,6 +267,36 @@ fun SettingsHelpSection(
             shape = RoundedCornerShape(20.dp),
             containerColor = MaterialTheme.colorScheme.surface
         )
+
+        if (confirmClear && !preview.isClearing) {
+            AlertDialog(
+                onDismissRequest = { confirmClear = false },
+                title = { Text(stringResource(R.string.report_delete_title)) },
+                text = {
+                    Text(
+                        text = stringResource(R.string.report_delete_body),
+                        modifier = Modifier.verticalScroll(rememberScrollState())
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        if (!confirmClear || preview.isClearing || preview.report !== report) return@TextButton
+                        confirmClear = false
+                        val app = context.applicationContext
+                        preview.clearLog(
+                            clear = { clearDiagnosticLog(app) },
+                            rebuild = { buildDiagnosticReport(app) },
+                            notify = { Toast.makeText(app.withAppLanguage(), it, Toast.LENGTH_SHORT).show() }
+                        )
+                    }) {
+                        Text(stringResource(R.string.report_delete_confirm), color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.action_cancel)) }
+                }
+            )
+        }
     }
 }
 
@@ -297,7 +305,7 @@ internal fun NotificationPopupSettingsRow(onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -330,7 +338,7 @@ private fun OpenChatSupportRow(onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -376,7 +384,7 @@ private fun DeveloperDonationRow(onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -408,7 +416,7 @@ private fun SupportRow(enabled: Boolean, isLoading: Boolean, onClick: () -> Unit
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -459,25 +467,18 @@ private fun sendDiagnosticEmail(
 }
 
 @Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelMedium.copy(
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 0.1.sp
-        ),
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 24.dp, bottom = 6.dp)
-    )
-}
-
-@Composable
 private fun HelpAccordionItem(item: HelpQuestion, expanded: Boolean, onToggle: () -> Unit) {
+    val disclosure = stringResource(if (expanded) R.string.section_expanded else R.string.section_collapsed)
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onToggle)
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = stringResource(if (expanded) R.string.accessibility_collapse else R.string.accessibility_expand),
+                    onClick = onToggle
+                )
+                .semantics { stateDescription = disclosure }
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
@@ -495,7 +496,7 @@ private fun HelpAccordionItem(item: HelpQuestion, expanded: Boolean, onToggle: (
                 } else {
                     Icons.Default.KeyboardArrowDown
                 },
-                contentDescription = if (expanded) stringResource(R.string.accessibility_collapse) else stringResource(R.string.accessibility_expand),
+                contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

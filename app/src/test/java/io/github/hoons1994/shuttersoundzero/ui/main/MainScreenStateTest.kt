@@ -120,4 +120,17 @@ class MainScreenStateTest {
             isCscMuted = true
         )))
     }
+
+    @Test fun verifiedRestoreIsNotAnUnexpectedReset() {
+        val linked = MainUiState(hasCscPermission = true, isCscMuted = false)
+        assertEquals(HomeStatus.REAPPLY_REQUIRED, resolveHomeStatus(linked))
+        assertEquals(HomeStatus.REAPPLY_REQUIRED, resolveHomeStatus(linked.copy(lastVerifiedMuteTarget = true)))
+        val restored = linked.copy(lastVerifiedMuteTarget = false)
+        assertEquals(HomeStatus.RESTORED, resolveHomeStatus(restored))
+        assertEquals(HomeStatus.READY, resolveHomeStatus(restored.copy(isCscMuted = true)))
+        assertEquals(HomeStatus.STATE_UNKNOWN, resolveHomeStatus(restored.copy(isCscMuted = null)))
+        assertEquals(HomeStatus.SETUP_REQUIRED, resolveHomeStatus(restored.copy(hasCscPermission = false)))
+        assertEquals(HomeStatus.SETUP_REQUIRED, resolveHomeStatus(restored.copy(pendingPairingTarget = true)))
+        assertEquals(HomeStatus.APPLYING, resolveHomeStatus(restored.copy(isCscChangeInProgress = true)))
+    }
 }

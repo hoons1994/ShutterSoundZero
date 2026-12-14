@@ -312,7 +312,13 @@ object PairingNotificationHelper {
             PairingNotificationState.PAIRING_TLS_FAILED -> R.string.pairing_help_tls
             PairingNotificationState.PAIRING_AUTHENTICATION_FAILED -> R.string.pairing_help_authentication
         }
-        val detail = strings.getString(guidance)
+        val detail = if (state == PairingNotificationState.DISCOVERY_START_FAILED) {
+            strings.getString(
+                guidance,
+                strings.getString(R.string.pairing_restore_notification),
+                strings.getString(R.string.home_restart)
+            )
+        } else strings.getString(guidance)
         return PairingNotificationCopy(stateTitle, detail, detail)
     }
 

@@ -53,11 +53,16 @@ class HomeNoticeCardInstrumentedTest {
         val restoration = StateRestorationTester(rule)
         val status = mutableStateOf(HomeStatus.SETUP_REQUIRED)
         restoration.setContent { MaterialTheme { HomeNoticeCard(status.value) } }
+        toggleNotices()
         rule.onNodeWithText(targetString(R.string.home_notice_wireless_title)).performTouchInput { swipeLeft() }
         rule.waitForIdle()
         rule.onNodeWithContentDescription(targetString(R.string.home_notice_reapply_label)).assertIsSelected()
         rule.runOnUiThread { status.value = HomeStatus.READY }
         rule.waitForIdle()
+        toggleNotices()
+        rule.onNodeWithText(targetString(R.string.home_notice_reapply_title)).assertDoesNotExist()
+        toggleNotices()
+        rule.onNodeWithContentDescription(targetString(R.string.home_notice_reapply_label)).assertIsSelected()
         restoration.emulateSavedInstanceStateRestore()
         rule.waitForIdle()
         rule.onNodeWithContentDescription(targetString(R.string.home_notice_reapply_label)).assertIsSelected()
@@ -71,6 +76,7 @@ class HomeNoticeCardInstrumentedTest {
                 HomeNoticeCard(onOpenCameraSettings = { settingsCalls++ })
             }
         }
+        toggleNotices()
         rule.onNodeWithContentDescription(targetString(R.string.home_notice_reapply_label)).performClick()
         rule.waitForIdle()
         rule.onNodeWithText(targetString(R.string.home_notice_open_camera_settings)).performClick()
@@ -98,6 +104,7 @@ class HomeNoticeCardInstrumentedTest {
             }
         }
         rule.onNodeWithText("카메라 열기").assertDoesNotExist()
+        rule.onNodeWithText(targetString(R.string.home_notice_camera_title)).assertDoesNotExist()
         rule.onNodeWithText(targetString(R.string.home_open_camera)).performScrollTo().performClick()
         rule.runOnIdle { assertEquals(1, cameraCalls) }
     }
@@ -106,6 +113,7 @@ class HomeNoticeCardInstrumentedTest {
     fun manualSelectionSurvivesHomeStatusRefresh() {
         val status = mutableStateOf(HomeStatus.STATE_UNKNOWN)
         rule.setContent { MaterialTheme { HomeNoticeCard(status.value) } }
+        toggleNotices()
         rule.runOnUiThread { status.value = HomeStatus.READY }
         rule.waitForIdle()
         rule.onNodeWithText(targetString(R.string.home_notice_camera_title)).assertIsDisplayed()
@@ -119,12 +127,18 @@ class HomeNoticeCardInstrumentedTest {
     @Test
     fun reapplyRequiredStartsWithUpdateGuidanceAndPreviousWraps() {
         rule.setContent { MaterialTheme { HomeNoticeCard(HomeStatus.REAPPLY_REQUIRED) } }
+        toggleNotices()
         rule.onNodeWithText(targetString(R.string.home_notice_reapply_title)).assertIsDisplayed()
         rule.onNodeWithText("1 / 3").assertIsDisplayed()
         rule.onNodeWithContentDescription(targetString(R.string.home_notice_previous)).performClick()
         rule.waitForIdle()
         rule.onNodeWithText(targetString(R.string.home_notice_camera_title)).assertIsDisplayed()
         rule.onNodeWithText("3 / 3").assertIsDisplayed()
+    }
+
+    private fun toggleNotices() {
+        rule.onNodeWithText(targetString(R.string.home_notice_heading)).performClick()
+        rule.waitForIdle()
     }
 
     private fun checkStableHeight(fontScale: Float, width: Int = 320, darkTheme: Boolean = false) {
@@ -140,6 +154,7 @@ class HomeNoticeCardInstrumentedTest {
                 }
             }
         }
+        toggleNotices()
         rule.onNodeWithText(targetString(R.string.home_notice_wireless_title)).assertIsDisplayed()
         val initialHeight = cardHeight()
         listOf(

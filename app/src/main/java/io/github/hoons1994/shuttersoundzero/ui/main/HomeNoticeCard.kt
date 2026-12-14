@@ -1,6 +1,7 @@
 package io.github.hoons1994.shuttersoundzero.ui.main
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -17,6 +18,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -36,9 +39,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,6 +55,7 @@ internal fun HomeNoticeCard(
     status: HomeStatus = HomeStatus.SETUP_REQUIRED,
     onOpenCameraSettings: () -> Unit = {}
 ) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
     val firstNotice = rememberSaveable { preferredHomeNotice(status) }
     val notices = remember(firstNotice) {
         listOf(firstNotice) + HomeNotice.entries.filter { it != firstNotice }
@@ -59,7 +65,8 @@ internal fun HomeNoticeCard(
     var userSelectedPage by rememberSaveable { mutableStateOf(false) }
     val isDragged by pagerState.interactionSource.collectIsDraggedAsState()
 
-    LaunchedEffect(status, isDragged) {
+    LaunchedEffect(status, isDragged, expanded) {
+        if (!expanded) return@LaunchedEffect
         if (isDragged) userSelectedPage = true
         if (!userSelectedPage) pagerState.scrollToPage(notices.indexOf(preferredHomeNotice(status)))
     }
@@ -74,16 +81,30 @@ internal fun HomeNoticeCard(
         shape = RoundedCornerShape(CardRadius),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
-        Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                Text(
-                    text = stringResource(R.string.home_notice_heading),
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-            Spacer(Modifier.height(14.dp))
+        val disclosure = stringResource(if (expanded) R.string.section_expanded else R.string.section_collapsed)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button) { expanded = !expanded }
+                .semantics { stateDescription = disclosure }
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Text(
+                text = stringResource(R.string.home_notice_heading),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+            )
+            Icon(
+                if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (!expanded) return@Card
+        Column(modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp)) {
             HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
             Spacer(Modifier.height(16.dp))
             HorizontalPager(

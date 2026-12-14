@@ -69,6 +69,28 @@ class SetupGuideDialogTest {
         rule.runOnIdle { assertEquals(1, applies) }
     }
 
+    @Test fun lastGuideStepNamesTheActualNotificationHomeAndRestoreActions() {
+        val needsCode = mutableStateOf(true)
+        rule.setContent {
+            SetupGuideDialog(true, true, pairingRequired = needsCode.value, targetMuted = false,
+                wifiConnected = true, onOpenWifiSettings = {}, onOpenSoftwareInfo = {},
+                onOpenWirelessDebugging = {}, onContinue = {}, onDismiss = {})
+        }
+        val pairing = rule.activity.getString(
+            R.string.guide_pairing_body,
+            targetString(R.string.guide_start_pairing),
+            targetString(R.string.pairing_action_enter_code),
+            targetString(R.string.pairing_restore_notification)
+        )
+        rule.onNodeWithText(pairing).assertExists()
+        rule.onNodeWithText(targetString(R.string.guide_start_pairing)).assertIsDisplayed()
+        rule.runOnIdle { needsCode.value = false }
+        val restore = targetString(R.string.restore_action)
+        rule.onNodeWithText(rule.activity.getString(R.string.guide_restore_body, restore)).assertExists()
+        rule.onNodeWithText(restore).assertIsDisplayed()
+        rule.onNodeWithText(pairing).assertDoesNotExist()
+    }
+
     @Test fun turningDeveloperOptionsOffAgainReturnsToBuildNumberInstructions() {
         val developer = mutableStateOf(true)
         rule.setContent {

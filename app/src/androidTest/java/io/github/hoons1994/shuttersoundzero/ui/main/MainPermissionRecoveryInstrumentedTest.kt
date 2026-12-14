@@ -134,6 +134,24 @@ class MainPermissionRecoveryInstrumentedTest {
         if (!hadWritePermission) shell("pm revoke ${application.packageName} android.permission.WRITE_SECURE_SETTINGS")
     }
 
+    @Test fun verifiedRestoreUpdatesHomeWithoutRestartingOrChangingTheCamera() {
+        composeTestRule.runOnIdle {
+            prefs.shouldMuteOnBoot = true
+            viewModel.refreshState()
+        }
+        composeTestRule.onNodeWithText(targetString(R.string.home_reapply_needed)).assertExists()
+        composeTestRule.runOnIdle {
+            prefs.recordVerifiedCameraTarget(false, prefs.pairingSetupRevision)
+        }
+        composeTestRule.onNodeWithText(targetString(R.string.home_restored)).assertExists()
+        composeTestRule.onNodeWithText(targetString(R.string.home_reapply_needed)).assertDoesNotExist()
+        composeTestRule.runOnIdle {
+            prefs.shouldMuteOnBoot = true
+            assertTrue(appliedTargets.isEmpty())
+        }
+        composeTestRule.onNodeWithText(targetString(R.string.home_reapply_needed)).assertExists()
+    }
+
     @Test fun failedPairingRestoreKeepsItsIssueUntilTheRestoreTargetIsObserved() {
         shell("settings put system ${CscMuteManager.CSC_KEY} 0")
         composeTestRule.runOnIdle {

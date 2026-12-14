@@ -7,6 +7,7 @@ import io.github.hoons1994.shuttersoundzero.testing.localizedTestContext
 import android.content.ContextWrapper
 import android.content.Intent
 import android.os.Bundle
+import io.github.hoons1994.shuttersoundzero.R
 import androidx.core.app.RemoteInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.hoons1994.shuttersoundzero.service.PairingForegroundService
@@ -309,7 +310,9 @@ class PairingNotificationReceiverInstrumentedTest {
         assertNotNull(notification.contentIntent)
         val text = notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
         assertTrue(text.contains("알림을 눌러 앱으로 돌아간 뒤"))
-        assertTrue(text.contains("[1회 설정 시작]"))
+        assertTrue(text.contains(baseContext.getString(R.string.pairing_restore_notification)))
+        assertTrue(text.contains(baseContext.getString(R.string.home_restart)))
+        assertFalse(text.contains(baseContext.getString(R.string.home_start)))
         assertFalse(notification.actions.orEmpty().any { it.title.toString() == "코드 입력" })
     }
 

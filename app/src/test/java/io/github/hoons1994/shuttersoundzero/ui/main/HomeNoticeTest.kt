@@ -41,6 +41,7 @@ class HomeNoticeTest {
 
     @Test fun appliedAndApplyingStatesLeadWithCameraVerification() {
         assertEquals(HomeNotice.CHECK_CAMERA, preferredHomeNotice(HomeStatus.READY))
+        assertEquals(HomeNotice.CHECK_CAMERA, preferredHomeNotice(HomeStatus.RESTORED))
         assertEquals(HomeNotice.CHECK_CAMERA, preferredHomeNotice(HomeStatus.APPLYING))
     }
 }

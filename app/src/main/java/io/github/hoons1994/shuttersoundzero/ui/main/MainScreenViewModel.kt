@@ -102,6 +102,7 @@ class MainScreenViewModel internal constructor(
     private fun MainUiState.withPairingSetupState(): MainUiState {
         val request = prefs.pendingPairingSetup()
         return copy(
+            lastVerifiedMuteTarget = prefs.lastVerifiedMuteTarget,
             setupIssue = prefs.lastSetupIssue,
             pendingPairingTarget = request?.targetMuted,
             pendingPairingIdentityReset = request?.resetIdentity == true,

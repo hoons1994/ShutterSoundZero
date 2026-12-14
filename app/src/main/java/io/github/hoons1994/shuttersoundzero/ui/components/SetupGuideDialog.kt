@@ -71,18 +71,23 @@ internal fun SetupGuideDialog(
             if (wirelessDebuggingEnabled == null) {
                 "\n\n" + stringResource(R.string.wireless_debugging_state_unknown_guidance)
             } else ""
-        SetupGuideStep.CONNECT_OR_APPLY -> stringResource(when {
-            pairingRequired -> R.string.guide_pairing_body
-            targetMuted -> R.string.guide_apply_body
-            else -> R.string.guide_restore_body
-        })
+        SetupGuideStep.CONNECT_OR_APPLY -> when {
+            pairingRequired -> stringResource(
+                R.string.guide_pairing_body,
+                stringResource(R.string.guide_start_pairing),
+                stringResource(R.string.pairing_action_enter_code),
+                stringResource(R.string.pairing_restore_notification)
+            )
+            targetMuted -> stringResource(R.string.guide_apply_body, stringResource(R.string.home_reapply))
+            else -> stringResource(R.string.guide_restore_body, stringResource(R.string.restore_action))
+        }
     }
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(24.dp),
         title = { Text(stringResource(title)) },
         text = {
-            key(step) {
+            key(step, pairingRequired, targetMuted) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(message)
                     if (step == SetupGuideStep.DEVELOPER_OPTIONS && onConfirmDeveloperOptions != null) {

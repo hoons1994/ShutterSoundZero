@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import io.github.hoons1994.shuttersoundzero.diagnostics.DiagnosticEmail
 import io.github.hoons1994.shuttersoundzero.diagnostics.DiagnosticReportBuilder
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
@@ -215,6 +216,49 @@ class SettingsHelpSectionInstrumentedTest {
         composeTestRule.onNodeWithText(targetString(R.string.report_send)).assertIsEnabled()
     }
 
+    private fun confirmClear() {
+        composeTestRule.onNodeWithText(targetString(R.string.report_delete_title)).assertExists()
+        composeTestRule.onNodeWithText(targetString(R.string.report_delete_confirm))
+            .assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick) { click -> check(click()) }
+    }
+
+    @Test fun cancelClearKeepsTheReviewedReportAndDescriptionAtTheInputLimit() {
+        var clears = 0
+        var builds = 0
+        composeTestRule.setContent {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                SettingsHelpSection(
+                    buildDiagnosticReport = {
+                        builds++
+                        DiagnosticReportBuilder.Report("제목", "검토한 진단 기록")
+                    },
+                    clearDiagnosticLog = { clears++; Result.success(true) }
+                )
+            }
+        }
+        openReport()
+        waitForText("검토한 진단 기록")
+        val max = DiagnosticEmail.MAX_DESCRIPTION_CHARS
+        val input = "가".repeat(max)
+        val counter = composeTestRule.activity.getString(R.string.report_description_count, max, max)
+        composeTestRule.onNode(hasSetTextAction()).performTextInput(input + "초과")
+        composeTestRule.onNodeWithText(counter, useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithText(targetString(R.string.report_description_full), useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithText(targetString(R.string.report_delete))
+            .performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { click -> check(click()) }
+        composeTestRule.onNodeWithText(targetString(R.string.report_delete_body)).assertExists()
+        composeTestRule.onNodeWithText(targetString(R.string.report_send)).assertIsNotEnabled()
+        composeTestRule.onNodeWithText(targetString(R.string.action_cancel)).performClick()
+        composeTestRule.onNodeWithText(targetString(R.string.report_delete_title)).assertDoesNotExist()
+        composeTestRule.onNodeWithText("검토한 진단 기록").assertExists()
+        composeTestRule.onNode(hasSetTextAction()).assertTextContains(input)
+        composeTestRule.onNodeWithText(targetString(R.string.report_send)).assertIsEnabled()
+        composeTestRule.runOnIdle {
+            assertEquals(0, clears)
+            assertEquals(1, builds)
+        }
+    }
+
     @Test fun slowClearDisablesSendingUntilRefreshedAndPreservesUserInput() {
         val clearStarted = CompletableDeferred<Unit>()
         val clearMayFinish = CompletableDeferred<Unit>()
@@ -243,6 +287,7 @@ class SettingsHelpSectionInstrumentedTest {
             .performScrollTo().assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick) { click ->
                 check(click())
             }
+        confirmClear()
         composeTestRule.waitUntil(timeoutMillis = 10000) { clearStarted.isCompleted }
         restoration.emulateSavedInstanceStateRestore()
         composeTestRule.onNodeWithText(targetString(R.string.report_deleting)).assertIsNotEnabled()
@@ -274,6 +319,7 @@ class SettingsHelpSectionInstrumentedTest {
         openReport()
         waitForText("이전 진단 정보")
         composeTestRule.onNodeWithText(targetString(R.string.report_delete)).performScrollTo().performClick()
+        confirmClear()
         composeTestRule.waitUntil(timeoutMillis = 10000) { clearStarted.isCompleted }
         composeTestRule.onNodeWithText(targetString(R.string.camera_routine_close)).performClick()
         composeTestRule.onNodeWithText(targetString(R.string.report_error)).assertDoesNotExist()
@@ -301,6 +347,7 @@ class SettingsHelpSectionInstrumentedTest {
         openReport()
         waitForText("이전 진단 정보")
         composeTestRule.onNodeWithText(targetString(R.string.report_delete)).performScrollTo().performClick()
+        confirmClear()
         composeTestRule.waitUntil(timeoutMillis = 10000) {
             composeTestRule.onAllNodesWithText(targetString(R.string.report_error)).fetchSemanticsNodes().isEmpty()
         }
