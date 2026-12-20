@@ -4,7 +4,7 @@
     <string name="guide_wireless_title">2/3 · Enable Wireless debugging</string>
     <string name="guide_wireless_body">1. Tap [Enable wireless debugging] below.\n2. Turn on [Wireless debugging] in Developer options and tap [Allow] if asked.\n3. Return to this app for the next step.</string>
     <string name="guide_pairing_title">3/3 · Connect with a code</string>
-    <string name="guide_pairing_body">1. Tap [%1$s], then open [Pair device with pairing code] in Wireless debugging.\n2. Keep the code window open and pull down the notification shade.\n3. Tap [%2$s] in the ShutterSoundZero notification and enter the six digits.\n\nIf the notification is missing, tap [%3$s] on the app home screen. Your setting is applied automatically once connected.</string>
+    <string name="guide_pairing_body">1. Tap [%1$s], then open [Pair device with pairing code] in Wireless debugging.\n2. Keep the code window open and pull down the notification shade.\n3. Expand the ShutterSoundZero notification, tap [%2$s] and enter the six digits.\n\nIf the notification is missing, tap [%3$s] on the app home screen. Your setting is applied automatically once connected.</string>
     <string name="guide_apply_title">3/3 · Reapply camera mute</string>
     <string name="guide_apply_body">Tap [%1$s] to apply the mute setting. The app will try to turn off wireless debugging afterward. You only need a new code if the connection has expired.</string>
     <string name="guide_restore_title">3/3 · Restore camera settings</string>
@@ -100,9 +100,13 @@
     <string name="setup_apply_camera">Disable forced shutter sound</string>
     <string name="setup_apply_automatic">This happens automatically once connected.</string>
     <string name="setup_code_accepted">Your code was accepted. Turn on wireless debugging, then retry the connection and setup.</string>
-    <string name="setup_popup_question">Using brief pop-up notifications?</string>
-    <string name="setup_popup_detail">Switch ShutterSoundZero to detailed pop-ups to make the Enter code button easier to reach.</string>
-    <string name="setup_open_popup">Open notification pop-up settings</string>
+    <string name="reconnect_mute_hint">Reconnect with a new code and mute the camera without reinstalling.</string>
+    <string name="reconnect_restore_hint">Reconnect with a new code and restore the default shutter sound without reinstalling.</string>
+    <string name="pairing_port_lost">Pairing code window no longer detected</string>
+    <string name="pairing_port_lost_help">Reopen [Pair device with pairing code] and leave it open. Swipe down, expand this notification and tap [Enter code].</string>
+    <string name="setup_popup_question">Cannot find Enter code?</string>
+    <string name="setup_popup_detail">No pop-up is needed. Keep the code window open, swipe down from the top, expand the ShutterSoundZero notification and tap [Enter code].</string>
+    <string name="setup_open_popup">Open notification settings</string>
     <string name="status_done">Done</string>
     <string name="step_check">See the instructions above.</string>
     <string name="volume_slider">Adjust system volume</string>
@@ -130,7 +134,7 @@
     <string name="faq_code_question">Why can’t I see the pairing code?</string>
     <string name="faq_code_answer">Some dark Galaxy themes can make the six-digit code hard to see. Switch to the default theme or a lighter one, then reopen the pairing screen.</string>
     <string name="faq_update_question">Do I need to set up again after a One UI or Android update?</string>
-    <string name="faq_update_answer">If the camera setting was reset, turn on wireless debugging and tap Reapply shutter sound setting. If debugging is blocked, temporarily disable Auto Blocker in your phone’s security settings. When finished, turn off wireless debugging and turn Auto Blocker back on. An expired or removed pairing can prevent a connection even when debugging is on. If failures continue, tap Reconnect with a six-digit code in the error dialog. No action is needed if the setting is still working.</string>
+    <string name="faq_update_answer">If the camera setting was reset, turn on wireless debugging and tap Reapply shutter sound setting. If debugging is blocked, temporarily disable Auto Blocker in your phone’s security settings. When finished, turn off wireless debugging and turn Auto Blocker back on. An expired or removed pairing can prevent a connection even when debugging is on. If failures continue, open Settings in the app and tap Reconnect with a six-digit code. No action is needed if the setting is still working.</string>
     <string name="faq_reboot_question">Will the setting survive a restart?</string>
     <string name="faq_reboot_answer">It normally persists. After a restart, the app checks the actual setting and notifies you only if you need to set it up again.</string>
     <string name="faq_app_update_question">Do I need to reconnect after an app update?</string>
@@ -162,8 +166,8 @@
     <string name="report_delete_body">This permanently deletes all diagnostic records stored on this device.\n\nYour description and app settings will be kept.</string>
     <string name="report_delete_confirm">Delete all</string>
     <string name="report_send">Open email</string>
-    <string name="support_popup_title">Notification pop-up details</string>
-    <string name="support_popup_body">If you use brief pop-ups, switch just ShutterSoundZero to detailed pop-ups to make entering the six-digit code easier.</string>
+    <string name="support_popup_title">Pairing notifications</string>
+    <string name="support_popup_body">Keep the code window open, swipe down and expand the ShutterSoundZero notification. If it is missing, check notification permissions here.</string>
     <string name="accessibility_app_notifications">Open app notification settings</string>
     <string name="support_contact">Ask a question</string>
     <string name="support_contact_chat">Contact the developer via KakaoTalk Open Chat</string>

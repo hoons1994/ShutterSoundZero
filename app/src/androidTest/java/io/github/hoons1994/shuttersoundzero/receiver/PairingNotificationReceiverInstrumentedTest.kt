@@ -13,6 +13,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.hoons1994.shuttersoundzero.service.PairingForegroundService
 import io.github.hoons1994.shuttersoundzero.ui.notification.PairingNotificationHelper
 import io.github.hoons1994.shuttersoundzero.ui.notification.PairingNotificationState
+import io.github.hoons1994.shuttersoundzero.logging.DiagnosticLogger
+import java.io.File
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -24,6 +27,45 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class PairingNotificationReceiverInstrumentedTest {
     private val sessionId = "test-session"
+
+    @Test fun codeActionDiagnosticsRecordOnlyTransitionsAndPermissionDenial() = runBlocking {
+        val root = File(baseContext.cacheDir, "pairing-events-${System.nanoTime()}")
+        assertTrue(root.mkdir())
+        val isolated = object : ContextWrapper(baseContext) {
+            override fun getApplicationContext(): Context = this
+            override fun getFilesDir(): File = root
+        }
+        try {
+            val found = PairingNotificationHelper.buildPairingNotification(baseContext, sessionId, 37123)
+            val lost = PairingNotificationHelper.buildPairingNotification(
+                baseContext, sessionId, state = PairingNotificationState.PORT_LOST
+            )
+            PairingNotificationHelper.recordNotificationRemoved(isolated)
+            val before = DiagnosticLogger.read(isolated).getOrThrow().size
+            for (notification in listOf(found, found, lost, lost)) {
+                PairingNotificationHelper.recordPostedActions(isolated, notification)
+            }
+            PairingNotificationHelper.recordPermissionDenied(isolated)
+            val events = DiagnosticLogger.read(isolated).getOrThrow().drop(before)
+            assertEquals(
+                listOf("PAIRING_CODE_ACTION_ADDED | INFO", "PAIRING_CODE_ACTION_REMOVED | INFO",
+                    "PAIRING_NOTIFICATIONS_BLOCKED | INFO"),
+                events.map { it.substringAfter(" | ") }
+            )
+        } finally {
+            PairingNotificationHelper.recordNotificationRemoved(isolated)
+            DiagnosticLogger.read(isolated)
+            root.deleteRecursively()
+        }
+    }
+
+    @Test fun lostPortExplainsHowToReopenTheCodeWindowWithoutOfferingStaleInput() {
+        val notification = PairingNotificationHelper.buildPairingNotification(
+            baseContext, sessionId = sessionId, state = PairingNotificationState.PORT_LOST
+        )
+        assertTrue(notification.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString().contains("다시 열"))
+        assertFalse(notification.actions.orEmpty().any { !it.remoteInputs.isNullOrEmpty() })
+    }
 
     @Test fun discoveryTimeoutExplainsThatTheCodeMustBeSubmittedAgain() {
         val context = baseContext

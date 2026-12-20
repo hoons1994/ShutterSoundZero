@@ -2,7 +2,7 @@
 
 [한국어](README.md) · [日本語](README.ja.md)
 
-This guide covers **v1.6.11**. The home screen shows the next step in setup. It also distinguishes a setting you restored yourself from a mute setting that was reset after an update. [Release notes](https://github.com/hoons1994/ShutterSoundZero/releases/tag/v1.6.11)
+This guide covers **v1.6.12**. You can now reconnect from Settings with a new six-digit code without reinstalling the app. [Release notes](https://github.com/hoons1994/ShutterSoundZero/releases/tag/v1.6.12)
 
 ShutterSoundZero changes the Galaxy camera setting (CSC) that forces the shutter sound to play. On phones that honor this setting, the camera can follow the phone’s sound mode. Take a photo with the default camera to check the result. Camera apps, firmware, sound mode, and system volume can all affect what you hear.
 
@@ -24,7 +24,7 @@ Open the app. On Android 13 or later, allow notifications so you can enter the p
 
 1. Tap **Start initial setup**. If Developer options are off, open About phone → Software information and tap Build number seven times. Complete the screen lock check if asked, then return to the app.
 2. If you are not connected to Wi-Fi, tap **Open Wi-Fi settings**, connect to Wi-Fi, and return to the app. Follow the guide to enable Wireless debugging. Return to the app.
-3. Tap **Start connection guide** and leave the pairing code window open. In the ShutterSoundZero notification, tap **Enter code** and enter the six digits. If the code changes, use the new one.
+3. Tap **Start connection guide** and leave the pairing code window open. Swipe down from the top, expand the ShutterSoundZero notification, tap **Enter code** and enter the six digits. If the code changes, use the new one.
 
 If you paused setup, tap **Continue setup**. After connecting, the app obtains permission to change the setting, disables forced shutter sound, and tries to turn wireless debugging off. If debugging stays on, turn it off yourself.
 
@@ -41,7 +41,7 @@ To restore the original behavior, choose **Settings → Camera settings → Rest
 - **No code entry notification** — Allow app notifications and check the **Initial setup** channel. If the notification settings screen is unavailable, check notifications in the app’s info screen. While waiting for a code, tap **Continue pairing** on the home screen.
 - **Wireless debugging is blocked:** Check Wi-Fi and the security settings on your phone. If you temporarily disable Auto Blocker, turn wireless debugging off and re-enable Auto Blocker when finished.
 - **Setup stopped after the code was accepted** — Keep Wi-Fi and wireless debugging on. Tap **Retry connection and setup** to continue without entering the code again.
-- **Connection failed** — The app retries while the connection is starting. If authentication is rejected, automatic retries stop. If pairing has expired, choose **Reconnect with a six-digit code** in the connection error dialog.
+- **Connection failed** — The app retries while the connection is starting. If authentication is rejected, automatic retries stop. If pairing has expired, choose **Reconnect with a six-digit code** in Settings or in the connection error dialog.
 - **Credential errors keep returning:** Check your phone’s date and time first. If reconnecting does not help, **Settings → Advanced settings → Reset connection credentials** creates a new ADB key when you start pairing. You will need a new six-digit code.
 - **The shutter still sounds:** Check the phone’s sound mode and system volume, then try the default camera. In Sound mode, zero system volume can also make the shutter inaudible.
 

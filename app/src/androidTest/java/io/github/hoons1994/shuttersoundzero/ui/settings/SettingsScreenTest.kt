@@ -86,6 +86,20 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun reconnectIsAvailableWithoutAnErrorAndDoesNotResetIdentity() {
+        var requested = false
+        composeTestRule.setContent {
+            SettingsScreen(
+                onBackClick = {},
+                onPairingRecoveryRequested = { requested = true },
+                onIdentityRecoveryRequested = { error("Unexpected identity reset") }
+            )
+        }
+        composeTestRule.onNodeWithText(targetString(R.string.recovery_reconnect)).performScrollTo().performClick()
+        composeTestRule.runOnIdle { check(requested) }
+    }
+
+    @Test
     fun detailedPopupSetting_isAvailableFromDeviceSettings() {
         showSettings()
         composeTestRule.onNodeWithText(targetString(R.string.support_popup_title))

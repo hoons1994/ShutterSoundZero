@@ -199,6 +199,7 @@ class PairingForegroundService : Service() {
             }
             ACTION_DISMISS_NOTIFICATION -> {
                 session.dismissNotification(intent.identifier)
+                if (session.notificationDismissed) PairingNotificationHelper.recordNotificationRemoved(this)
                 session.requestDismissalConfirmation(
                     intent.identifier,
                     prefs.pairingSetupRevision,
@@ -226,11 +227,13 @@ class PairingForegroundService : Service() {
 
     private fun enterForeground(notification: () -> Notification): Boolean {
         val result = session.enterForeground {
+            val posted = notification()
             startForeground(
                 PairingNotificationHelper.NOTIFICATION_ID,
-                notification(),
+                posted,
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
             )
+            PairingNotificationHelper.recordPostedActions(this, posted)
         }
         val failure = result.exceptionOrNull() ?: return true
         // Keep the persisted target and any completed authentication for an explicit retry.
@@ -571,6 +574,7 @@ class PairingForegroundService : Service() {
         pairingJob?.cancel()
         pairingJob = null
         stopPairingDiscovery()
+        PairingNotificationHelper.recordNotificationRemoved(this)
         stopForeground(STOP_FOREGROUND_REMOVE)
         if (showSuccess) {
             PairingNotificationHelper.showSuccessNotification(
@@ -590,6 +594,7 @@ class PairingForegroundService : Service() {
         pairingJob = null
         serviceScope.cancel()
         stopPairingDiscovery()
+        PairingNotificationHelper.recordNotificationRemoved(this)
         super.onDestroy()
     }
 
@@ -603,7 +608,8 @@ class PairingForegroundService : Service() {
         if (!session.isActive || !ensureCurrentSetup() || isPairingCompleting || session.hasPaired) return
         val state = readPairingSetupState()
         notificationRefresh.observeSetup(state)
-        when (val update = notificationRefresh.takeUpdate(blocked = pairingJob != null)) {
+        val update = notificationRefresh.takeUpdate(blocked = pairingJob != null)
+        when (update) {
             null -> return
             is PairingNotificationRefreshState.Update.DiscoveryFailed -> {
                 stopPairingDiscovery()
@@ -630,6 +636,7 @@ class PairingForegroundService : Service() {
                     if (!startPairingDiscovery()) return
                 }
             }
+            PairingNotificationRefreshState.Update.PortLost,
             PairingNotificationRefreshState.Update.PortDiscovered -> Unit
         }
         if (prefs.lastSetupIssue == SetupIssue.LOCAL_NETWORK_PERMISSION) return
@@ -647,7 +654,11 @@ class PairingForegroundService : Service() {
                 state.notificationState
             } else {
                 PairingFailureFeedback.notificationStateFor(prefs.lastSetupIssue)
-                    ?: if (port == null) state.notificationState else null
+                    ?: when {
+                        port != null -> null
+                        update == PairingNotificationRefreshState.Update.PortLost -> PairingNotificationState.PORT_LOST
+                        else -> state.notificationState
+                    }
             },
             isDevOptionsOff = !state.developerOptionsEnabled
         )
