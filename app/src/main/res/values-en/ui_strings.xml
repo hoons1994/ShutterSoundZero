@@ -213,7 +213,6 @@
     <string name="settings_disable_developer">Turn off Developer options</string>
     <string name="settings_disable_developer_hint">Optional, if you no longer use Developer options</string>
     <string name="settings_about">About</string>
-    <string name="settings_version">Version</string>
     <string name="settings_developer">Developer</string>
     <string name="settings_licenses">Open-source licenses</string>
     <string name="wireless_reapply_help">Wireless debugging is needed only while reapplying the camera setting.\n\nTurn it on, return to the app, and tap Reapply shutter sound setting again.</string>

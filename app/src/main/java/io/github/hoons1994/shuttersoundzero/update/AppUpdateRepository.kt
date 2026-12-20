@@ -2,7 +2,7 @@ package io.github.hoons1994.shuttersoundzero.update
 
 internal const val RELEASES_PAGE = "https://github.com/hoons1994/ShutterSoundZero/releases/latest"
 
-internal data class LatestRelease(val tag: String, val version: AppVersion) {
+internal data class LatestRelease(val tag: String, val version: AppVersion, val summary: String? = null) {
     // Derive the destination from the validated tag, never from an arbitrary response URL.
     val pageUrl: String get() = "https://github.com/hoons1994/ShutterSoundZero/releases/tag/$tag"
 }

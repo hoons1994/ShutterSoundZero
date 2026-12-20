@@ -213,7 +213,6 @@
     <string name="settings_disable_developer">개발자 옵션 전체 끄기</string>
     <string name="settings_disable_developer_hint">선택 사항 · 개발자 옵션을 더 이상 사용하지 않을 때</string>
     <string name="settings_about">앱 정보</string>
-    <string name="settings_version">버전</string>
     <string name="settings_developer">개발자</string>
     <string name="settings_licenses">오픈소스 라이선스</string>
     <string name="wireless_reapply_help">카메라 무음 설정을 다시 적용하는 동안에만 필요합니다.\n\n무선 디버깅을 켠 뒤 앱으로 돌아와 [카메라 무음 다시 적용]을 다시 눌러 주세요.</string>

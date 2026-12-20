@@ -282,7 +282,9 @@
     "methods": [
       "availableReleaseDisplaysVersionAndOpensThatRelease",
       "checkingPreventsDuplicateTap",
-      "failedLookupKeepsManualReleaseLinkAndRetryAvailable"
+      "failedLookupKeepsManualReleaseLinkAndRetryAvailable",
+      "homeNoticePrecedesStatusAndDismissalOnlyHidesThatVersion",
+      "latestReleaseShowsOneInstalledVersionAndCheckAction"
     ]
   },
   "io.github.hoons1994.shuttersoundzero.ui.settings.SettingsAccessibilityInstrumentedTest": {

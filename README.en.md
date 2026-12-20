@@ -68,4 +68,4 @@ Android or One UI may suppress repeated heads-up pop-ups. Check the notification
 
 When the app opens, it checks GitHub for the latest stable release. If a newer version is available, a notice on the home screen links to that release. Navigating between screens in the same session does not repeat the automatic check, and the app does not periodically check while closed.
 
-You can also check manually under **App updates** in Settings. An automatic check failure does not show an error pop-up on the home screen; retry from Settings or open GitHub Releases directly. The app does not download or install APKs. You choose when to download and install an update.
+Closing the card at the top of Home hides it for that version only. The blue dot stays on the Settings icon. Open **Settings → About → App updates** to see the installed version and update status. An automatic check failure does not show an error pop-up on the home screen; retry from Settings or open GitHub Releases directly. The app does not download or install APKs. You choose when to download and install an update.

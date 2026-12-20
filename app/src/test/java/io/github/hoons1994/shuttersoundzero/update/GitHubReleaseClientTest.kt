@@ -43,6 +43,18 @@ class GitHubReleaseClientTest {
         assertEquals("https://github.com/hoons1994/ShutterSoundZero/releases/tag/v1.5.14", release.pageUrl)
     }
 
+    @Test fun summaryUsesOnlyTheIntroAndNeverChangesTheValidatedDestination() {
+        fun parse(notes: String) = GitHubReleaseClient.parseLatest(
+            org.json.JSONObject(valid).put("body", notes).toString()
+        )
+        val result = parse("# v1.5.14\r\n\r\n**새 기능** 안내\r\n다음 줄\r\n\r\n## 주요 변경 사항\r\n- 상세")
+        assertEquals("새 기능 안내 다음 줄", result.summary)
+        assertEquals("https://github.com/hoons1994/ShutterSoundZero/releases/tag/v1.5.14", result.pageUrl)
+        assertNull(parse("# v1.5.14\n\n## 주요 변경 사항\n- 항목").summary)
+        assertNull(parse("[link](https://example.com)").summary)
+        assertNull(GitHubReleaseClient.parseLatest(valid).summary)
+    }
+
     @Test fun draftAndPrereleaseAreRejected() {
         for (field in listOf("draft", "prerelease")) {
             val error = assertThrows(UpdateCheckException::class.java) {

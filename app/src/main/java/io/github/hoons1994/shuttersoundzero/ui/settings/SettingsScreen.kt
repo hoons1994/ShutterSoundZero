@@ -431,8 +431,6 @@ fun SettingsScreen(
                         }
                     }
                 )
-                RowDivider()
-                AppUpdateSection(currentVersion = versionName)
             }
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -468,16 +466,9 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            SettingsHelpSection()
-
-            Spacer(modifier = Modifier.height(24.dp))
-
             GroupLabel(stringResource(R.string.settings_about))
             SettingsCard {
-                InfoRow(
-                    title = stringResource(R.string.settings_version),
-                    subtitle = versionName
-                )
+                AppUpdateSection(currentVersion = versionName, owner = viewModelStoreOwner)
                 RowDivider()
                 InfoRow(
                     title = stringResource(R.string.settings_developer),
@@ -490,6 +481,10 @@ fun SettingsScreen(
                     onClick = { showLicenseDialog = true }
                 )
             }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            SettingsHelpSection()
 
             Spacer(modifier = Modifier.height(32.dp))
         }

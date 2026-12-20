@@ -14,6 +14,10 @@ import kotlinx.coroutines.CancellationException
 class PreferencesRepository(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
 
+    internal var dismissedUpdateTag: String?
+        get() = prefs.getString(KEY_DISMISSED_UPDATE, null)
+        set(value) = prefs.edit { putString(KEY_DISMISSED_UPDATE, value) }
+
     var appThemeMode: AppThemeMode
         get() = AppThemeMode.fromStoredValue(prefs.getString(KEY_APP_THEME_MODE, null))
         set(value) = prefs.edit { putString(KEY_APP_THEME_MODE, value.name) }
@@ -344,6 +348,7 @@ class PreferencesRepository(context: Context) {
         private const val KEY_PAIRING_AUTHENTICATED = "pairing_authenticated"
         private val PAIRING_SETUP_LOCK = Any()
         private const val KEY_APP_LOCK_ENABLED = "app_lock_enabled"
+        private const val KEY_DISMISSED_UPDATE = "dismissed_update_tag"
         private const val KEY_APP_THEME_MODE = "app_theme_mode"
         @Volatile
         private var INSTANCE: PreferencesRepository? = null

@@ -141,12 +141,13 @@
     <string name="csc_state_retry">状態を再確認</string>
     <string name="settings_launch_failed">設定画面を開けません。端末の設定から該当する項目を開いてください。</string>
     <string name="app_update_title">アプリの更新</string>
-    <string name="app_update_current_version">現在のバージョン：%1$s</string>
-    <string name="app_update_idle">最新の正式版があるか確認できます。</string>
     <string name="app_update_check">更新を確認</string>
     <string name="app_update_checking">確認中…</string>
-    <string name="app_update_available">新しいバージョン %1$s があります。</string>
-    <string name="app_update_latest">最新の正式版（%1$s）です。</string>
+    <string name="app_update_available">新しいバージョン · %1$s</string>
+    <string name="app_update_new">新版あり</string>
+    <string name="app_update_latest">最新版</string>
+    <string name="app_update_dismiss">このバージョンの案内をホームで非表示にする</string>
+    <string name="app_update_summary">GitHubで変更内容を確認できます。</string>
     <string name="app_update_installed_newer">現在のバージョンは最新の正式版 %1$s より新しいものです。</string>
     <string name="app_update_network_failed">更新を確認できませんでした。インターネット接続を確認して、もう一度お試しください。</string>
     <string name="app_update_rate_limited">GitHubのリクエスト上限に達しました。しばらく待って再試行するか、リリースページを開いてください。</string>

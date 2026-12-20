@@ -141,12 +141,13 @@
     <string name="csc_state_retry">Check again</string>
     <string name="settings_launch_failed">Could not open that settings screen. Open the relevant option in your phone settings.</string>
     <string name="app_update_title">App updates</string>
-    <string name="app_update_current_version">Current version: %1$s</string>
-    <string name="app_update_idle">Check whether a newer stable version is available.</string>
     <string name="app_update_check">Check for updates</string>
     <string name="app_update_checking">Checking…</string>
-    <string name="app_update_available">Version %1$s is available.</string>
-    <string name="app_update_latest">You have the latest stable version (%1$s).</string>
+    <string name="app_update_available">Update available · %1$s</string>
+    <string name="app_update_new">New version</string>
+    <string name="app_update_latest">Up to date</string>
+    <string name="app_update_dismiss">Hide this version on Home</string>
+    <string name="app_update_summary">See what changed on GitHub.</string>
     <string name="app_update_installed_newer">Your installed version is newer than the latest stable release (%1$s).</string>
     <string name="app_update_network_failed">Could not check for updates. Check your internet connection and try again.</string>
     <string name="app_update_rate_limited">GitHub’s request limit was reached. Try again later or open the releases page.</string>

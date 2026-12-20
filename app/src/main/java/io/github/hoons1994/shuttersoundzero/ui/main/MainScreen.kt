@@ -76,6 +76,7 @@ fun MainScreen(
     onPairingRecoveryHandled: () -> Unit = {},
     setupGuideRequested: Boolean = false,
     onSetupGuideHandled: () -> Unit = {},
+    updateAvailable: Boolean = false,
     updateNotice: @Composable () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -353,6 +354,7 @@ fun MainScreen(
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         HomeContent(
+            updateAvailable = updateAvailable,
             updateNotice = updateNotice,
             uiState = uiState,
             onSettingsClick = { onItemClick(Settings) },

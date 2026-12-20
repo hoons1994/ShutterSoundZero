@@ -213,7 +213,6 @@
     <string name="settings_disable_developer">開発者向けオプションをオフにする</string>
     <string name="settings_disable_developer_hint">開発者向けオプションを使い終わった場合のみ</string>
     <string name="settings_about">アプリ情報</string>
-    <string name="settings_version">バージョン</string>
     <string name="settings_developer">開発者</string>
     <string name="settings_licenses">オープンソースライセンス</string>
     <string name="wireless_reapply_help">シャッター音の設定を再適用する間だけ必要です。\n\nオンにしてアプリに戻り、「シャッター音の設定を再適用」をもう一度タップしてください。</string>
