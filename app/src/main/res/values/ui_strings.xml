@@ -74,7 +74,7 @@
     <string name="guide_wireless_title">2/3 · 무선 디버깅 켜기</string>
     <string name="guide_wireless_body">1. Wi-Fi에 연결해 주세요.\n2. 아래 [무선 디버깅 켜기]를 누릅니다.\n3. 개발자 옵션에서 [무선 디버깅]을 켜고, 허용 여부를 물으면 [허용]을 누릅니다.\n4. 이 앱으로 돌아오세요. 다음 단계를 안내합니다.</string>
     <string name="guide_pairing_title">3/3 · 코드로 연결하기</string>
-    <string name="guide_pairing_body">1. 아래 [연결 안내 시작]을 누릅니다.\n2. 무선 디버깅에서 [페어링 코드로 기기 페어링]을 누릅니다.\n3. 6자리 코드 창을 열어 둔 채 ShutterSoundZero 알림의 [코드 입력]을 누릅니다.\n4. 화면에 표시된 6자리 코드를 입력합니다.\n\n알림이 보이지 않으면 앱으로 돌아와 [코드 입력]을 누르세요. 연결되면 요청한 카메라 설정을 자동으로 적용합니다.</string>
+    <string name="guide_pairing_body">1. 아래 [연결 안내 시작]을 누릅니다.\n2. 무선 디버깅에서 [페어링 코드로 기기 페어링]을 누릅니다.\n3. 코드 창을 닫지 말고 화면 위에서 아래로 쓸어내리세요. ShutterSoundZero 알림을 펼쳐 [코드 입력]을 누릅니다.\n4. 화면에 표시된 6자리 코드를 입력합니다.\n\n알림이 보이지 않으면 앱으로 돌아와 [코드 입력]을 누르세요. 연결되면 요청한 카메라 설정을 자동으로 적용합니다.</string>
     <string name="guide_apply_title">3/3 · 카메라 무음 다시 적용</string>
     <string name="guide_apply_body">기존 연결 권한이 남아 있어 새 페어링 코드를 입력할 필요가 없습니다.\n\n아래 [다시 적용하기]를 누르면 무음 설정을 적용합니다. 완료하면 무선 디버깅을 자동으로 끄려고 시도합니다. 연결이 만료된 경우에는 코드로 다시 연결하도록 안내합니다.</string>
     <string name="guide_restore_title">3/3 · 카메라 설정 복원</string>
@@ -88,9 +88,13 @@
     <string name="setup_apply_camera">카메라 무음 적용</string>
     <string name="setup_apply_automatic">연결에 성공하면 앱이 자동으로 적용하고 마무리합니다.</string>
     <string name="setup_code_accepted">코드 인증은 완료됐지만 연결 또는 설정 적용을 마치지 못했습니다. 무선 디버깅을 켠 뒤 [연결·설정 재시도]를 눌러 주세요.</string>
-    <string name="setup_popup_question">간략한 팝업을 사용 중인가요?</string>
-    <string name="setup_popup_detail">ShutterSoundZero만 [자세한 팝업]으로 바꾸면 6자리 [코드 입력] 버튼을 바로 사용할 수 있습니다.</string>
-    <string name="setup_open_popup">알림 팝업 설정 열기</string>
+    <string name="reconnect_mute_hint">재설치 없이 새 코드로 연결하고 카메라 무음을 적용합니다.</string>
+    <string name="reconnect_restore_hint">재설치 없이 새 코드로 연결하고 촬영음을 기본 설정으로 되돌립니다.</string>
+    <string name="pairing_port_lost">페어링 코드 창을 더 이상 감지할 수 없습니다</string>
+    <string name="pairing_port_lost_help">[페어링 코드로 기기 페어링]을 다시 열고 그대로 두세요. 알림창을 내려 이 알림을 펼친 뒤 [코드 입력]을 누르세요.</string>
+    <string name="setup_popup_question">코드 입력 버튼이 안 보이나요?</string>
+    <string name="setup_popup_detail">자세한 팝업이 없어도 됩니다. 코드 창을 열어 둔 채 알림창을 내리고 ShutterSoundZero 알림을 펼쳐 [코드 입력]을 누르세요.</string>
+    <string name="setup_open_popup">알림 설정 열기</string>
     <string name="status_done">완료</string>
     <string name="step_check">이 단계를 다시 확인해 주세요.</string>
     <string name="volume_slider">시스템 음량 조절</string>
@@ -144,8 +148,8 @@
     <string name="report_deleting">진단 로그를 지우는 중...</string>
     <string name="report_delete">진단 로그 지우기</string>
     <string name="report_send">이메일로 보내기</string>
-    <string name="support_popup_title">알림 팝업 자세히 보기</string>
-    <string name="support_popup_body">간략한 팝업을 사용 중이라면 ShutterSoundZero만 자세한 팝업으로 바꿔 6자리 코드를 더 편하게 입력할 수 있습니다.</string>
+    <string name="support_popup_title">페어링 알림 설정</string>
+    <string name="support_popup_body">코드 창을 열어 둔 채 알림창을 내리고 ShutterSoundZero 알림을 펼치세요. 알림이 없으면 여기서 알림 허용 여부를 확인하세요.</string>
     <string name="accessibility_app_notifications">앱 알림 설정 열기</string>
     <string name="support_contact">사용 문의</string>
     <string name="support_contact_chat">카카오톡 오픈채팅으로 개발자에게 문의하기</string>

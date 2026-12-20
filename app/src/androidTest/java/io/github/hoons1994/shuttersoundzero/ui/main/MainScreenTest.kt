@@ -90,6 +90,18 @@ class MainScreenTest {
         composeTestRule.runOnIdle { assertEquals(1, clicks) }
     }
 
+    @Test fun reconnectWithExistingPermissionStillShowsCodeEntryAndNotificationHelp() {
+        showHome(MainUiState(
+            isDeveloperOptionsEnabled = true,
+            isWirelessDebuggingEnabled = true,
+            hasCscPermission = true,
+            isCscMuted = false,
+            pendingPairingTarget = true
+        ))
+        composeTestRule.onNodeWithText(targetString(R.string.setup_use_code)).assertExists()
+        composeTestRule.onNodeWithText(targetString(R.string.setup_open_popup)).assertHasClickAction()
+    }
+
     @Test fun pendingRestoreShowsRestoreAsUnfinishedWhileCameraIsMuted() {
         showHome(MainUiState(
             isDeveloperOptionsEnabled = true,

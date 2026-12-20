@@ -296,6 +296,20 @@ fun SettingsScreen(
                     )
                 }
                 RowDivider()
+                val reconnectTarget = prefs.pendingPairingTarget ?: true
+                ClickableRow(
+                    title = stringResource(R.string.recovery_reconnect),
+                    subtitle = stringResource(
+                        if (reconnectTarget) R.string.reconnect_mute_hint else R.string.reconnect_restore_hint
+                    ),
+                    onClick = {
+                        if (!operationState.isReapplyInProgress && !operationState.isRestoreInProgress) {
+                            cameraSettingsViewModel.cancelPermissionRecovery()
+                            onPairingRecoveryRequested(reconnectTarget)
+                        }
+                    }
+                )
+                RowDivider()
                 InfoRow(
                     title = stringResource(R.string.settings_usage),
                     subtitle = stringResource(R.string.settings_wireless_hint)

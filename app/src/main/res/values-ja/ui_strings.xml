@@ -4,7 +4,7 @@
     <string name="guide_wireless_title">2/3 · ワイヤレスデバッグを有効にする</string>
     <string name="guide_wireless_body">1. Wi-Fiに接続してください。\n2. 下の［ワイヤレスデバッグを有効にする］を押します。\n3. 開発者向けオプションで［ワイヤレスデバッグ］を有効にし、確認が出たら［許可］を押します。\n4. このアプリに戻ると次の手順が表示されます。</string>
     <string name="guide_pairing_title">3/3 · コードで接続する</string>
-    <string name="guide_pairing_body">1. 下の［接続ガイドを開始］を押します。\n2. ワイヤレスデバッグで［ペア設定コードによるデバイスのペア設定］を押します。\n3. 6桁のコード画面を開いたまま、ShutterSoundZero通知の［コード入力］を押します。\n4. 表示された6桁のコードを入力します。\n\n通知が見つからない場合はアプリに戻って［コード入力］を押してください。接続後、指定したカメラ設定を自動で適用します。</string>
+    <string name="guide_pairing_body">1. 下の［接続ガイドを開始］を押します。\n2. ワイヤレスデバッグで［ペア設定コードによるデバイスのペア設定］を押します。\n3. コード画面を閉じずに上から下にスワイプし、ShutterSoundZeroの通知を展開して［コード入力］を押します。\n4. 表示された6桁のコードを入力します。\n\n通知が見つからない場合はアプリに戻って［コード入力］を押してください。接続後、指定したカメラ設定を自動で適用します。</string>
     <string name="guide_apply_title">3/3 · カメラ消音を再適用</string>
     <string name="guide_apply_body">既存の接続権限が残っているため、新しいペア設定コードは不要です。\n\n下の［再適用］を押すと消音を適用します。完了後、ワイヤレスデバッグの自動無効化を試みます。接続が失効している場合は、再接続を案内します。</string>
     <string name="guide_restore_title">3/3 · カメラ設定を復元</string>
@@ -88,9 +88,13 @@
     <string name="setup_apply_camera">シャッター音の強制設定を解除</string>
     <string name="setup_apply_automatic">接続に成功すると、自動で設定を適用して終了します。</string>
     <string name="setup_code_accepted">コードは認証済みですが、接続または設定を完了できませんでした。ワイヤレスデバッグをオンにして「接続と設定を再試行」をタップしてください。</string>
-    <string name="setup_popup_question">簡易ポップアップをお使いですか？</string>
-    <string name="setup_popup_detail">ShutterSoundZeroの通知だけを詳細表示にすると、通知から6桁のコードを入力しやすくなります。</string>
-    <string name="setup_open_popup">通知のポップアップ設定を開く</string>
+    <string name="reconnect_mute_hint">再インストールせずに新しいコードで再接続し、カメラを無音にします。</string>
+    <string name="reconnect_restore_hint">再インストールせずに新しいコードで再接続し、シャッター音を初期設定に戻します。</string>
+    <string name="pairing_port_lost">ペア設定コードの画面を検出できなくなりました</string>
+    <string name="pairing_port_lost_help">［ペア設定コードによるデバイスのペア設定］を開き直し、そのまま上から下にスワイプしてこの通知を展開し、［コードを入力］を押してください。</string>
+    <string name="setup_popup_question">コード入力ボタンが見つかりませんか？</string>
+    <string name="setup_popup_detail">ポップアップは不要です。コード画面を開いたまま上から下にスワイプし、ShutterSoundZeroの通知を展開して［コードを入力］を押してください。</string>
+    <string name="setup_open_popup">通知設定を開く</string>
     <string name="status_done">完了</string>
     <string name="step_check">この手順をもう一度確認してください。</string>
     <string name="volume_slider">システム音量を調整</string>
@@ -144,8 +148,8 @@
     <string name="report_deleting">診断ログを削除中…</string>
     <string name="report_delete">診断ログを削除</string>
     <string name="report_send">メールで送る</string>
-    <string name="support_popup_title">通知のポップアップを詳しく表示</string>
-    <string name="support_popup_body">簡易ポップアップをお使いの場合、ShutterSoundZeroだけを詳細表示にすると6桁のコードを入力しやすくなります。</string>
+    <string name="support_popup_title">ペアリングの通知設定</string>
+    <string name="support_popup_body">コード画面を閉じずに上から下にスワイプしてShutterSoundZeroの通知を展開してください。通知がない場合はここで通知の許可を確認してください。</string>
     <string name="accessibility_app_notifications">アプリの通知設定を開く</string>
     <string name="support_contact">使い方のお問い合わせ</string>
     <string name="support_contact_chat">開発者にKakaoTalkのオープンチャットで問い合わせる</string>

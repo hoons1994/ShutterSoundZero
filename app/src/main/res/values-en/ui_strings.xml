@@ -4,7 +4,7 @@
     <string name="guide_wireless_title">2/3 · Enable Wireless debugging</string>
     <string name="guide_wireless_body">1. Connect to Wi-Fi.\n2. Tap [Enable Wireless debugging] below.\n3. Turn on [Wireless debugging] in Developer options and tap [Allow] if asked.\n4. Return to this app for the next step.</string>
     <string name="guide_pairing_title">3/3 · Connect with a code</string>
-    <string name="guide_pairing_body">1. Tap [Start connection guide] below.\n2. In Wireless debugging, tap [Pair device with pairing code].\n3. Leave the 6-digit code window open and tap [Enter code] in the ShutterSoundZero notification.\n4. Enter the displayed 6-digit code.\n\nIf the notification is missing, return to the app and tap [Enter code]. Once connected, the requested camera setting is applied automatically.</string>
+    <string name="guide_pairing_body">1. Tap [Start connection guide] below.\n2. In Wireless debugging, tap [Pair device with pairing code].\n3. Keep the code window open. Swipe down from the top, expand the ShutterSoundZero notification and tap [Enter code].\n4. Enter the displayed 6-digit code.\n\nIf the notification is missing, return to the app and tap [Enter code]. Once connected, the requested camera setting is applied automatically.</string>
     <string name="guide_apply_title">3/3 · Reapply camera mute</string>
     <string name="guide_apply_body">The existing connection permission is still available, so you do not need a new pairing code.\n\nTap [Reapply] below to apply camera mute. The app will then try to turn Wireless debugging off. If the connection has expired, you will be guided through pairing again.</string>
     <string name="guide_restore_title">3/3 · Restore camera settings</string>
@@ -88,9 +88,13 @@
     <string name="setup_apply_camera">Disable forced shutter sound</string>
     <string name="setup_apply_automatic">After connecting, the app applies the setting and finishes setup automatically.</string>
     <string name="setup_code_accepted">The code was verified, but the connection or camera setting could not be completed. Turn on wireless debugging and tap Retry connection and setup.</string>
-    <string name="setup_popup_question">Using brief pop-up notifications?</string>
-    <string name="setup_popup_detail">Switch ShutterSoundZero to detailed pop-ups to make the Enter code button easier to reach.</string>
-    <string name="setup_open_popup">Open notification pop-up settings</string>
+    <string name="reconnect_mute_hint">Reconnect with a new code and mute the camera without reinstalling.</string>
+    <string name="reconnect_restore_hint">Reconnect with a new code and restore the default shutter sound without reinstalling.</string>
+    <string name="pairing_port_lost">Pairing code window no longer detected</string>
+    <string name="pairing_port_lost_help">Reopen [Pair device with pairing code] and leave it open. Swipe down, expand this notification and tap [Enter code].</string>
+    <string name="setup_popup_question">Cannot find Enter code?</string>
+    <string name="setup_popup_detail">No pop-up is needed. Keep the code window open, swipe down from the top, expand the ShutterSoundZero notification and tap [Enter code].</string>
+    <string name="setup_open_popup">Open notification settings</string>
     <string name="status_done">Done</string>
     <string name="step_check">Check this step again.</string>
     <string name="volume_slider">Adjust system volume</string>
@@ -144,8 +148,8 @@
     <string name="report_deleting">Deleting diagnostic log…</string>
     <string name="report_delete">Delete diagnostic log</string>
     <string name="report_send">Send by email</string>
-    <string name="support_popup_title">Notification pop-up details</string>
-    <string name="support_popup_body">If you use brief pop-ups, switch just ShutterSoundZero to detailed pop-ups to make entering the six-digit code easier.</string>
+    <string name="support_popup_title">Pairing notifications</string>
+    <string name="support_popup_body">Keep the code window open, swipe down and expand the ShutterSoundZero notification. If it is missing, check notification permissions here.</string>
     <string name="accessibility_app_notifications">Open app notification settings</string>
     <string name="support_contact">Ask a question</string>
     <string name="support_contact_chat">Contact the developer via KakaoTalk Open Chat</string>

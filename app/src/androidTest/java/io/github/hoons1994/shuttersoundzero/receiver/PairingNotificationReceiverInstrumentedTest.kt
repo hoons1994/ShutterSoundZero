@@ -24,6 +24,14 @@ import org.junit.runner.RunWith
 class PairingNotificationReceiverInstrumentedTest {
     private val sessionId = "test-session"
 
+    @Test fun lostPortExplainsHowToReopenTheCodeWindowWithoutOfferingStaleInput() {
+        val notification = PairingNotificationHelper.buildPairingNotification(
+            baseContext, sessionId = sessionId, state = PairingNotificationState.PORT_LOST
+        )
+        assertTrue(notification.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString().contains("다시 열"))
+        assertFalse(notification.actions.orEmpty().any { !it.remoteInputs.isNullOrEmpty() })
+    }
+
     @Test fun discoveryTimeoutExplainsThatTheCodeMustBeSubmittedAgain() {
         val context = baseContext
         val notification = PairingNotificationHelper.buildPairingNotification(
