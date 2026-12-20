@@ -6,6 +6,7 @@ import io.github.hoons1994.shuttersoundzero.core.adb.PairingDiscoverySource
 internal class PairingNotificationRefreshState {
     sealed interface Update {
         data class Setup(val state: PairingSetupState) : Update
+        data object PortLost : Update
         data object PortDiscovered : Update
         data class DiscoveryFailed(val errorCode: Int) : Update
     }
@@ -41,8 +42,9 @@ internal class PairingNotificationRefreshState {
     }
 
     fun portLost() {
-        // Render from the manager's latest port, just as for a discovery callback.
-        portDiscovered()
+        if (discoveryUpdate !is Update.DiscoveryFailed) {
+            discoveryUpdate = Update.PortLost
+        }
     }
 
     fun clearDiscovery() {

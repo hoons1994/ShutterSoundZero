@@ -4,7 +4,7 @@
     <string name="guide_wireless_title">2/3 · ワイヤレスデバッグを有効にする</string>
     <string name="guide_wireless_body">1. 下の［ワイヤレスデバッグをオンにする］を押します。\n2. 開発者向けオプションで［ワイヤレスデバッグ］を有効にし、確認が出たら［許可］を押します。\n3. このアプリに戻ると次の手順が表示されます。</string>
     <string name="guide_pairing_title">3/3 · コードで接続する</string>
-    <string name="guide_pairing_body">1. ［%1$s］をタップし、ワイヤレスデバッグで［ペア設定コードによるデバイスのペア設定］を開きます。\n2. コード画面を閉じずに、画面上部から通知パネルを開きます。\n3. ShutterSoundZeroの通知で［%2$s］をタップし、6桁の数字を入力します。\n\n通知が見つからない場合は、アプリのホームで［%3$s］をタップしてください。接続後に設定が自動で適用されます。</string>
+    <string name="guide_pairing_body">1. ［%1$s］をタップし、ワイヤレスデバッグで［ペア設定コードによるデバイスのペア設定］を開きます。\n2. コード画面を閉じずに、画面上部から通知パネルを開きます。\n3. ShutterSoundZeroの通知を展開し、［%2$s］をタップし、6桁の数字を入力します。\n\n通知が見つからない場合は、アプリのホームで［%3$s］をタップしてください。接続後に設定が自動で適用されます。</string>
     <string name="guide_apply_title">3/3 · カメラ消音を再適用</string>
     <string name="guide_apply_body">［%1$s］をタップすると消音設定を適用し、ワイヤレスデバッグの自動無効化を試みます。接続が失効した場合にのみ、新しいコードの入力を案内します。</string>
     <string name="guide_restore_title">3/3 · カメラ設定を復元</string>
@@ -100,9 +100,13 @@
     <string name="setup_apply_camera">シャッター音の強制設定を解除</string>
     <string name="setup_apply_automatic">接続後に自動で実行されます。</string>
     <string name="setup_code_accepted">コードの認証は完了しています。ワイヤレスデバッグをオンにして、接続と設定を再試行してください。</string>
-    <string name="setup_popup_question">簡易ポップアップをお使いですか？</string>
-    <string name="setup_popup_detail">ShutterSoundZeroの通知だけを詳細表示にすると、通知から6桁のコードを入力しやすくなります。</string>
-    <string name="setup_open_popup">通知のポップアップ設定を開く</string>
+    <string name="reconnect_mute_hint">再インストールせずに新しいコードで再接続し、カメラを無音にします。</string>
+    <string name="reconnect_restore_hint">再インストールせずに新しいコードで再接続し、シャッター音を初期設定に戻します。</string>
+    <string name="pairing_port_lost">ペア設定コードの画面を検出できなくなりました</string>
+    <string name="pairing_port_lost_help">［ペア設定コードによるデバイスのペア設定］を開き直し、そのまま上から下にスワイプしてこの通知を展開し、［コードを入力］を押してください。</string>
+    <string name="setup_popup_question">コード入力ボタンが見つかりませんか？</string>
+    <string name="setup_popup_detail">ポップアップは不要です。コード画面を開いたまま上から下にスワイプし、ShutterSoundZeroの通知を展開して［コードを入力］を押してください。</string>
+    <string name="setup_open_popup">通知設定を開く</string>
     <string name="status_done">完了</string>
     <string name="step_check">上の案内を確認してください。</string>
     <string name="volume_slider">システム音量を調整</string>
@@ -130,7 +134,7 @@
     <string name="faq_code_question">ペア設定コードが見えません。</string>
     <string name="faq_code_answer">Galaxyのテーマが暗い色の場合、6桁のコードが見えにくいことがあります。標準または明るいテーマに変更し、ペア設定画面を開き直してみてください。</string>
     <string name="faq_update_question">One UIやAndroidの更新後に再設定は必要ですか？</string>
-    <string name="faq_update_answer">カメラ設定がリセットされた場合は、ワイヤレスデバッグをオンにし「シャッター音の設定を再適用」をタップしてください。ブロックされる場合は端末のセキュリティ設定で自動ブロッカーを一時的にオフにし、作業後はワイヤレスデバッグをオフにして自動ブロッカーを再びオンにしてください。ペア設定が失効すると、ワイヤレスデバッグがオンでも接続できません。接続エラーが続く場合は「6桁のコードで再接続」を選んでください。正常に動作していれば再設定は不要です。</string>
+    <string name="faq_update_answer">カメラ設定がリセットされた場合は、ワイヤレスデバッグをオンにし「シャッター音の設定を再適用」をタップしてください。ブロックされる場合は端末のセキュリティ設定で自動ブロッカーを一時的にオフにし、作業後はワイヤレスデバッグをオフにして自動ブロッカーを再びオンにしてください。ペア設定が失効すると、ワイヤレスデバッグがオンでも接続できません。接続エラーが続く場合はアプリの設定から「6桁のコードで再接続」を選んでください。正常に動作していれば再設定は不要です。</string>
     <string name="faq_reboot_question">再起動後も設定は残りますか？</string>
     <string name="faq_reboot_answer">通常の再起動では設定は保持されます。アプリが再起動後に状態を確認し、再設定が必要な場合だけお知らせします。</string>
     <string name="faq_app_update_question">アプリを更新したら再接続が必要ですか？</string>
@@ -162,8 +166,8 @@
     <string name="report_delete_body">この端末に保存された診断ログをすべて削除します。削除したログは復元できません。\n\n入力した説明とアプリの設定は残ります。</string>
     <string name="report_delete_confirm">すべて削除</string>
     <string name="report_send">メールを開く</string>
-    <string name="support_popup_title">通知のポップアップを詳しく表示</string>
-    <string name="support_popup_body">簡易ポップアップをお使いの場合、ShutterSoundZeroだけを詳細表示にすると6桁のコードを入力しやすくなります。</string>
+    <string name="support_popup_title">ペアリングの通知設定</string>
+    <string name="support_popup_body">コード画面を閉じずに上から下にスワイプしてShutterSoundZeroの通知を展開してください。通知がない場合はここで通知の許可を確認してください。</string>
     <string name="accessibility_app_notifications">アプリの通知設定を開く</string>
     <string name="support_contact">使い方のお問い合わせ</string>
     <string name="support_contact_chat">開発者にKakaoTalkのオープンチャットで問い合わせる</string>

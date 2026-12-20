@@ -50,6 +50,9 @@ class PairingNotificationRefreshStateTest {
     @Test fun lostPortRefreshIsDeferredDuringPairingAndCannotHideDiscoveryFailure() {
         refresh.portLost()
         assertNull(refresh.takeUpdate(blocked = true))
+        assertEquals(PairingNotificationRefreshState.Update.PortLost, refresh.takeUpdate(blocked = false))
+        refresh.portLost()
+        refresh.portDiscovered()
         assertEquals(PairingNotificationRefreshState.Update.PortDiscovered, refresh.takeUpdate(blocked = false))
         refresh.discoveryFailed(3)
         refresh.portLost()

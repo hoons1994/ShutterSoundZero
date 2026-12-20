@@ -1,5 +1,6 @@
 package io.github.hoons1994.shuttersoundzero.ui.notification
 
+import io.github.hoons1994.shuttersoundzero.logging.DiagnosticLogger
 import io.github.hoons1994.shuttersoundzero.data.withAppLanguage
 import android.app.Notification
 import android.Manifest
@@ -40,13 +41,47 @@ object PairingNotificationHelper {
         val bigText: String
     )
 
-    fun areNotificationsEnabled(context: Context): Boolean = try {
-        createNotificationChannel(context)
+    fun areNotificationsEnabled(context: Context): Boolean = checkNotificationAccess(context, createChannel = true)
+
+    private fun checkNotificationAccess(context: Context, createChannel: Boolean = false): Boolean = try {
+        if (createChannel) createNotificationChannel(context)
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channel = manager.getNotificationChannel(CHANNEL_ID)
-        channel != null && appNotificationsEnabled(context) && channel.importance != NotificationManager.IMPORTANCE_NONE
+        val blocked = when {
+            !appNotificationsEnabled(context) -> DiagnosticLogger.Stage.PAIRING_NOTIFICATIONS_BLOCKED
+            channel == null || channel.importance == NotificationManager.IMPORTANCE_NONE ->
+                DiagnosticLogger.Stage.PAIRING_CHANNEL_BLOCKED
+            else -> null
+        }
+        if (blocked != null) DiagnosticLogger.record(context, blocked, DiagnosticLogger.Outcome.INFO)
+        blocked == null
     } catch (_: RuntimeException) {
         false
+    }
+
+    // Track the action on the app's single pairing notification, not what System UI displayed.
+    private var codeActionPresent = false
+
+    internal fun recordPostedActions(context: Context, notification: Notification) {
+        recordCodeAction(context, notification.actions.orEmpty().any { !it.remoteInputs.isNullOrEmpty() })
+    }
+
+    internal fun recordNotificationRemoved(context: Context) = recordCodeAction(context, false)
+
+    @Synchronized
+    private fun recordCodeAction(context: Context, present: Boolean) {
+        if (codeActionPresent == present) return
+        codeActionPresent = present
+        val stage = if (present) {
+            DiagnosticLogger.Stage.PAIRING_CODE_ACTION_ADDED
+        } else {
+            DiagnosticLogger.Stage.PAIRING_CODE_ACTION_REMOVED
+        }
+        DiagnosticLogger.record(context, stage, DiagnosticLogger.Outcome.INFO)
+    }
+
+    internal fun recordPermissionDenied(context: Context) {
+        DiagnosticLogger.record(context, DiagnosticLogger.Stage.PAIRING_NOTIFICATIONS_BLOCKED, DiagnosticLogger.Outcome.INFO)
     }
 
     private fun appNotificationsEnabled(context: Context): Boolean =
@@ -223,6 +258,10 @@ object PairingNotificationHelper {
         val retryApply = state == PairingNotificationState.CONNECTION_RETRY ||
             state == PairingNotificationState.CAMERA_APPLY_FAILED ||
             (state == PairingNotificationState.LOCAL_NETWORK_PERMISSION_REQUIRED && canRetryApply)
+        val offerCode = !retryApply && pairingPort != null &&
+            state != PairingNotificationState.PAIRING_IDENTITY_FAILED &&
+            state != PairingNotificationState.LOCAL_NETWORK_PERMISSION_REQUIRED &&
+            state != PairingNotificationState.PORT_LOST
         if (retryApply) {
             builder.addAction(NotificationCompat.Action.Builder(
                 R.mipmap.ic_launcher,
@@ -230,8 +269,7 @@ object PairingNotificationHelper {
                 PendingIntent.getService(context, 3, PairingForegroundService.retryApplyIntent(context, sessionId),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             ).build())
-        } else if (pairingPort != null && state != PairingNotificationState.PAIRING_IDENTITY_FAILED &&
-            state != PairingNotificationState.LOCAL_NETWORK_PERMISSION_REQUIRED) {
+        } else if (offerCode) {
             builder.addAction(replyAction)
         }
         builder.addAction(cancelAction)
@@ -279,6 +317,7 @@ object PairingNotificationHelper {
             PairingNotificationState.LOCAL_NETWORK_PERMISSION_REQUIRED -> strings.getString(R.string.pairing_state_local_network_permission_required)
             PairingNotificationState.DISCOVERY_START_FAILED -> strings.getString(R.string.pairing_state_discovery_start_failed)
             PairingNotificationState.INVALID_PAIRING_CODE -> strings.getString(R.string.pairing_state_invalid_code)
+            PairingNotificationState.PORT_LOST -> strings.getString(R.string.pairing_port_lost)
             PairingNotificationState.DISCOVERY_WAITING -> strings.getString(R.string.pairing_state_discovery_waiting)
             PairingNotificationState.CAMERA_APPLY_FAILED -> strings.getString(R.string.pairing_state_camera_apply_failed)
             PairingNotificationState.CONNECTION_RETRY -> strings.getString(R.string.pairing_state_connection_retry)
@@ -301,6 +340,7 @@ object PairingNotificationHelper {
             PairingNotificationState.WIRELESS_DEBUGGING_STATE_UNKNOWN -> R.string.pairing_help_wireless_debugging_state_unknown
             PairingNotificationState.LOCAL_NETWORK_PERMISSION_REQUIRED -> R.string.pairing_help_local_network
             PairingNotificationState.DISCOVERY_START_FAILED -> R.string.pairing_help_discovery_restart
+            PairingNotificationState.PORT_LOST -> R.string.pairing_port_lost_help
             PairingNotificationState.DISCOVERY_WAITING -> R.string.pairing_help_discovery
             PairingNotificationState.INVALID_PAIRING_CODE -> R.string.pairing_help_invalid_code
             PairingNotificationState.CAMERA_APPLY_FAILED -> R.string.pairing_help_camera_apply
@@ -339,8 +379,11 @@ object PairingNotificationHelper {
             canRetryApply = canRetryApply
         )
         try {
+            if (!checkNotificationAccess(context)) return
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
+            recordPostedActions(context, notification)
         } catch (_: SecurityException) {
+            DiagnosticLogger.record(context, DiagnosticLogger.Stage.PAIRING_NOTIFICATION_POST_DENIED, DiagnosticLogger.Outcome.INFO)
         }
     }
 
@@ -379,6 +422,7 @@ object PairingNotificationHelper {
                 NOTIFICATION_ID,
                 buildProgressNotification(context)
             )
+            recordCodeAction(context, false)
         } catch (_: SecurityException) {
         }
     }
@@ -455,6 +499,7 @@ object PairingNotificationHelper {
     }
 
     fun cancelNotification(context: Context) {
+        recordCodeAction(context, false)
         try {
             NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
         } catch (_: Exception) {

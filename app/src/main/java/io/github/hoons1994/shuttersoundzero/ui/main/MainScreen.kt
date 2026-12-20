@@ -155,6 +155,7 @@ fun MainScreen(
         if (isGranted) {
             requestLocalNetworkAccess()
         } else {
+            PairingNotificationHelper.recordPermissionDenied(context)
             Toast.makeText(
                 context,
                 resources.getString(R.string.setup_notification_permission),
