@@ -41,7 +41,7 @@ To restore the original behavior, choose **Settings → Camera settings → Rest
 - **No code entry notification** — Allow app notifications and check the **Initial setup** channel. If the notification settings screen is unavailable, check notifications in the app’s info screen. While waiting for a code, tap **Continue pairing** on the home screen.
 - **Wireless debugging is blocked:** Check Wi-Fi and the security settings on your phone. If you temporarily disable Auto Blocker, turn wireless debugging off and re-enable Auto Blocker when finished.
 - **Setup stopped after the code was accepted** — Keep Wi-Fi and wireless debugging on. Tap **Retry connection and setup** to continue without entering the code again.
-- **Connection failed** — The app retries while the connection is starting. If authentication is rejected, automatic retries stop. If pairing has expired, choose **Reconnect with a six-digit code** in Settings or in the connection error dialog.
+- **Connection failed** — The app retries while the connection is starting. If authentication is rejected, automatic retries stop. If pairing has expired, choose **Restart pairing** in the connection error dialog. If you closed it, open Settings and select **Pair again via wireless debugging**.
 - **Credential errors keep returning:** Check your phone’s date and time first. If reconnecting does not help, **Settings → Advanced settings → Reset connection credentials** creates a new ADB key when you start pairing. You will need a new six-digit code.
 - **The shutter still sounds:** Check the phone’s sound mode and system volume, then try the default camera. In Sound mode, zero system volume can also make the shutter inaudible.
 

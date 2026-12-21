@@ -95,7 +95,7 @@ class SettingsScreenTest {
                 onIdentityRecoveryRequested = { error("Unexpected identity reset") }
             )
         }
-        composeTestRule.onNodeWithText(targetString(R.string.recovery_reconnect)).performScrollTo().performClick()
+        composeTestRule.onNodeWithText(targetString(R.string.settings_pair_again)).performScrollTo().performClick()
         composeTestRule.runOnIdle { check(requested) }
     }
 

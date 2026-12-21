@@ -177,8 +177,10 @@
   },
   "io.github.hoons1994.shuttersoundzero.ui.main.CameraMuteFailureDialogTest": {
     "methods": [
+      "closingConnectionFailureOnlyDismissesTheDialog",
       "connectionFailureStartsPairingRecovery",
       "discoveryFailureCanCheckSettingsBeforeRePairing",
+      "permissionFailureStillOpensPermissionSettings",
       "settingFailureDoesNotRequestAnotherPairing"
     ]
   },

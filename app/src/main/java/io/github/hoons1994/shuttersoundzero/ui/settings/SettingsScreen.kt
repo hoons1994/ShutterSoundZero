@@ -330,7 +330,7 @@ fun SettingsScreen(
                 RowDivider()
                 val reconnectTarget = prefs.pendingPairingTarget ?: true
                 ClickableRow(
-                    title = stringResource(R.string.recovery_reconnect),
+                    title = stringResource(R.string.settings_pair_again),
                     subtitle = stringResource(
                         if (reconnectTarget) R.string.reconnect_mute_hint else R.string.reconnect_restore_hint
                     ),
