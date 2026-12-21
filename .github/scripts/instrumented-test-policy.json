@@ -377,5 +377,11 @@
     "methods": [
       "resetRequiresConfirmationAndCancellationDoesNotRequestRecovery"
     ]
+  },
+  "io.github.hoons1994.shuttersoundzero.update.AppUpdateNotificationsTest": {
+    "methods": [
+      "dailyCheckIsUniqueRequiresNetworkAndCanBeCancelled",
+      "releaseNoticeHasASeparateChannelAndOpensTheTaggedRelease"
+    ]
   }
 }

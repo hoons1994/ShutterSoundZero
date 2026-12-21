@@ -140,6 +140,11 @@
     <string name="csc_state_unknown_guidance">Could not read the camera setting. Check the status again in the app.</string>
     <string name="csc_state_retry">Check again</string>
     <string name="settings_launch_failed">Could not open that settings screen. Open the relevant option in your phone settings.</string>
+    <string name="update_notifications_title">App update notifications</string>
+    <string name="update_notifications_hint">Check daily and notify me once per new version.</string>
+    <string name="update_notifications_blocked">Update notifications are blocked</string>
+    <string name="update_notifications_allow">Tap to allow notifications in system settings.</string>
+    <string name="update_notification_available">ShutterSoundZero %1$s is available</string>
     <string name="app_update_title">App updates</string>
     <string name="app_update_check">Check for updates</string>
     <string name="app_update_checking">Checking…</string>

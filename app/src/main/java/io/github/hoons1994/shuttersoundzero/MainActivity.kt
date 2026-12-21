@@ -38,6 +38,7 @@ import io.github.hoons1994.shuttersoundzero.ui.lock.AppLockScreen
 import io.github.hoons1994.shuttersoundzero.ui.onboarding.FirstRunNoticeDialog
 import io.github.hoons1994.shuttersoundzero.ui.main.MainScreenViewModel
 import io.github.hoons1994.shuttersoundzero.ui.settings.CameraSettingsOperationViewModel
+import io.github.hoons1994.shuttersoundzero.update.AppUpdateNotifications
 
 class MainActivity : ComponentActivity() {
 
@@ -109,6 +110,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         prefs.ensureInitialNoticeMigration()
+        AppUpdateNotifications.scheduleIfEnabled(this)
         showInitialNotice = !prefs.hasSeenInitialNotice
         prefs.ensureSoftwareUpdateBaseline(Build.FINGERPRINT)
         isAppUnlocked = !prefs.isAppLockEnabled || AppLockSession.isUnlocked

@@ -41,6 +41,18 @@ class AppUpdateRepositoryTest {
         assertEquals(UpdateStatus.INSTALLED_NEWER, AppUpdateRepository { release("v1.5.12") }.check("1.5.13").status)
     }
 
+    @Test fun backgroundAlertsRequireAnEnabledSwitchAndANewerUnannouncedRelease() {
+        val available = UpdateCheckResult(UpdateStatus.AVAILABLE, release("v1.6.12"))
+        assertTrue(available.shouldNotify(true, null))
+        assertTrue(available.shouldNotify(true, "v1.6.9"))
+        assertFalse(available.shouldNotify(false, null))
+        assertFalse(available.shouldNotify(true, "1.6.12"))
+        assertFalse(available.shouldNotify(true, "v1.6.12"))
+        assertFalse(available.shouldNotify(true, "v1.6.13"))
+        assertFalse(available.copy(status = UpdateStatus.UP_TO_DATE).shouldNotify(true, null))
+        assertFalse(available.copy(status = UpdateStatus.INSTALLED_NEWER).shouldNotify(true, null))
+    }
+
     @Test fun unknownInstalledVersionFailsBeforeNetworkRequest() = runTest {
         try {
             AppUpdateRepository { error("must not fetch") }.check("-")

@@ -14,6 +14,14 @@ import kotlinx.coroutines.CancellationException
 class PreferencesRepository(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
 
+    internal var appUpdateNotificationsEnabled: Boolean
+        get() = prefs.getBoolean(KEY_APP_UPDATE_NOTIFICATIONS, true)
+        set(value) = prefs.edit { putBoolean(KEY_APP_UPDATE_NOTIFICATIONS, value) }
+
+    internal var lastNotifiedUpdateTag: String?
+        get() = prefs.getString(KEY_NOTIFIED_UPDATE, null)
+        set(value) = prefs.edit { putString(KEY_NOTIFIED_UPDATE, value) }
+
     internal var dismissedUpdateTag: String?
         get() = prefs.getString(KEY_DISMISSED_UPDATE, null)
         set(value) = prefs.edit { putString(KEY_DISMISSED_UPDATE, value) }
@@ -348,6 +356,8 @@ class PreferencesRepository(context: Context) {
         private const val KEY_PAIRING_AUTHENTICATED = "pairing_authenticated"
         private val PAIRING_SETUP_LOCK = Any()
         private const val KEY_APP_LOCK_ENABLED = "app_lock_enabled"
+        private const val KEY_APP_UPDATE_NOTIFICATIONS = "app_update_notifications"
+        private const val KEY_NOTIFIED_UPDATE = "notified_update_tag"
         private const val KEY_DISMISSED_UPDATE = "dismissed_update_tag"
         private const val KEY_APP_THEME_MODE = "app_theme_mode"
         @Volatile

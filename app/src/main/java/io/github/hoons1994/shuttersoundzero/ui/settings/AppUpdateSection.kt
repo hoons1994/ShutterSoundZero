@@ -32,8 +32,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -46,14 +49,19 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.hoons1994.shuttersoundzero.AppDependencies
 import io.github.hoons1994.shuttersoundzero.R
+import io.github.hoons1994.shuttersoundzero.data.PreferencesRepository
 import io.github.hoons1994.shuttersoundzero.theme.StatusGreen
 import io.github.hoons1994.shuttersoundzero.ui.main.CardRadius
 import io.github.hoons1994.shuttersoundzero.ui.main.ScreenPadding
+import io.github.hoons1994.shuttersoundzero.update.AppUpdateNotifications
 import io.github.hoons1994.shuttersoundzero.update.LatestRelease
 import io.github.hoons1994.shuttersoundzero.update.RELEASES_PAGE
 import io.github.hoons1994.shuttersoundzero.update.UpdateCheckFailure
@@ -213,5 +221,42 @@ internal fun AppUpdateContent(
                 }
             }
         }
+    }
+}
+
+@Composable
+internal fun AppUpdateNotificationSettings(
+    prefs: PreferencesRepository,
+    handleSettingsLaunch: (Result<Unit>) -> Boolean
+) {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var enabled by remember(prefs) { mutableStateOf(prefs.appUpdateNotificationsEnabled) }
+    var blocked by remember { mutableStateOf(false) }
+    DisposableEffect(lifecycle, enabled, context) {
+        fun refresh() {
+            blocked = enabled && !AppUpdateNotifications.allowed(context)
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) refresh()
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    SwitchRow(
+        title = stringResource(R.string.update_notifications_title),
+        subtitle = stringResource(R.string.update_notifications_hint),
+        checked = enabled,
+        onCheckedChange = {
+            AppUpdateNotifications.setEnabled(context, it)
+            enabled = it
+        }
+    )
+    if (enabled && blocked) {
+        ClickableRow(
+            title = stringResource(R.string.update_notifications_blocked),
+            subtitle = stringResource(R.string.update_notifications_allow),
+            onClick = { handleSettingsLaunch(AppUpdateNotifications.openSettings(context)) }
+        )
     }
 }

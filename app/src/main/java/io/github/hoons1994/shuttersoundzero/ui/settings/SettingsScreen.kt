@@ -2,7 +2,6 @@ package io.github.hoons1994.shuttersoundzero.ui.settings
 
 import android.content.Context
 import android.content.ContextWrapper
-import android.content.pm.PackageManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -71,6 +70,7 @@ import io.github.hoons1994.shuttersoundzero.data.PreferencesRepository
 import io.github.hoons1994.shuttersoundzero.security.AppLockAuthenticator
 import io.github.hoons1994.shuttersoundzero.security.AppLockSession
 import io.github.hoons1994.shuttersoundzero.ui.notification.PairingNotificationHelper
+import io.github.hoons1994.shuttersoundzero.update.currentVersionName
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -470,6 +470,8 @@ fun SettingsScreen(
             SettingsCard {
                 AppUpdateSection(currentVersion = versionName, owner = viewModelStoreOwner)
                 RowDivider()
+                AppUpdateNotificationSettings(prefs, ::handleSettingsLaunch)
+                RowDivider()
                 InfoRow(
                     title = stringResource(R.string.settings_developer),
                     subtitle = "charmingcolor"
@@ -776,19 +778,6 @@ fun SettingsScreen(
             )
         }
     }
-}
-
-@Suppress("DEPRECATION")
-internal fun currentVersionName(context: Context): String {
-    val packageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        context.packageManager.getPackageInfo(
-            context.packageName,
-            PackageManager.PackageInfoFlags.of(0)
-        )
-    } else {
-        context.packageManager.getPackageInfo(context.packageName, 0)
-    }
-    return packageInfo.versionName ?: "-"
 }
 
 private fun Context.findActivity(): ComponentActivity? {

@@ -25,7 +25,7 @@ import io.github.hoons1994.shuttersoundzero.ui.settings.AppUpdateViewModel
 import io.github.hoons1994.shuttersoundzero.ui.settings.AvailableUpdateNotice
 import io.github.hoons1994.shuttersoundzero.data.PreferencesRepository
 import io.github.hoons1994.shuttersoundzero.update.UpdateStatus
-import io.github.hoons1994.shuttersoundzero.ui.settings.currentVersionName
+import io.github.hoons1994.shuttersoundzero.update.currentVersionName
 import io.github.hoons1994.shuttersoundzero.ui.settings.diagnosticPreviewViewModel
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel

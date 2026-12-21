@@ -140,6 +140,11 @@
     <string name="csc_state_unknown_guidance">カメラ設定を読み取れませんでした。アプリでもう一度確認してください。</string>
     <string name="csc_state_retry">状態を再確認</string>
     <string name="settings_launch_failed">設定画面を開けません。端末の設定から該当する項目を開いてください。</string>
+    <string name="update_notifications_title">アプリの更新通知</string>
+    <string name="update_notifications_hint">1日1回確認し、新しいバージョンごとに1回だけ通知します。</string>
+    <string name="update_notifications_blocked">更新通知がブロックされています</string>
+    <string name="update_notifications_allow">タップして端末の設定で通知を許可してください。</string>
+    <string name="update_notification_available">ShutterSoundZero %1$s が公開されました</string>
     <string name="app_update_title">アプリの更新</string>
     <string name="app_update_check">更新を確認</string>
     <string name="app_update_checking">確認中…</string>
