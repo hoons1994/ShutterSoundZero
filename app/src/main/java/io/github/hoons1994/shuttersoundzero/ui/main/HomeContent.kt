@@ -1,5 +1,7 @@
 package io.github.hoons1994.shuttersoundzero.ui.main
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -7,8 +9,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -21,6 +25,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -47,6 +53,7 @@ internal fun HomeContent(
     onOpenWirelessDebugging: () -> Unit = {},
     onRefreshCscState: () -> Unit = {},
     codePrompt: PairingCodePrompt? = null,
+    updateAvailable: Boolean = false,
     updateNotice: @Composable () -> Unit = {}
 ) {
     val homeStatus = if (codePrompt != null && !uiState.isCscChangeInProgress) {
@@ -60,8 +67,9 @@ internal fun HomeContent(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
     ) {
-        AppHeader(onSettingsClick = onSettingsClick)
+        AppHeader(onSettingsClick, updateAvailable)
         Spacer(modifier = Modifier.height(10.dp))
+        updateNotice()
         StatusHeroCard(
             status = homeStatus,
             uiState = uiState,
@@ -86,13 +94,12 @@ internal fun HomeContent(
         SystemVolumeCard(uiState.systemVolume, onSystemVolumeChange, onOpenSoundSettings)
         Spacer(modifier = Modifier.height(16.dp))
         HomeNoticeCard(status = homeStatus, onOpenCameraSettings = onSettingsClick)
-        updateNotice()
         Spacer(modifier = Modifier.height(28.dp))
     }
 }
 
 @Composable
-private fun AppHeader(onSettingsClick: () -> Unit) {
+private fun AppHeader(onSettingsClick: () -> Unit, updateAvailable: Boolean) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -113,12 +120,23 @@ private fun AppHeader(onSettingsClick: () -> Unit) {
             color = MaterialTheme.colorScheme.onBackground
         )
         Spacer(modifier = Modifier.width(8.dp))
-        IconButton(onClick = onSettingsClick) {
-            Icon(
-                imageVector = Icons.Default.Settings,
-                contentDescription = stringResource(R.string.action_settings),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        val updateLabel = stringResource(R.string.app_update_new)
+        IconButton(
+            onClick = onSettingsClick,
+            modifier = Modifier.semantics { if (updateAvailable) stateDescription = updateLabel }
+        ) {
+            Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = stringResource(R.string.action_settings),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (updateAvailable) {
+                    Box(Modifier.align(Alignment.TopEnd).size(12.dp)
+                        .background(MaterialTheme.colorScheme.background, CircleShape)
+                        .padding(2.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+                }
+            }
         }
     }
 }

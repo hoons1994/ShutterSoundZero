@@ -18,7 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -29,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -42,7 +40,6 @@ import androidx.compose.ui.unit.sp
 import io.github.hoons1994.shuttersoundzero.R
 import io.github.hoons1994.shuttersoundzero.data.SetupIssue
 import io.github.hoons1994.shuttersoundzero.data.isSetupTargetApplied
-import io.github.hoons1994.shuttersoundzero.service.NotificationRecovery
 import io.github.hoons1994.shuttersoundzero.service.PairingCodePrompt
 import io.github.hoons1994.shuttersoundzero.theme.StatusGreen
 import io.github.hoons1994.shuttersoundzero.ui.notification.PairingNotificationHelper
@@ -62,11 +59,13 @@ internal fun SetupProgressCard(
 ) {
     val context = LocalContext.current
     val issue = uiState.setupIssue
-    val developerOptionsComplete = uiState.isDeveloperOptionsEnabled
-    val wirelessComplete = developerOptionsComplete && uiState.isWirelessDebuggingEnabled == true
+    val step = uiState.currentSetupStep(codePrompt)
+    val developerOptionsComplete = step > 1
+    val wirelessComplete = step > 2
+    val applying = codePrompt?.applying == true
     // The OS permission can outlive an earlier pairing. A new request needs its own proof.
-    val pairingComplete = uiState.pendingPairingAuthenticated ||
-        (uiState.pendingPairingTarget == null && (uiState.hasCscPermission || issue == SetupIssue.CAMERA_APPLY))
+    val pairingComplete = applying || uiState.pendingPairingAuthenticated ||
+        (codePrompt == null && uiState.pendingPairingTarget == null && (uiState.hasCscPermission || issue == SetupIssue.CAMERA_APPLY))
     val targetMuted = uiState.pendingPairingTarget ?: true
     val applyComplete = pairingComplete && isSetupTargetApplied(
         uiState.hasCscPermission, uiState.isCscMuted, targetMuted
@@ -74,13 +73,13 @@ internal fun SetupProgressCard(
 
     val step1State = if (developerOptionsComplete) StepVisualState.COMPLETE else StepVisualState.CURRENT
     val step2State = when {
-        developerOptionsComplete && uiState.isWirelessDebuggingEnabled == null -> StepVisualState.ERROR
         wirelessComplete -> StepVisualState.COMPLETE
+        developerOptionsComplete && uiState.isWirelessDebuggingEnabled == null -> StepVisualState.ERROR
         developerOptionsComplete -> StepVisualState.CURRENT
         else -> StepVisualState.PENDING
     }
     val step3State = when {
-        uiState.pendingPairingAuthenticated -> StepVisualState.COMPLETE
+        applying || uiState.pendingPairingAuthenticated -> StepVisualState.COMPLETE
         !developerOptionsComplete -> StepVisualState.PENDING
         issue != null && issue != SetupIssue.CAMERA_APPLY && issue != SetupIssue.LOCAL_NETWORK_PERMISSION -> StepVisualState.ERROR
         pairingComplete -> StepVisualState.COMPLETE
@@ -88,12 +87,13 @@ internal fun SetupProgressCard(
         else -> StepVisualState.PENDING
     }
     val outcome = when {
+        applying -> StepVisualState.CURRENT
         !developerOptionsComplete -> StepVisualState.PENDING
         issue == SetupIssue.CAMERA_APPLY -> StepVisualState.ERROR
         issue == SetupIssue.LOCAL_NETWORK_PERMISSION && uiState.pendingPairingAuthenticated ->
             StepVisualState.ERROR
         applyComplete -> StepVisualState.COMPLETE
-        pairingComplete -> StepVisualState.CURRENT
+        pairingComplete && wirelessComplete -> StepVisualState.CURRENT
         else -> StepVisualState.PENDING
     }
 
@@ -135,14 +135,14 @@ internal fun SetupProgressCard(
                 number = 3,
                 title = stringResource(R.string.pairing_title_code_entry),
                 subtitle = when {
-                    codePrompt == null -> if (step3State == StepVisualState.ERROR) null else stringResource(R.string.setup_use_code)
-                    step3State == StepVisualState.ERROR && issue != null && !codePrompt.submitting &&
-                        codePrompt.recovery == NotificationRecovery.SEARCHING -> stringResource(issue.instruction())
+                    codePrompt == null && step3State == StepVisualState.CURRENT -> stringResource(R.string.setup_get_code)
+                    step3State == StepVisualState.ERROR && issue != null && codePrompt != null && !codePrompt.submitting &&
+                        (codePrompt.recovering || codePrompt.codeAvailable) -> stringResource(issue.instruction())
                     else -> null
                 },
                 state = step3State
             )
-            if (wirelessComplete && !pairingComplete && issue != SetupIssue.LOCAL_NETWORK_PERMISSION) {
+            if (wirelessComplete && !pairingComplete && codePrompt?.submitting != true && issue != SetupIssue.LOCAL_NETWORK_PERMISSION) {
                 NotificationPopupStyleHint(
                     onOpenSettings = {
                         if (PairingNotificationHelper.openNotificationSettings(context).isFailure) {
@@ -151,37 +151,16 @@ internal fun SetupProgressCard(
                     }
                 )
             }
-            // The result is automatic, not another step the user must perform.
-            HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.surfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_camera),
-                    contentDescription = null,
-                    tint = when (outcome) {
-                        StepVisualState.COMPLETE -> StatusGreen
-                        StepVisualState.ERROR -> MaterialTheme.colorScheme.error
-                        StepVisualState.CURRENT -> MaterialTheme.colorScheme.primary
-                        StepVisualState.PENDING -> MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    modifier = Modifier.size(32.dp).padding(5.dp)
-                )
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(if (targetMuted) R.string.setup_apply_camera else R.string.settings_restore),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                    Text(
-                        text = stringResource(when (outcome) {
-                            StepVisualState.COMPLETE -> R.string.status_done
-                            StepVisualState.ERROR -> R.string.setup_resume_step
-                            else -> R.string.setup_apply_automatic
-                        }),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (outcome == StepVisualState.ERROR) MaterialTheme.colorScheme.error
-                            else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
+            SetupStepRow(
+                number = 4,
+                title = stringResource(if (targetMuted) R.string.setup_apply_camera else R.string.settings_restore),
+                subtitle = stringResource(when {
+                    outcome == StepVisualState.ERROR -> R.string.setup_resume_step
+                    applying -> R.string.home_wait_apply
+                    else -> R.string.setup_apply_automatic
+                }),
+                state = outcome
+            )
         }
     }
 }
@@ -251,7 +230,7 @@ private fun SetupStepRow(
         StepVisualState.COMPLETE -> stringResource(R.string.status_done)
         StepVisualState.ERROR -> subtitle ?: stringResource(R.string.step_check)
         StepVisualState.CURRENT -> subtitle
-        StepVisualState.PENDING -> null
+        StepVisualState.PENDING -> if (number == 4) subtitle else null
     }
     val detailColor = when (state) {
         StepVisualState.COMPLETE -> StatusGreen
@@ -268,7 +247,7 @@ private fun SetupStepRow(
                 val center = 16.dp.toPx()
                 val x = if (layoutDirection == LayoutDirection.Ltr) center else size.width - center
                 if (number > 1) drawLine(connector, Offset(x, 0f), Offset(x, 4.dp.toPx()), 2.dp.toPx())
-                if (number < 3) drawLine(connector, Offset(x, 44.dp.toPx()), Offset(x, size.height), 2.dp.toPx())
+                if (number < 4) drawLine(connector, Offset(x, 44.dp.toPx()), Offset(x, size.height), 2.dp.toPx())
             }
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.Top
@@ -289,7 +268,7 @@ private fun SetupStepRow(
                     color = when (state) {
                         StepVisualState.CURRENT -> colors.onPrimary
                         StepVisualState.ERROR -> colors.onErrorContainer
-                        else -> colors.onSurfaceVariant
+                        else -> colors.onSurface
                     }
                 )
             }

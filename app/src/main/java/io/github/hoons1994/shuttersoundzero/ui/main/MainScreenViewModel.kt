@@ -106,7 +106,8 @@ class MainScreenViewModel internal constructor(
             setupIssue = prefs.lastSetupIssue,
             pendingPairingTarget = request?.targetMuted,
             pendingPairingIdentityReset = request?.resetIdentity == true,
-            pendingPairingAuthenticated = request?.authenticated == true
+            pendingPairingAuthenticated = request?.authenticated == true,
+            reconnecting = request?.reconnecting ?: prefs.hasPreviousPairing
         )
     }
 

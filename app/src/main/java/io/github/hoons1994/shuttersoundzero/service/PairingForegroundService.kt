@@ -40,6 +40,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -138,9 +139,11 @@ class PairingForegroundService : Service() {
     private val discoveryNotificationGeneration = OperationGeneration()
     private var pairingJob: Job? = null
     private var isSetupObserverRegistered = false
+    private var setupFallback: Job? = null
     private val session = PairingSessionState(liveCodePrompt)
     private var isPairingCompleting = false
     private var setupRevision = -1L
+    private var reconnecting = false
     private val notificationRefresh = PairingNotificationRefreshState()
 
     private val setupObserver = object : ContentObserver(mainHandler) {
@@ -169,6 +172,7 @@ class PairingForegroundService : Service() {
                 val sameSetup = session.isActive && setupRevision == request.revision
                 val targetMuted = request.targetMuted
                 setupRevision = request.revision
+                reconnecting = request.reconnecting
                 when {
                     sameSetup && pairingJob?.isActive == true -> Unit
                     request.resetIdentity -> startPairing(targetMuted)
@@ -233,7 +237,7 @@ class PairingForegroundService : Service() {
                 posted,
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
             )
-            PairingNotificationHelper.recordPostedActions(this, posted)
+            session.updateCodeAction(PairingNotificationHelper.recordPostedActions(this, posted))
         }
         val failure = result.exceptionOrNull() ?: return true
         // Keep the persisted target and any completed authentication for an explicit retry.
@@ -273,6 +277,8 @@ class PairingForegroundService : Service() {
                 this,
                 sessionId = sessionId,
                 state = setupState.notificationState,
+                targetMuted = targetMuted,
+                reconnecting = reconnecting,
                 isDevOptionsOff = !setupState.developerOptionsEnabled
             )
         }
@@ -422,16 +428,20 @@ class PairingForegroundService : Service() {
     private fun launchWorkflow(code: String?) {
         isPairingCompleting = false
 
-        if (!enterForeground { PairingNotificationHelper.buildProgressNotification(this) }) return
+        val targetMuted = session.targetMuted
+        val started = enterForeground {
+            PairingNotificationHelper.buildProgressNotification(this, targetMuted, checkingCode = code != null)
+        }
+        if (!started) return
 
         val generation = pairingGeneration.next()
         val revision = setupRevision
-        val targetMuted = session.targetMuted
         val job = serviceScope.launch(start = CoroutineStart.LAZY) {
             try {
                 val feedback = PairingWorkflowFeedback(
                     context = this@PairingForegroundService,
                     sessionId = requireNotNull(session.id),
+                    targetMuted = targetMuted,
                     stopPairingDiscovery = ::stopPairingDiscovery,
                     restartPairingDiscovery = ::restartPairingDiscovery,
                     onCompleting = { isPairingCompleting = true },
@@ -495,7 +505,7 @@ class PairingForegroundService : Service() {
             }
         }
         pairingJob = job
-        session.setSubmitting(true)
+        session.setSubmitting(true, revision)
         job.start()
     }
 
@@ -580,7 +590,8 @@ class PairingForegroundService : Service() {
             PairingNotificationHelper.showSuccessNotification(
                 this,
                 wirelessDebuggingDisabled = wirelessDebuggingDisabled,
-                targetMuted = targetMuted
+                targetMuted = targetMuted,
+                reconnecting = reconnecting
             )
         }
         stopSelf()
@@ -667,8 +678,11 @@ class PairingForegroundService : Service() {
     private fun showDiscoveryNotification(sessionId: String, pairingPort: Int? = null,
                                           state: PairingNotificationState?, isDevOptionsOff: Boolean = false) {
         if (!session.notificationDismissed) {
-            session.updateRecoveryPort(pairingPort != null)
-            PairingNotificationHelper.showPairingNotification(this, sessionId, pairingPort, state, isDevOptionsOff)
+            val hasCodeAction = PairingNotificationHelper.showPairingNotification(
+                this, sessionId, pairingPort, state, isDevOptionsOff,
+                reconnecting = reconnecting, targetMuted = session.targetMuted
+            )
+            session.updateCodeAction(hasCodeAction)
         }
     }
 
@@ -689,6 +703,8 @@ class PairingForegroundService : Service() {
         if (isSetupObserverRegistered) return
         try {
             // The same observer stays registered for both prerequisites throughout setup.
+            setupFallback?.cancel()
+            setupFallback = null
             isSetupObserverRegistered = true
             contentResolver.registerContentObserver(
                 Settings.Global.getUriFor(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED),
@@ -703,10 +719,20 @@ class PairingForegroundService : Service() {
         } catch (e: Exception) {
             unregisterSetupObserver()
             Log.w(TAG, "Unable to observe pairing settings (${e.javaClass.simpleName})")
+            // Without a settings observer, a session started before wireless debugging
+            // was enabled would otherwise stay on the first instruction indefinitely.
+            setupFallback = serviceScope.launch {
+                while (session.isActive && !session.hasPaired && !session.notificationDismissed) {
+                    delay(2_000)
+                    refreshPairingSetupNotification()
+                }
+            }
         }
     }
 
     private fun unregisterSetupObserver() {
+        setupFallback?.cancel()
+        setupFallback = null
         if (!isSetupObserverRegistered) return
         try {
             contentResolver.unregisterContentObserver(setupObserver)

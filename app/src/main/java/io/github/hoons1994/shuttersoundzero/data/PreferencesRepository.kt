@@ -14,6 +14,18 @@ import kotlinx.coroutines.CancellationException
 class PreferencesRepository(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
 
+    internal var appUpdateNotificationsEnabled: Boolean
+        get() = prefs.getBoolean(KEY_APP_UPDATE_NOTIFICATIONS, true)
+        set(value) = prefs.edit { putBoolean(KEY_APP_UPDATE_NOTIFICATIONS, value) }
+
+    internal var lastNotifiedUpdateTag: String?
+        get() = prefs.getString(KEY_NOTIFIED_UPDATE, null)
+        set(value) = prefs.edit { putString(KEY_NOTIFIED_UPDATE, value) }
+
+    internal var dismissedUpdateTag: String?
+        get() = prefs.getString(KEY_DISMISSED_UPDATE, null)
+        set(value) = prefs.edit { putString(KEY_DISMISSED_UPDATE, value) }
+
     var appThemeMode: AppThemeMode
         get() = AppThemeMode.fromStoredValue(prefs.getString(KEY_APP_THEME_MODE, null))
         set(value) = prefs.edit { putString(KEY_APP_THEME_MODE, value.name) }
@@ -200,7 +212,8 @@ class PreferencesRepository(context: Context) {
         val revision: Long,
         val targetMuted: Boolean,
         val resetIdentity: Boolean,
-        val authenticated: Boolean = false
+        val authenticated: Boolean = false,
+        val reconnecting: Boolean = false
     )
 
     internal val pairingSetupRevision: Long
@@ -216,6 +229,10 @@ class PreferencesRepository(context: Context) {
         }
     }
 
+    // Capture the wording before this session can write its own connection history.
+    internal val hasPreviousPairing: Boolean
+        get() = hasAdbLinkageHistory || lastVerifiedMuteTarget != null || lastConnectPort > 0
+
     internal fun pendingPairingSetup(): PairingSetupRequest? = synchronized(PAIRING_SETUP_LOCK) {
         pendingPairingTarget?.let {
             val resetIdentity = prefs.getBoolean(KEY_PAIRING_RESET_IDENTITY, false)
@@ -223,21 +240,28 @@ class PreferencesRepository(context: Context) {
             val authenticated = !resetIdentity && prefs.getBoolean(
                 KEY_PAIRING_AUTHENTICATED, lastSetupIssue == SetupIssue.CAMERA_APPLY
             )
-            PairingSetupRequest(pairingSetupRevision, it, resetIdentity, authenticated)
+            val reconnecting = prefs.getBoolean(KEY_PAIRING_RECONNECTING, hasPreviousPairing)
+            PairingSetupRequest(pairingSetupRevision, it, resetIdentity, authenticated, reconnecting)
         }
     }
 
-    internal fun beginPairingSetup(targetMuted: Boolean, resetIdentity: Boolean = false): PairingSetupRequest =
+    internal fun beginPairingSetup(
+        targetMuted: Boolean,
+        resetIdentity: Boolean = false,
+        alreadyLinked: Boolean = false
+    ): PairingSetupRequest =
         synchronized(PAIRING_SETUP_LOCK) {
             val revision = pairingSetupRevision + 1
+            val reconnecting = alreadyLinked || hasPreviousPairing || pendingPairingSetup()?.authenticated == true
             prefs.edit {
                 putLong(KEY_PAIRING_SETUP_REVISION, revision)
                 putBoolean(KEY_PENDING_PAIRING_TARGET, targetMuted)
                 putBoolean(KEY_PAIRING_RESET_IDENTITY, resetIdentity)
+                putBoolean(KEY_PAIRING_RECONNECTING, reconnecting)
                 putBoolean(KEY_PAIRING_AUTHENTICATED, false)
                 remove(KEY_LAST_SETUP_ISSUE)
             }
-            PairingSetupRequest(revision, targetMuted, resetIdentity)
+            PairingSetupRequest(revision, targetMuted, resetIdentity, reconnecting = reconnecting)
         }
 
     internal fun pairingIdentityReset(revision: Long) = synchronized(PAIRING_SETUP_LOCK) {
@@ -287,6 +311,7 @@ class PreferencesRepository(context: Context) {
         putLong(KEY_PAIRING_SETUP_REVISION, revision + 1)
         remove(KEY_PENDING_PAIRING_TARGET)
         remove(KEY_PAIRING_RESET_IDENTITY)
+        remove(KEY_PAIRING_RECONNECTING)
         remove(KEY_PAIRING_AUTHENTICATED)
         remove(KEY_LAST_SETUP_ISSUE)
     }
@@ -340,10 +365,14 @@ class PreferencesRepository(context: Context) {
         private const val KEY_LAST_SETUP_ISSUE = "last_setup_issue"
         private const val KEY_PENDING_PAIRING_TARGET = "pending_pairing_target"
         private const val KEY_PAIRING_SETUP_REVISION = "pairing_setup_revision"
+        private const val KEY_PAIRING_RECONNECTING = "pairing_reconnecting"
         private const val KEY_PAIRING_RESET_IDENTITY = "pairing_reset_identity"
         private const val KEY_PAIRING_AUTHENTICATED = "pairing_authenticated"
         private val PAIRING_SETUP_LOCK = Any()
         private const val KEY_APP_LOCK_ENABLED = "app_lock_enabled"
+        private const val KEY_APP_UPDATE_NOTIFICATIONS = "app_update_notifications"
+        private const val KEY_NOTIFIED_UPDATE = "notified_update_tag"
+        private const val KEY_DISMISSED_UPDATE = "dismissed_update_tag"
         private const val KEY_APP_THEME_MODE = "app_theme_mode"
         @Volatile
         private var INSTANCE: PreferencesRepository? = null

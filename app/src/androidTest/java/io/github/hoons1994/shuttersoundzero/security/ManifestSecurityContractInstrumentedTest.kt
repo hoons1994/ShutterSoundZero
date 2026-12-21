@@ -74,6 +74,7 @@ class ManifestSecurityContractInstrumentedTest {
         )
 
         assertFalse(tileAuthenticationActivity.exported)
+        assertFalse(packageManager.getActivityInfo(appComponent("update.ReleaseNotesActivity"), 0).exported)
         assertFalse(pairingForegroundService.exported)
         assertFalse(legacyNsdWorker.exported)
         assertEquals("${targetContext.packageName}:nsd_resolver", legacyNsdWorker.processName)

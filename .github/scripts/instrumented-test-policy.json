@@ -62,6 +62,7 @@
       "donationInvitationRequiresVerifiedMuteAndIsClaimedOnlyOnceAcrossRecreation",
       "explicitPermissionRevoke_clearsLinkageHistory",
       "initialNoticeMigration_distinguishesFreshAndExistingInstall",
+      "pairingModeSurvivesReloadAndChangesOnlyOnNextSetup",
       "legacyApplyFailureKeepsAuthenticationUntilTheRequestIsInvalidated",
       "pendingRestoreTargetSurvivesRepositoryRecreationAndCanBeCleared",
       "permissionRevokedFlag_persistsAcrossRepositoryInstances",
@@ -124,6 +125,8 @@
       "localNetworkPermissionFailure_guidesAppSettings",
       "lostPortExplainsHowToReopenTheCodeWindowWithoutOfferingStaleInput",
       "mutableReplyFillInCannotReplaceTheFixedSessionIdentity",
+      "notificationTracksCodeCheckApplyAndCompletionForBothTargets",
+      "pairingGuidanceDistinguishesFirstSetupFromReconnection",
       "pairingFailureState_asksForFreshPairingWindow",
       "pairingNotification_hidesInternalPortAndFocusesOnCodeEntry",
       "progressNotification_avoidsPermissionLinkageJargon",
@@ -177,8 +180,10 @@
   },
   "io.github.hoons1994.shuttersoundzero.ui.main.CameraMuteFailureDialogTest": {
     "methods": [
+      "closingConnectionFailureOnlyDismissesTheDialog",
       "connectionFailureStartsPairingRecovery",
       "discoveryFailureCanCheckSettingsBeforeRePairing",
+      "permissionFailureStillOpensPermissionSettings",
       "settingFailureDoesNotRequestAnotherPairing"
     ]
   },
@@ -282,7 +287,9 @@
     "methods": [
       "availableReleaseDisplaysVersionAndOpensThatRelease",
       "checkingPreventsDuplicateTap",
-      "failedLookupKeepsManualReleaseLinkAndRetryAvailable"
+      "failedLookupKeepsManualReleaseLinkAndRetryAvailable",
+      "homeNoticePrecedesStatusAndDismissalOnlyHidesThatVersion",
+      "latestReleaseShowsOneInstalledVersionAndCheckAction"
     ]
   },
   "io.github.hoons1994.shuttersoundzero.ui.settings.SettingsAccessibilityInstrumentedTest": {
@@ -374,6 +381,12 @@
   "io.github.hoons1994.shuttersoundzero.ui.settings.IdentityRecoveryRowTest": {
     "methods": [
       "resetRequiresConfirmationAndCancellationDoesNotRequestRecovery"
+    ]
+  },
+  "io.github.hoons1994.shuttersoundzero.update.AppUpdateNotificationsTest": {
+    "methods": [
+      "dailyCheckIsUniqueRequiresNetworkAndCanBeCancelled",
+      "releaseNoticeHasASeparateChannelAndOpensTheTaggedRelease"
     ]
   }
 }

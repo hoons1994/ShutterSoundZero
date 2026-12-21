@@ -77,14 +77,22 @@ class MainAccessibilityInstrumentedTest {
     @Test
     fun largeFontFirstRunNoticeScrollsToTheEndAndKeepsConfirmationAccessible() {
         var confirmations = 0
+        var deferrals = 0
         composeTestRule.setContent {
             val density = LocalDensity.current.density
             CompositionLocalProvider(LocalDensity provides Density(density, 2f)) {
-                AppTheme(darkTheme = true) { FirstRunNoticeDialog { confirmations++ } }
+                AppTheme(darkTheme = true) {
+                    FirstRunNoticeDialog(onConfirm = { confirmations++ }, onLater = { deferrals++ })
+                }
             }
         }
-        for (id in listOf(R.string.first_run_notifications, R.string.first_run_help, R.string.first_run_purpose)) {
+        for (id in listOf(R.string.first_run_purpose, R.string.first_run_notifications)) {
             composeTestRule.onNodeWithText(targetString(id)).performScrollTo().assertIsDisplayed()
+        }
+        composeTestRule.onNodeWithText(targetString(R.string.action_later)).assertIsDisplayed().performClick()
+        composeTestRule.runOnIdle {
+            assertEquals(1, deferrals)
+            assertEquals(0, confirmations)
         }
         composeTestRule.onNodeWithText(targetString(R.string.first_run_confirm)).assertIsDisplayed().performClick()
         composeTestRule.runOnIdle { assertEquals(1, confirmations) }

@@ -62,8 +62,10 @@ object PairingNotificationHelper {
     // Track the action on the app's single pairing notification, not what System UI displayed.
     private var codeActionPresent = false
 
-    internal fun recordPostedActions(context: Context, notification: Notification) {
-        recordCodeAction(context, notification.actions.orEmpty().any { !it.remoteInputs.isNullOrEmpty() })
+    internal fun recordPostedActions(context: Context, notification: Notification): Boolean {
+        val hasCodeAction = notification.actions.orEmpty().any { !it.remoteInputs.isNullOrEmpty() }
+        recordCodeAction(context, hasCodeAction)
+        return hasCodeAction
     }
 
     internal fun recordNotificationRemoved(context: Context) = recordCodeAction(context, false)
@@ -154,7 +156,7 @@ object PairingNotificationHelper {
     }
 
     /**
-     * 6자리 코드 입력이 끝날 때까지 유지되는 1회 설정 알림.
+     * 기기 연결과 페어링 코드 입력을 안내하는 알림.
      * 서비스는 [PairingNotificationState]만 전달하고, 사용자 문구는 이 계층에서 결정한다.
      */
     fun buildPairingNotification(
@@ -163,7 +165,9 @@ object PairingNotificationHelper {
         pairingPort: Int? = null,
         state: PairingNotificationState? = null,
         isDevOptionsOff: Boolean = false,
-        canRetryApply: Boolean = false
+        canRetryApply: Boolean = false,
+        reconnecting: Boolean = false,
+        targetMuted: Boolean = true
     ): Notification {
         val strings = context.withAppLanguage().resources
         createNotificationChannel(context)
@@ -210,7 +214,8 @@ object PairingNotificationHelper {
             context = context,
             pairingPort = pairingPort,
             state = state,
-            isDevOptionsOff = isDevOptionsOff
+            isDevOptionsOff = isDevOptionsOff,
+            reconnecting = reconnecting
         )
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
@@ -220,6 +225,7 @@ object PairingNotificationHelper {
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(buildRedactedPublicVersion(context, completed = false))
             .setOngoing(true)
@@ -228,6 +234,17 @@ object PairingNotificationHelper {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             .setAutoCancel(false)
             .setOnlyAlertOnce(!io.github.hoons1994.shuttersoundzero.core.AppVisibility.canOfferRecovery(context))
+
+        if (state == PairingNotificationState.DEVELOPER_OPTIONS_READY ||
+            state == PairingNotificationState.WIRELESS_DEBUGGING_READY ||
+            state == PairingNotificationState.WIRELESS_DEBUGGING_STATE_UNKNOWN || isDevOptionsOff
+        ) {
+            builder.setSubText(strings.getString(when {
+                !targetMuted -> R.string.pairing_restore_start
+                reconnecting -> R.string.pairing_reconnect_start
+                else -> R.string.pairing_first_start
+            }))
+        }
 
         // Plain setup notifications intentionally stay on the standard template so One UI can
         // expose the RemoteInput action naturally. State/error messages use expanded text.
@@ -287,7 +304,8 @@ object PairingNotificationHelper {
         context: Context,
         pairingPort: Int?,
         state: PairingNotificationState?,
-        isDevOptionsOff: Boolean
+        isDevOptionsOff: Boolean,
+        reconnecting: Boolean
     ): PairingNotificationCopy {
         val strings = context.withAppLanguage().resources
         val defaultSummary = when {
@@ -304,7 +322,7 @@ object PairingNotificationHelper {
         if (state == null) {
             val title = when {
                 isDevOptionsOff -> strings.getString(R.string.pairing_title_setup_ready)
-                pairingPort != null -> strings.getString(R.string.pairing_title_code_entry)
+                pairingPort != null -> strings.getString(R.string.pairing_notification_code_title)
                 else -> strings.getString(R.string.pairing_title_setup_in_progress)
             }
             return PairingNotificationCopy(title, defaultSummary, defaultBigText)
@@ -312,7 +330,9 @@ object PairingNotificationHelper {
 
         val stateTitle = when (state) {
             PairingNotificationState.DEVELOPER_OPTIONS_READY -> strings.getString(R.string.pairing_state_developer_options_ready)
-            PairingNotificationState.WIRELESS_DEBUGGING_READY -> strings.getString(R.string.pairing_state_wireless_debugging_ready)
+            PairingNotificationState.WIRELESS_DEBUGGING_READY -> strings.getString(
+                if (reconnecting) R.string.pairing_reconnect_code else R.string.pairing_state_wireless_debugging_ready
+            )
             PairingNotificationState.WIRELESS_DEBUGGING_STATE_UNKNOWN -> strings.getString(R.string.wireless_debugging_state_unknown_title)
             PairingNotificationState.LOCAL_NETWORK_PERMISSION_REQUIRED -> strings.getString(R.string.pairing_state_local_network_permission_required)
             PairingNotificationState.DISCOVERY_START_FAILED -> strings.getString(R.string.pairing_state_discovery_start_failed)
@@ -329,11 +349,6 @@ object PairingNotificationHelper {
             PairingNotificationState.PAIRING_ERROR -> strings.getString(R.string.pairing_state_error)
         }
 
-        if (state == PairingNotificationState.DEVELOPER_OPTIONS_READY) {
-            val nextStep = strings.getString(R.string.pairing_state_next_step)
-            return PairingNotificationCopy(stateTitle, nextStep, nextStep)
-        }
-
         val guidance = when (state) {
             PairingNotificationState.DEVELOPER_OPTIONS_READY -> R.string.pairing_state_next_step
             PairingNotificationState.WIRELESS_DEBUGGING_READY -> R.string.pairing_default_open_pairing_summary
@@ -342,7 +357,8 @@ object PairingNotificationHelper {
             PairingNotificationState.DISCOVERY_START_FAILED -> R.string.pairing_help_discovery_restart
             PairingNotificationState.PORT_LOST -> R.string.pairing_port_lost_help
             PairingNotificationState.DISCOVERY_WAITING -> R.string.pairing_help_discovery
-            PairingNotificationState.INVALID_PAIRING_CODE -> R.string.pairing_help_invalid_code
+            PairingNotificationState.INVALID_PAIRING_CODE ->
+                if (pairingPort == null) R.string.pairing_port_lost_help else R.string.pairing_help_invalid_code
             PairingNotificationState.CAMERA_APPLY_FAILED -> R.string.pairing_help_camera_apply
             PairingNotificationState.CONNECTION_RETRY -> R.string.pairing_help_connection_retry
             PairingNotificationState.PAIRING_FAILED,
@@ -362,32 +378,42 @@ object PairingNotificationHelper {
         return PairingNotificationCopy(stateTitle, detail, detail)
     }
 
+    /** True only when the posted notification contains the code input action. */
     fun showPairingNotification(
         context: Context,
         sessionId: String,
         pairingPort: Int? = null,
         state: PairingNotificationState? = null,
         isDevOptionsOff: Boolean = false,
-        canRetryApply: Boolean = false
-    ) {
+        canRetryApply: Boolean = false,
+        reconnecting: Boolean = false,
+        targetMuted: Boolean = true
+    ): Boolean {
         val notification = buildPairingNotification(
             context = context,
             sessionId = sessionId,
             pairingPort = pairingPort,
             state = state,
             isDevOptionsOff = isDevOptionsOff,
-            canRetryApply = canRetryApply
+            canRetryApply = canRetryApply,
+            reconnecting = reconnecting,
+            targetMuted = targetMuted
         )
-        try {
-            if (!checkNotificationAccess(context)) return
+        return try {
+            if (!checkNotificationAccess(context)) return false
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
             recordPostedActions(context, notification)
         } catch (_: SecurityException) {
             DiagnosticLogger.record(context, DiagnosticLogger.Stage.PAIRING_NOTIFICATION_POST_DENIED, DiagnosticLogger.Outcome.INFO)
+            false
         }
     }
 
-    fun buildProgressNotification(context: Context): Notification {
+    fun buildProgressNotification(
+        context: Context,
+        targetMuted: Boolean = true,
+        checkingCode: Boolean = false
+    ): Notification {
         val strings = context.withAppLanguage().resources
         createNotificationChannel(context)
 
@@ -401,10 +427,18 @@ object PairingNotificationHelper {
 
         return NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(strings.getString(R.string.pairing_progress_title))
-            .setContentText(strings.getString(R.string.pairing_progress_text))
+            .setContentTitle(strings.getString(when {
+                checkingCode -> R.string.pairing_checking_code_title
+                targetMuted -> R.string.pairing_progress_title
+                else -> R.string.pairing_restore_progress_title
+            }))
+            .setContentText(strings.getString(
+                if (checkingCode) R.string.pairing_checking_code_text else R.string.pairing_progress_text
+            ))
+            .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(buildRedactedPublicVersion(context, completed = false))
             .setOngoing(true)
@@ -416,11 +450,11 @@ object PairingNotificationHelper {
             }
     }
 
-    fun showProgressNotification(context: Context) {
+    fun showProgressNotification(context: Context, targetMuted: Boolean) {
         try {
             NotificationManagerCompat.from(context).notify(
                 NOTIFICATION_ID,
-                buildProgressNotification(context)
+                buildProgressNotification(context, targetMuted)
             )
             recordCodeAction(context, false)
         } catch (_: SecurityException) {
@@ -430,8 +464,22 @@ object PairingNotificationHelper {
     fun showSuccessNotification(
         context: Context,
         wirelessDebuggingDisabled: Boolean = false,
-        targetMuted: Boolean = true
+        targetMuted: Boolean = true,
+        reconnecting: Boolean = false
     ) {
+        val notification = buildSuccessNotification(context, wirelessDebuggingDisabled, targetMuted, reconnecting)
+        try {
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
+        } catch (_: SecurityException) {
+        }
+    }
+
+    internal fun buildSuccessNotification(
+        context: Context,
+        wirelessDebuggingDisabled: Boolean,
+        targetMuted: Boolean,
+        reconnecting: Boolean = false
+    ): Notification {
         val strings = context.withAppLanguage().resources
         createNotificationChannel(context)
 
@@ -443,13 +491,14 @@ object PairingNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        return NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(
-                strings.getString(
-                    R.string.pairing_success_title,
-                    strings.getString(R.string.app_name)
-                )
+                strings.getString(when {
+                    !targetMuted -> R.string.pairing_restore_success_title
+                    reconnecting -> R.string.pairing_reconnect_success
+                    else -> R.string.pairing_success_title
+                })
             )
             .setContentText(
                 if (!targetMuted && wirelessDebuggingDisabled) {
@@ -469,11 +518,6 @@ object PairingNotificationHelper {
             .setAutoCancel(true)
             .setContentIntent(contentPendingIntent)
             .build()
-
-        try {
-            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
-        } catch (_: SecurityException) {
-        }
     }
 
     private fun buildRedactedPublicVersion(context: Context, completed: Boolean): Notification {

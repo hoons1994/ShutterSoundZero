@@ -21,6 +21,7 @@ internal class PairingWorkflowFeedback(
     private val onCompleting: () -> Unit,
     private val onFailed: () -> Unit,
     private val onCompleted: (Boolean) -> Unit,
+    private val targetMuted: Boolean = true,
     private val disableWirelessDebugging: () -> Result<Unit> = {
         DeveloperOptionsManager.disableWirelessDebugging(context)
     }
@@ -61,6 +62,7 @@ internal class PairingWorkflowFeedback(
                 Log.i(TAG, "Pairing successful; applying camera mute and permissions")
             }
             PairingEvent.ApplyStarted -> {
+                PairingNotificationHelper.showProgressNotification(context, targetMuted)
                 DiagnosticLogger.record(
                     context,
                     DiagnosticLogger.Stage.ADB_PERMISSION_AND_CSC_APPLY,
@@ -68,7 +70,7 @@ internal class PairingWorkflowFeedback(
                 )
             }
             PairingEvent.ApplyRetrying -> {
-                PairingNotificationHelper.showProgressNotification(context)
+                PairingNotificationHelper.showProgressNotification(context, targetMuted)
             }
             PairingEvent.ApplySucceeded -> {
                 try {

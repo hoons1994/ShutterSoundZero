@@ -18,7 +18,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
 import io.github.hoons1994.shuttersoundzero.data.SetupIssue
 import io.github.hoons1994.shuttersoundzero.service.PairingCodePrompt
-import io.github.hoons1994.shuttersoundzero.service.NotificationRecovery
+import io.github.hoons1994.shuttersoundzero.service.PairingPromptStage
 import androidx.compose.runtime.mutableStateOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -67,27 +67,44 @@ class MainScreenTest {
         val prompt = mutableStateOf<PairingCodePrompt?>(null)
         var clicks = 0
         composeTestRule.setContent {
-            HomeContent(uiState = MainUiState(), codePrompt = prompt.value, onSetup = { clicks++ })
+            HomeContent(
+                uiState = MainUiState(isDeveloperOptionsEnabled = true, isWirelessDebuggingEnabled = true),
+                codePrompt = prompt.value, onSetup = { clicks++ }
+            )
         }
         val restore = composeTestRule.onNodeWithText(targetString(R.string.pairing_restore_notification))
         restore.assertDoesNotExist()
         composeTestRule.runOnIdle { prompt.value = PairingCodePrompt("current", 3) }
+        composeTestRule.onNodeWithText(targetString(R.string.home_get_code)).assertExists()
+        composeTestRule.onNodeWithText(targetString(R.string.pairing_restore_code_available)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(targetString(R.string.setup_use_code)).assertDoesNotExist()
         restore.assertIsEnabled().performClick()
         composeTestRule.onNodeWithText(targetString(R.string.home_start)).assertDoesNotExist()
-        composeTestRule.runOnIdle { prompt.value = prompt.value!!.copy(recovery = NotificationRecovery.SEARCHING) }
+        composeTestRule.runOnIdle { prompt.value = prompt.value!!.copy(recovering = true) }
         restore.assertIsNotEnabled()
         composeTestRule.onNodeWithText(targetString(R.string.pairing_restore_searching)).assertExists()
-        composeTestRule.onNodeWithText(targetString(R.string.home_waiting_code)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(targetString(R.string.pairing_restore_code_available)).assertDoesNotExist()
         composeTestRule.onNodeWithText(targetString(R.string.setup_use_code)).assertDoesNotExist()
-        composeTestRule.runOnIdle { prompt.value = prompt.value!!.copy(recovery = NotificationRecovery.CODE_AVAILABLE) }
+        composeTestRule.runOnIdle { prompt.value = prompt.value!!.copy(stage = PairingPromptStage.CODE_AVAILABLE) }
         restore.assertIsNotEnabled()
         composeTestRule.onNodeWithText(targetString(R.string.pairing_restore_code_available)).assertExists()
         composeTestRule.onNodeWithText(targetString(R.string.setup_use_code)).assertExists()
-        composeTestRule.runOnIdle { prompt.value = prompt.value!!.copy(recovery = NotificationRecovery.IDLE) }
+        composeTestRule.runOnIdle { prompt.value = prompt.value!!.copy(recovering = false) }
         restore.assertIsEnabled()
-        composeTestRule.runOnIdle { prompt.value = prompt.value!!.copy(submitting = true) }
+        composeTestRule.onNodeWithText(targetString(R.string.pairing_restore_code_available)).assertExists()
+        composeTestRule.runOnIdle { prompt.value = prompt.value!!.copy(stage = PairingPromptStage.WAITING) }
+        composeTestRule.onNodeWithText(targetString(R.string.home_get_code)).assertExists()
+        composeTestRule.onNodeWithText(targetString(R.string.setup_use_code)).assertDoesNotExist()
+        composeTestRule.runOnIdle { prompt.value = prompt.value!!.copy(stage = PairingPromptStage.DISMISSED) }
+        composeTestRule.onNodeWithText(targetString(R.string.home_notification_dismissed)).assertExists()
+        restore.assertIsEnabled()
+        composeTestRule.runOnIdle { prompt.value = prompt.value!!.copy(stage = PairingPromptStage.CHECKING) }
         restore.assertDoesNotExist()
         composeTestRule.onNode(hasText(targetString(R.string.home_busy)) and hasClickAction()).assertIsNotEnabled()
+        composeTestRule.onNodeWithText(targetString(R.string.home_verifying_code)).assertExists()
+        composeTestRule.runOnIdle { prompt.value = prompt.value!!.copy(stage = PairingPromptStage.APPLYING) }
+        composeTestRule.onNodeWithText(targetString(R.string.home_applying)).assertExists()
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.setup_step_number, 4)).assertExists()
         composeTestRule.runOnIdle { prompt.value = null }
         restore.assertDoesNotExist()
         composeTestRule.runOnIdle { assertEquals(1, clicks) }
@@ -95,14 +112,14 @@ class MainScreenTest {
 
     @Test fun activeCodePromptKeepsFailureDetailsAndPermissionRecoveryReachable() {
         val issue = mutableStateOf(SetupIssue.PAIRING_DISCOVERY)
-        val recovery = mutableStateOf(NotificationRecovery.IDLE)
+        val recovering = mutableStateOf(false)
         var permissions = 0
         var resumes = 0
         composeTestRule.setContent {
             HomeContent(
                 uiState = MainUiState(isDeveloperOptionsEnabled = true, isWirelessDebuggingEnabled = true,
                     pendingPairingTarget = true, setupIssue = issue.value),
-                codePrompt = PairingCodePrompt("session", 3, recovery = recovery.value),
+                codePrompt = PairingCodePrompt("session", 3, recovering = recovering.value),
                 onSetup = { resumes++ },
                 onOpenAppSettings = { permissions++ }
             )
@@ -110,7 +127,7 @@ class MainScreenTest {
         val resume = composeTestRule.onNodeWithText(targetString(R.string.pairing_restore_notification))
         composeTestRule.onNodeWithText(targetString(R.string.step_discovery_failed)).assertExists()
         resume.performScrollTo().performClick()
-        composeTestRule.runOnIdle { recovery.value = NotificationRecovery.SEARCHING }
+        composeTestRule.runOnIdle { recovering.value = true }
         resume.assertIsNotEnabled()
         composeTestRule.onNodeWithText(targetString(R.string.step_discovery_failed)).assertExists()
         composeTestRule.runOnIdle { issue.value = SetupIssue.LOCAL_NETWORK_PERMISSION }
@@ -129,7 +146,7 @@ class MainScreenTest {
             pendingPairingTarget = true, pendingPairingIdentityReset = true
         ))
         assertEquals(2, composeTestRule.onAllNodesWithText(targetString(R.string.status_done)).fetchSemanticsNodes().size)
-        composeTestRule.onNodeWithText(targetString(R.string.setup_use_code)).assertExists()
+        composeTestRule.onNodeWithText(targetString(R.string.setup_get_code)).assertExists()
         composeTestRule.onNodeWithText(targetString(R.string.setup_open_popup)).assertHasClickAction()
         composeTestRule.onNodeWithText(targetString(R.string.setup_apply_automatic)).assertExists()
     }
@@ -164,7 +181,7 @@ class MainScreenTest {
             isCscMuted = false,
             pendingPairingTarget = true
         ))
-        composeTestRule.onNodeWithText(targetString(R.string.setup_use_code)).assertExists()
+        composeTestRule.onNodeWithText(targetString(R.string.setup_get_code)).assertExists()
         composeTestRule.onNodeWithText(targetString(R.string.setup_open_popup)).assertHasClickAction()
     }
 
@@ -219,7 +236,11 @@ class MainScreenTest {
         composeTestRule.runOnIdle { state.value = state.value.copy(isWirelessDebuggingEnabled = true) }
         step(3)
         composeTestRule.onNodeWithText(targetString(R.string.setup_apply_automatic)).assertExists()
-        composeTestRule.onNodeWithText("4").assertDoesNotExist()
+        // The marker exposes the localized step label to accessibility services.
+        composeTestRule.onNodeWithContentDescription(
+            composeTestRule.activity.getString(R.string.setup_step_number, 4)
+        ).assertExists()
+        composeTestRule.onNodeWithText("4", useUnmergedTree = true).assertExists()
         composeTestRule.onNodeWithText("V").assertDoesNotExist()
     }
 

@@ -1,5 +1,6 @@
 package io.github.hoons1994.shuttersoundzero.ui.settings
 
+import io.github.hoons1994.shuttersoundzero.data.PreferencesRepository
 import io.github.hoons1994.shuttersoundzero.testing.targetString
 import io.github.hoons1994.shuttersoundzero.R
 import android.content.ActivityNotFoundException
@@ -55,7 +56,9 @@ class SettingsScreenTest {
         composeTestRule.onNodeWithText(targetString(R.string.settings_camera)).fetchSemanticsNode()
         composeTestRule.onNodeWithText(targetString(R.string.settings_security)).fetchSemanticsNode()
         composeTestRule.onNodeWithText(targetString(R.string.settings_status_updates)).fetchSemanticsNode()
-        composeTestRule.onNodeWithText(targetString(R.string.settings_device)).fetchSemanticsNode()
+        composeTestRule.onNodeWithText(targetString(R.string.settings_check_update)).assertHasClickAction()
+        composeTestRule.onNodeWithText(targetString(R.string.update_notifications_title)).assertHasClickAction()
+        composeTestRule.onNodeWithText(targetString(R.string.support_popup_title)).assertHasClickAction()
         composeTestRule.onNodeWithText(targetString(R.string.settings_advanced)).fetchSemanticsNode()
         composeTestRule.onNodeWithText(targetString(R.string.recovery_reset)).assertHasClickAction()
         composeTestRule.onNodeWithText(targetString(R.string.settings_disable_developer)).assertHasClickAction()
@@ -87,16 +90,23 @@ class SettingsScreenTest {
 
     @Test
     fun reconnectIsAvailableWithoutAnErrorAndDoesNotResetIdentity() {
-        var requested = false
-        composeTestRule.setContent {
-            SettingsScreen(
-                onBackClick = {},
-                onPairingRecoveryRequested = { requested = true },
-                onIdentityRecoveryRequested = { error("Unexpected identity reset") }
-            )
+        val prefs = PreferencesRepository.getInstance(composeTestRule.activity)
+        val previous = prefs.hasAdbLinkageHistory
+        try {
+            prefs.hasAdbLinkageHistory = true
+            var requested = false
+            composeTestRule.setContent {
+                SettingsScreen(
+                    onBackClick = {},
+                    onPairingRecoveryRequested = { requested = true },
+                    onIdentityRecoveryRequested = { error("Unexpected identity reset") }
+                )
+            }
+            composeTestRule.onNodeWithText(targetString(R.string.settings_pair_again)).performScrollTo().performClick()
+            composeTestRule.runOnIdle { check(requested) }
+        } finally {
+            prefs.hasAdbLinkageHistory = previous
         }
-        composeTestRule.onNodeWithText(targetString(R.string.recovery_reconnect)).performScrollTo().performClick()
-        composeTestRule.runOnIdle { check(requested) }
     }
 
     @Test

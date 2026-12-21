@@ -1,5 +1,7 @@
 package io.github.hoons1994.shuttersoundzero.update
 
+internal fun String.displayVersion() = if (firstOrNull()?.isDigit() == true) "v$this" else this
+
 /** Release tags use vMAJOR.MINOR.PATCH; debug builds compare using their base version. */
 internal data class AppVersion(val major: Int, val minor: Int, val patch: Int) : Comparable<AppVersion> {
     override fun compareTo(other: AppVersion): Int =

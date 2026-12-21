@@ -3,14 +3,18 @@ package io.github.hoons1994.shuttersoundzero.service
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 
-internal enum class NotificationRecovery { IDLE, SEARCHING, CODE_AVAILABLE }
+internal enum class PairingPromptStage { WAITING, CODE_AVAILABLE, DISMISSED, CHECKING, APPLYING }
 
 internal data class PairingCodePrompt(
     val sessionId: String,
     val revision: Long,
-    val submitting: Boolean = false,
-    val recovery: NotificationRecovery = NotificationRecovery.IDLE
-)
+    val stage: PairingPromptStage = PairingPromptStage.WAITING,
+    val recovering: Boolean = false
+) {
+    val submitting: Boolean get() = stage == PairingPromptStage.CHECKING || applying
+    val applying: Boolean get() = stage == PairingPromptStage.APPLYING
+    val codeAvailable: Boolean get() = stage == PairingPromptStage.CODE_AVAILABLE
+}
 
 /** Main-thread lifecycle state shared by command admission and notification recovery. */
 internal class PairingSessionState(
@@ -36,8 +40,7 @@ internal class PairingSessionState(
         this.targetMuted = targetMuted
         notificationDismissed = false
         codePrompt.value = if (paired) null else PairingCodePrompt(
-            requireNotNull(id), revision,
-            recovery = if (recovering) NotificationRecovery.SEARCHING else NotificationRecovery.IDLE
+            requireNotNull(id), revision, recovering = recovering
         )
         return requireNotNull(id)
     }
@@ -59,13 +62,13 @@ internal class PairingSessionState(
     fun dismissNotification(sessionId: String?) {
         if (sessionId != null && sessionId == id && !hasPaired && codePrompt.value?.submitting == false) {
             notificationDismissed = true
-            finishNotificationRecovery(sessionId)
+            codePrompt.value = codePrompt.value?.copy(stage = PairingPromptStage.DISMISSED, recovering = false)
         }
     }
 
     fun finishNotificationRecovery(sessionId: String) {
         val prompt = codePrompt.value ?: return
-        if (prompt.sessionId == sessionId) codePrompt.value = prompt.copy(recovery = NotificationRecovery.IDLE)
+        if (prompt.sessionId == sessionId) codePrompt.value = prompt.copy(recovering = false)
     }
 
     fun requestDismissalConfirmation(
@@ -81,32 +84,46 @@ internal class PairingSessionState(
         if (notificationsEnabled()) showConfirmation()
     }
 
-    fun updateRecoveryPort(available: Boolean) {
+    // Recovery throttling expires independently of the notification's actual input action.
+    fun updateCodeAction(available: Boolean) {
         val prompt = codePrompt.value ?: return
-        if (prompt.recovery != NotificationRecovery.IDLE) {
-            codePrompt.value = prompt.copy(recovery = if (available) NotificationRecovery.CODE_AVAILABLE else NotificationRecovery.SEARCHING)
-        }
+        if (prompt.submitting || notificationDismissed) return
+        codePrompt.value = prompt.copy(
+            stage = if (available) PairingPromptStage.CODE_AVAILABLE else PairingPromptStage.WAITING
+        )
     }
 
-    fun setSubmitting(submitting: Boolean) {
+    fun setSubmitting(submitting: Boolean, revision: Long? = null) {
         if (submitting) {
             // Progress replaces the dismissed code notification. Its old delete callback must
             // not suppress discovery refresh or recovery of a later failure notification.
             notificationDismissed = false
             recoveryConfirmationShown = false
         }
-        codePrompt.value = if (hasPaired && !submitting) null else codePrompt.value?.copy(submitting = submitting)
+        val activeId = id
+        codePrompt.value = when {
+            hasPaired && !submitting -> null
+            hasPaired && activeId != null && revision != null ->
+                PairingCodePrompt(activeId, revision, stage = PairingPromptStage.APPLYING)
+            else -> codePrompt.value?.copy(
+                stage = if (submitting) PairingPromptStage.CHECKING else PairingPromptStage.WAITING,
+                recovering = false
+            )
+        }
     }
 
     fun recoverNotification(sessionId: String?, revision: Long, notificationsEnabled: () -> Boolean,
                             onBlocked: () -> Unit, rediscover: (Boolean) -> Unit) {
         val prompt = codePrompt.value ?: return
-        if (prompt.sessionId != sessionId || prompt.revision != revision || prompt.submitting || prompt.recovery != NotificationRecovery.IDLE || hasPaired) return
+        if (prompt.sessionId != sessionId || prompt.revision != revision || prompt.submitting || prompt.recovering || hasPaired) return
         if (notificationsEnabled()) rediscover(targetMuted) else onBlocked()
     }
 
     fun markPaired() {
-        if (isActive) hasPaired = true
+        if (!isActive) return
+        hasPaired = true
+        val prompt = codePrompt.value
+        if (prompt?.submitting == true) codePrompt.value = prompt.copy(stage = PairingPromptStage.APPLYING)
     }
 
     /** Delayed notification actions cannot control a replacement or recreated service session. */
