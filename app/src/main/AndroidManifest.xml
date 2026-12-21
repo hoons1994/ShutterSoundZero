@@ -69,6 +69,14 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".update.ReleaseNotesActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
         <!-- 앱 잠금 사용자의 빠른 설정 타일 동작을 1회 인증하는 내부 전용 화면 -->
         <activity
             android:name=".service.TileAuthenticationActivity"

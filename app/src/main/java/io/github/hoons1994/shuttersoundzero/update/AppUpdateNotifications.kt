@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.util.Log
@@ -114,7 +113,10 @@ internal object AppUpdateNotifications {
     internal fun notification(context: Context, release: LatestRelease): android.app.Notification {
         val strings = context.withAppLanguage()
         val open = PendingIntent.getActivity(
-            context, ID, Intent(Intent.ACTION_VIEW, Uri.parse(release.pageUrl)),
+            context, ID,
+            Intent(context, ReleaseNotesActivity::class.java)
+                .setIdentifier(release.tag)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         return NotificationCompat.Builder(context, CHANNEL)

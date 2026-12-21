@@ -1,10 +1,7 @@
 package io.github.hoons1994.shuttersoundzero.ui.settings
 
 import io.github.hoons1994.shuttersoundzero.update.displayVersion
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.widget.Toast
+import io.github.hoons1994.shuttersoundzero.update.openRelease
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -67,14 +64,6 @@ import io.github.hoons1994.shuttersoundzero.update.LatestRelease
 import io.github.hoons1994.shuttersoundzero.update.RELEASES_PAGE
 import io.github.hoons1994.shuttersoundzero.update.UpdateCheckFailure
 import io.github.hoons1994.shuttersoundzero.update.UpdateStatus
-
-private fun openRelease(context: Context, url: String) {
-    try {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-    } catch (_: Exception) {
-        Toast.makeText(context, R.string.app_update_open_failed, Toast.LENGTH_SHORT).show()
-    }
-}
 
 @Composable
 internal fun AvailableUpdateNotice(release: LatestRelease, dismissedTag: String?, onDismiss: () -> Unit) {

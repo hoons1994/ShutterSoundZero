@@ -4,7 +4,6 @@ import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.NetworkType
 import androidx.work.WorkManager
@@ -52,10 +51,14 @@ class AppUpdateNotificationsTest {
         assertNotNull(notice.contentIntent)
         val expected = PendingIntent.getActivity(
             context, 2003,
-            Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/hoons1994/ShutterSoundZero/releases/tag/v1.6.12")),
+            Intent(context, ReleaseNotesActivity::class.java).setIdentifier(release.tag),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE
         )
         assertEquals(expected, notice.contentIntent)
+        assertEquals("https://github.com/hoons1994/ShutterSoundZero/releases/tag/v1.6.12", releasePageForTag(release.tag))
+        assertNull(releasePageForTag(null))
+        assertNull(releasePageForTag("https://example.org"))
+        assertNull(releasePageForTag("v1.6.12/other"))
         assertTrue(notice.flags and Notification.FLAG_AUTO_CANCEL != 0)
     }
 }
