@@ -3,13 +3,13 @@
     <string name="failure_permission_title">앱 권한을 확인해 주세요</string>
     <string name="failure_permission_body">카메라 설정을 바꾸려면 로컬 네트워크 권한이 필요합니다. [앱 권한 설정]에서 [근처 기기]를 허용해 주세요. 기기에 따라 [로컬 네트워크]로 표시될 수 있습니다.</string>
     <string name="failure_discovery_title">무선 디버깅 연결을 찾지 못했어요</string>
-    <string name="failure_discovery_body">Wi-Fi 연결과 무선 디버깅 허용 여부를 확인해 주세요. 무선 디버깅을 껐다 켠 뒤에도 연결되지 않으면 [페어링 다시 시작]을 눌러 주세요.</string>
+    <string name="failure_discovery_body">Wi-Fi에 연결되어 있는지, 무선 디버깅을 허용했는지 확인해 주세요. 무선 디버깅을 껐다 켜도 연결되지 않으면 [페어링 다시 시작]을 누르세요.</string>
     <string name="settings_pair_again">무선 디버깅 다시 페어링</string>
     <string name="recovery_close">닫기</string>
-    <string name="recovery_pairing_steps">① 아래 [%1$s]을 누르세요.\n안내에 따라 [%2$s]을 누르세요.\n\n② 무선 디버깅 화면에서\n[페어링 코드로 기기 페어링]을 선택하세요.\n\n③ 코드 창을 열어 둔 채 알림창을 내리세요.\nShutterSoundZero 알림을 펼쳐 [%3$s]을 눌러\n화면에 표시된 6자리 숫자를 입력하세요.</string>
-    <string name="recovery_no_reinstall">앱을 삭제하거나 다시 설치할 필요는 없습니다.</string>
-    <string name="failure_connection_title">기기에 다시 연결해야 합니다</string>
-    <string name="failure_connection_body">기존 페어링이 만료되거나 해제됐을 수 있습니다.\n새 페어링 코드로 다시 연결해 주세요.</string>
+    <string name="recovery_pairing_steps">① 아래 [%1$s]을 누른 뒤\n안내에 따라 [%2$s]을 누르세요.\n\n② 무선 디버깅 화면에서\n[페어링 코드로 기기 페어링]을 선택하면\n6자리 코드가 표시됩니다.\n\n③ 코드 창을 닫지 말고 알림창을 내리세요.\nShutterSoundZero 알림을 펼친 뒤\n[%3$s]을 눌러 6자리 코드를 입력하세요.</string>
+    <string name="recovery_no_reinstall">앱을 지우고 다시 설치할 필요는 없습니다.</string>
+    <string name="failure_connection_title">기기에 다시 연결해 주세요</string>
+    <string name="failure_connection_body">기존 페어링이 만료되거나 해제됐을 수 있습니다.\n새 페어링 코드로 다시 시도해 보세요.</string>
     <string name="failure_apply_title">카메라 설정을 변경하지 못했어요</string>
     <string name="failure_apply_body">설정을 적용하거나 확인하지 못했습니다. 다시 시도해도 문제가 계속되면 설정 → 문의 및 지원 → [오류 신고하기]에서 진단 보고서를 확인해 주세요.</string>
     <string name="tile_recover">" 앱 홈에서 복구를 진행해 주세요."</string>
@@ -89,7 +89,7 @@
     <string name="guide_wireless_title">2/3 · 무선 디버깅 켜기</string>
     <string name="guide_wireless_body">1. 아래 [무선 디버깅 켜기]를 누릅니다.\n2. 개발자 옵션에서 [무선 디버깅]을 켜고, 허용 여부를 물으면 [허용]을 누릅니다.\n3. 이 앱으로 돌아오세요. 다음 단계를 안내합니다.</string>
     <string name="guide_pairing_title">3/3 · 코드로 연결하기</string>
-    <string name="guide_pairing_body">1. [%1$s]을 누른 뒤 무선 디버깅에서 [페어링 코드로 기기 페어링]을 여세요.\n2. 코드 창을 닫지 말고 상단 알림창을 내리세요.\n3. ShutterSoundZero 알림을 펼쳐 [%2$s]을 눌러 6자리 숫자를 입력하세요.\n\n알림이 보이지 않으면 앱 홈에서 [%3$s]를 누르세요. 연결되면 요청한 설정이 자동으로 적용됩니다.</string>
+    <string name="guide_pairing_body">1. [%1$s]을 누른 뒤 무선 디버깅 화면에서 [페어링 코드로 기기 페어링]을 선택하세요.\n2. 6자리 코드가 보이면 코드 창을 닫지 말고 알림창을 내리세요.\n3. ShutterSoundZero 알림을 펼쳐 [%2$s]을 누르고 6자리 코드를 입력하세요.\n\n알림이 보이지 않으면 앱 홈에서 [%3$s]를 누르세요. 연결되면 선택한 카메라 설정이 자동으로 적용됩니다.</string>
     <string name="guide_apply_title">3/3 · 카메라 무음 다시 적용</string>
     <string name="guide_apply_body">[%1$s]를 누르면 무음 설정을 적용하고 무선 디버깅을 끄려고 시도합니다. 기존 연결이 만료된 경우에만 새 코드를 안내합니다.</string>
     <string name="guide_restore_title">3/3 · 카메라 설정 복원</string>
@@ -104,8 +104,8 @@
     <string name="setup_apply_camera">카메라 무음 적용</string>
     <string name="setup_apply_automatic">연결되면 자동으로 처리됩니다.</string>
     <string name="setup_code_accepted">코드 인증은 끝났습니다. 무선 디버깅을 켠 뒤 연결과 설정을 다시 시도하세요.</string>
-    <string name="reconnect_mute_hint">재설치 없이 새 코드로 연결하고 카메라 무음을 적용합니다.</string>
-    <string name="reconnect_restore_hint">재설치 없이 새 코드로 연결하고 촬영음을 기본 설정으로 되돌립니다.</string>
+    <string name="reconnect_mute_hint">앱을 다시 설치하지 않고 새 코드로 연결해 카메라를 무음으로 설정합니다.</string>
+    <string name="reconnect_restore_hint">앱을 다시 설치하지 않고 새 코드로 연결해 촬영음을 기본 설정으로 되돌립니다.</string>
     <string name="pairing_port_lost">페어링 코드 창을 더 이상 감지할 수 없습니다</string>
     <string name="pairing_port_lost_help">[페어링 코드로 기기 페어링]을 다시 열고 그대로 두세요. 알림창을 내려 이 알림을 펼친 뒤 [코드 입력]을 누르세요.</string>
     <string name="setup_popup_question">코드 입력 버튼이 안 보이나요?</string>
@@ -138,7 +138,7 @@
     <string name="faq_code_question">무선 디버깅의 페어링 코드가 보이지 않아요.</string>
     <string name="faq_code_answer">갤럭시에 다크 계열의 테마를 적용한 경우 [페어링 코드로 기기 페어링] 화면에서 6자리 코드가 보이지 않을 수 있습니다. 기본 테마나 밝은 계열의 테마로 바꾼 뒤 페어링 화면을 다시 열어 시도해 주세요.</string>
     <string name="faq_update_question">One UI·Android 업데이트 후 다시 설정해야 하나요?</string>
-    <string name="faq_update_answer">카메라 설정이 초기화되면 무선 디버깅을 켜고 [카메라 무음 다시 적용]을 눌러 주세요. 무선 디버깅이 켜지지 않거나 차단 안내가 나오면 휴대전화 설정 → 보안 및 개인정보 보호 → 보안 위험 자동 차단을 잠시 꺼 주세요. 작업 후에는 무선 디버깅을 끄고 보안 위험 자동 차단을 다시 켜 주세요. 무선 디버깅이 켜져 있어도 기존 페어링이 만료되거나 해제되면 연결되지 않을 수 있습니다. 계속 실패하면 앱 설정에서 [무선 디버깅 다시 페어링]을 눌러 새 코드로 연결해 주세요. 정상 상태라면 따로 설정할 필요는 없습니다.</string>
+    <string name="faq_update_answer">무음 설정이 그대로라면 따로 설정하지 않아도 됩니다.\n\n카메라 설정이 초기화됐다면 무선 디버깅을 켜고 [카메라 무음 다시 적용]을 누르세요.\n\n무선 디버깅이 켜지지 않거나 차단 안내가 나오면 휴대전화 설정 → 보안 및 개인정보 보호 → 보안 위험 자동 차단을 잠시 꺼 주세요. 설정을 마치면 무선 디버깅을 끄고 보안 위험 자동 차단을 다시 켜 주세요.\n\n무선 디버깅을 켜도 연결되지 않으면 기존 페어링이 만료되거나 해제됐을 수 있습니다. 앱 설정에서 [무선 디버깅 다시 페어링]을 눌러 새 코드로 연결해 주세요.</string>
     <string name="faq_reboot_question">휴대전화를 재부팅하면 설정이 유지되나요?</string>
     <string name="faq_reboot_answer">일반적인 재부팅에서는 설정이 유지됩니다. 앱이 재부팅 후 실제 상태를 확인해 다시 설정해야 할 때만 알려드립니다.</string>
     <string name="faq_app_update_question">앱을 업데이트하면 다시 연결해야 하나요?</string>
