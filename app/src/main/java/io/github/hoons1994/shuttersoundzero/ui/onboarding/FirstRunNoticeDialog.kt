@@ -4,10 +4,13 @@ import androidx.compose.ui.res.stringResource
 import io.github.hoons1994.shuttersoundzero.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -18,9 +21,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun FirstRunNoticeDialog(onConfirm: () -> Unit) {
+fun FirstRunNoticeDialog(onConfirm: () -> Unit, onLater: () -> Unit) {
     AlertDialog(
-        onDismissRequest = {},
+        onDismissRequest = onLater,
         title = {
             Text(
                 text = stringResource(R.string.first_run_title),
@@ -38,31 +41,22 @@ fun FirstRunNoticeDialog(onConfirm: () -> Unit) {
                     lineHeight = 20.sp
                 )
                 Text(
-                    text = stringResource(R.string.first_run_wireless),
-                    style = MaterialTheme.typography.bodyMedium,
-                    lineHeight = 20.sp
-                )
-                Text(
                     text = stringResource(R.string.first_run_notifications),
                     style = MaterialTheme.typography.bodyMedium,
                     lineHeight = 20.sp
                 )
-                Text(
-                    text = stringResource(R.string.first_run_updates),
-                    style = MaterialTheme.typography.bodyMedium,
-                    lineHeight = 20.sp
-                )
-                Text(
-                    text = stringResource(R.string.first_run_help),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    lineHeight = 18.sp
-                )
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(stringResource(R.string.first_run_confirm))
+            Column {
+                Button(
+                    onClick = onConfirm,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(15.dp)
+                ) { Text(stringResource(R.string.first_run_confirm)) }
+                TextButton(onClick = onLater, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.action_later))
+                }
             }
         },
         shape = RoundedCornerShape(20.dp),

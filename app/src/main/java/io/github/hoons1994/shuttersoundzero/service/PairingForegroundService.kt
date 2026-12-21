@@ -143,6 +143,7 @@ class PairingForegroundService : Service() {
     private val session = PairingSessionState(liveCodePrompt)
     private var isPairingCompleting = false
     private var setupRevision = -1L
+    private var reconnecting = false
     private val notificationRefresh = PairingNotificationRefreshState()
 
     private val setupObserver = object : ContentObserver(mainHandler) {
@@ -171,6 +172,7 @@ class PairingForegroundService : Service() {
                 val sameSetup = session.isActive && setupRevision == request.revision
                 val targetMuted = request.targetMuted
                 setupRevision = request.revision
+                reconnecting = request.reconnecting
                 when {
                     sameSetup && pairingJob?.isActive == true -> Unit
                     request.resetIdentity -> startPairing(targetMuted)
@@ -275,6 +277,7 @@ class PairingForegroundService : Service() {
                 this,
                 sessionId = sessionId,
                 state = setupState.notificationState,
+                reconnecting = reconnecting,
                 isDevOptionsOff = !setupState.developerOptionsEnabled
             )
         }
@@ -586,7 +589,8 @@ class PairingForegroundService : Service() {
             PairingNotificationHelper.showSuccessNotification(
                 this,
                 wirelessDebuggingDisabled = wirelessDebuggingDisabled,
-                targetMuted = targetMuted
+                targetMuted = targetMuted,
+                reconnecting = reconnecting
             )
         }
         stopSelf()
@@ -674,7 +678,9 @@ class PairingForegroundService : Service() {
                                           state: PairingNotificationState?, isDevOptionsOff: Boolean = false) {
         if (!session.notificationDismissed) {
             session.updateRecoveryPort(pairingPort != null)
-            PairingNotificationHelper.showPairingNotification(this, sessionId, pairingPort, state, isDevOptionsOff)
+            PairingNotificationHelper.showPairingNotification(
+                this, sessionId, pairingPort, state, isDevOptionsOff, reconnecting = reconnecting
+            )
         }
     }
 

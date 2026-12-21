@@ -113,13 +113,10 @@
     <string name="status_done">Done</string>
     <string name="step_check">See the instructions above.</string>
     <string name="volume_slider">Adjust system volume</string>
-    <string name="first_run_title">Before you start</string>
-    <string name="first_run_purpose">ShutterSoundZero changes the setting that forces the camera shutter sound on Galaxy devices.</string>
-    <string name="first_run_wireless">For the first setup, connect to Wi-Fi and enable wireless debugging. You can turn debugging off afterward.</string>
-    <string name="first_run_notifications">You enter the six-digit pairing code in a notification. Allow notifications when prompted.</string>
-    <string name="first_run_updates">If a One UI or Android update resets your settings, you will only be notified when action is needed.</string>
-    <string name="first_run_help">For help, open Frequently asked questions in Settings.</string>
-    <string name="first_run_confirm">Got it</string>
+    <string name="first_run_title">Set up camera mute</string>
+    <string name="first_run_purpose">Connect to Wi-Fi and pair your device once using wireless debugging.</string>
+    <string name="first_run_notifications">Allow notifications and follow the prompts. If you cannot see the notification, swipe down from the top of the screen.</string>
+    <string name="first_run_confirm">Start setup</string>
     <string name="change_failed">Could not change the shutter sound setting. Try again.</string>
     <string name="change_reapplied">Camera setting reapplied. Take a photo to check the sound.</string>
     <string name="change_restored">The default forced shutter sound setting was restored.</string>

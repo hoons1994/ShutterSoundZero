@@ -83,6 +83,25 @@ class PairingNotificationReceiverInstrumentedTest {
         assertTrue(found.actions.any { !it.remoteInputs.isNullOrEmpty() })
     }
 
+    @Test fun pairingGuidanceDistinguishesFirstSetupFromReconnection() {
+        fun guidance(reconnecting: Boolean) = PairingNotificationHelper.buildPairingNotification(
+            baseContext, sessionId, state = PairingNotificationState.WIRELESS_DEBUGGING_READY,
+            reconnecting = reconnecting
+        ).extras
+        val first = guidance(false)
+        val reconnect = guidance(true)
+        assertEquals("카메라 무음 설정을 시작합니다", first.getCharSequence(Notification.EXTRA_SUB_TEXT).toString())
+        assertEquals("기기에 다시 연결합니다", reconnect.getCharSequence(Notification.EXTRA_SUB_TEXT).toString())
+        assertEquals("2/4 · 페어링 코드를 받아 주세요", first.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals("2/4 · 새 페어링 코드를 받아 주세요", reconnect.getCharSequence(Notification.EXTRA_TITLE).toString())
+        fun completion(muted: Boolean, reconnecting: Boolean) = PairingNotificationHelper.buildSuccessNotification(
+            baseContext, true, muted, reconnecting
+        ).extras.getCharSequence(Notification.EXTRA_TITLE).toString()
+        assertEquals("카메라 무음 설정을 마쳤습니다", completion(true, false))
+        assertEquals("카메라 무음 설정을 다시 적용했습니다", completion(true, true))
+        assertEquals(completion(false, false), completion(false, true))
+    }
+
     @Test fun notificationTracksCodeCheckApplyAndCompletionForBothTargets() {
         fun title(n: Notification) = n.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
         fun body(n: Notification) = n.extras.getCharSequence(Notification.EXTRA_TEXT).toString()

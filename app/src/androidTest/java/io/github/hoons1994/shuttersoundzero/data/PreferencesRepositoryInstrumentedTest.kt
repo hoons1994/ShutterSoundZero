@@ -154,6 +154,16 @@ class PreferencesRepositoryInstrumentedTest {
         assertTrue(PreferencesRepository(context).isPermissionRevokedByUser)
     }
 
+    @Test fun pairingModeSurvivesReloadAndChangesOnlyOnNextSetup() {
+        val repository = PreferencesRepository(context)
+        val first = repository.beginPairingSetup(true)
+        assertFalse(first.reconnecting)
+        repository.lastConnectPort = 37123
+        assertFalse(requireNotNull(PreferencesRepository(context).pendingPairingSetup()).reconnecting)
+        repository.finishPairingSetup(first.revision)
+        assertTrue(repository.beginPairingSetup(true).reconnecting)
+    }
+
     @Test
     fun initialNoticeMigration_distinguishesFreshAndExistingInstall() {
         val freshRepository = PreferencesRepository(context)

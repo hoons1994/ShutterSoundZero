@@ -83,6 +83,10 @@
     <string name="pairing_title_code_entry">6자리 코드 입력</string>
     <string name="pairing_title_setup_in_progress">1회 설정 진행</string>
     <string name="pairing_state_developer_options_ready">1/4 · 무선 디버깅을 켜 주세요</string>
+    <string name="pairing_first_start">카메라 무음 설정을 시작합니다</string>
+    <string name="pairing_reconnect_start">기기에 다시 연결합니다</string>
+    <string name="pairing_reconnect_code">2/4 · 새 페어링 코드를 받아 주세요</string>
+    <string name="pairing_reconnect_success">카메라 무음 설정을 다시 적용했습니다</string>
     <string name="pairing_state_wireless_debugging_ready">2/4 · 페어링 코드를 받아 주세요</string>
     <string name="pairing_state_local_network_permission_required">로컬 네트워크 권한이 필요합니다</string>
     <string name="pairing_state_discovery_start_failed">페어링 연결 화면을 찾지 못했습니다</string>

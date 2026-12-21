@@ -77,6 +77,10 @@
     <string name="pairing_title_code_entry">6桁のコードを入力</string>
     <string name="pairing_title_setup_in_progress">初期設定中</string>
     <string name="pairing_state_developer_options_ready">1/4 · ワイヤレスデバッグをオンにしてください</string>
+    <string name="pairing_first_start">カメラの消音設定を始めます</string>
+    <string name="pairing_reconnect_start">端末に再接続します</string>
+    <string name="pairing_reconnect_code">2/4 · 新しいペア設定コードを取得してください</string>
+    <string name="pairing_reconnect_success">カメラの消音設定を再適用しました</string>
     <string name="pairing_state_wireless_debugging_ready">2/4 · ペア設定コードを取得してください</string>
     <string name="pairing_state_local_network_permission_required">ローカルネットワークへのアクセスが必要です</string>
     <string name="pairing_state_discovery_start_failed">ペア設定の接続先が見つかりませんでした</string>

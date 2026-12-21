@@ -147,16 +147,13 @@ class MainActivity : ComponentActivity() {
                         Box(modifier = Modifier.fillMaxSize()) {
                             MainNavigation(
                                 mainScreenViewModel, cameraSettingsViewModel,
-                                setupGuideRequested = setupGuideRequested,
+                                setupGuideRequested = setupGuideRequested && !showInitialNotice,
                                 onSetupGuideHandled = { setupGuideRequested = false }
                             )
                             if (showInitialNotice) {
                                 FirstRunNoticeDialog(
-                                    onConfirm = {
-                                        prefs.hasSeenInitialNotice = true
-                                        showInitialNotice = false
-                                        requestRuntimePermissionsIfNeeded()
-                                    }
+                                    onConfirm = { finishInitialNotice(startSetup = true) },
+                                    onLater = { finishInitialNotice(startSetup = false) }
                                 )
                             }
                         }
@@ -164,6 +161,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun finishInitialNotice(startSetup: Boolean) {
+        prefs.hasSeenInitialNotice = true
+        showInitialNotice = false
+        // The pairing flow requests permissions when needed, after the prerequisites.
+        setupGuideRequested = startSetup
     }
 
     override fun onResume() {

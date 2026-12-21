@@ -77,6 +77,10 @@
     <string name="pairing_title_code_entry">Six-digit pairing code</string>
     <string name="pairing_title_setup_in_progress">Initial setup in progress</string>
     <string name="pairing_state_developer_options_ready">1/4 · Turn on wireless debugging</string>
+    <string name="pairing_first_start">Setting up camera mute</string>
+    <string name="pairing_reconnect_start">Reconnecting to your device</string>
+    <string name="pairing_reconnect_code">2/4 · Get a new pairing code</string>
+    <string name="pairing_reconnect_success">Camera mute setting reapplied</string>
     <string name="pairing_state_wireless_debugging_ready">2/4 · Get a pairing code</string>
     <string name="pairing_state_local_network_permission_required">Local network access is required</string>
     <string name="pairing_state_discovery_start_failed">Could not find the pairing service</string>

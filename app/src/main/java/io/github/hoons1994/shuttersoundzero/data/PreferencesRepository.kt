@@ -212,7 +212,8 @@ class PreferencesRepository(context: Context) {
         val revision: Long,
         val targetMuted: Boolean,
         val resetIdentity: Boolean,
-        val authenticated: Boolean = false
+        val authenticated: Boolean = false,
+        val reconnecting: Boolean = false
     )
 
     internal val pairingSetupRevision: Long
@@ -228,6 +229,10 @@ class PreferencesRepository(context: Context) {
         }
     }
 
+    // Capture the wording before this session can write its own connection history.
+    private fun hasPreviousPairing(targetMuted: Boolean, resetIdentity: Boolean): Boolean =
+        !targetMuted || resetIdentity || hasAdbLinkageHistory || lastVerifiedMuteTarget != null || lastConnectPort > 0
+
     internal fun pendingPairingSetup(): PairingSetupRequest? = synchronized(PAIRING_SETUP_LOCK) {
         pendingPairingTarget?.let {
             val resetIdentity = prefs.getBoolean(KEY_PAIRING_RESET_IDENTITY, false)
@@ -235,21 +240,28 @@ class PreferencesRepository(context: Context) {
             val authenticated = !resetIdentity && prefs.getBoolean(
                 KEY_PAIRING_AUTHENTICATED, lastSetupIssue == SetupIssue.CAMERA_APPLY
             )
-            PairingSetupRequest(pairingSetupRevision, it, resetIdentity, authenticated)
+            val reconnecting = prefs.getBoolean(KEY_PAIRING_RECONNECTING, hasPreviousPairing(it, resetIdentity))
+            PairingSetupRequest(pairingSetupRevision, it, resetIdentity, authenticated, reconnecting)
         }
     }
 
-    internal fun beginPairingSetup(targetMuted: Boolean, resetIdentity: Boolean = false): PairingSetupRequest =
+    internal fun beginPairingSetup(
+        targetMuted: Boolean,
+        resetIdentity: Boolean = false,
+        reconnect: Boolean = false
+    ): PairingSetupRequest =
         synchronized(PAIRING_SETUP_LOCK) {
             val revision = pairingSetupRevision + 1
+            val reconnecting = reconnect || hasPreviousPairing(targetMuted, resetIdentity)
             prefs.edit {
                 putLong(KEY_PAIRING_SETUP_REVISION, revision)
                 putBoolean(KEY_PENDING_PAIRING_TARGET, targetMuted)
                 putBoolean(KEY_PAIRING_RESET_IDENTITY, resetIdentity)
+                putBoolean(KEY_PAIRING_RECONNECTING, reconnecting)
                 putBoolean(KEY_PAIRING_AUTHENTICATED, false)
                 remove(KEY_LAST_SETUP_ISSUE)
             }
-            PairingSetupRequest(revision, targetMuted, resetIdentity)
+            PairingSetupRequest(revision, targetMuted, resetIdentity, reconnecting = reconnecting)
         }
 
     internal fun pairingIdentityReset(revision: Long) = synchronized(PAIRING_SETUP_LOCK) {
@@ -299,6 +311,7 @@ class PreferencesRepository(context: Context) {
         putLong(KEY_PAIRING_SETUP_REVISION, revision + 1)
         remove(KEY_PENDING_PAIRING_TARGET)
         remove(KEY_PAIRING_RESET_IDENTITY)
+        remove(KEY_PAIRING_RECONNECTING)
         remove(KEY_PAIRING_AUTHENTICATED)
         remove(KEY_LAST_SETUP_ISSUE)
     }
@@ -352,6 +365,7 @@ class PreferencesRepository(context: Context) {
         private const val KEY_LAST_SETUP_ISSUE = "last_setup_issue"
         private const val KEY_PENDING_PAIRING_TARGET = "pending_pairing_target"
         private const val KEY_PAIRING_SETUP_REVISION = "pairing_setup_revision"
+        private const val KEY_PAIRING_RECONNECTING = "pairing_reconnecting"
         private const val KEY_PAIRING_RESET_IDENTITY = "pairing_reset_identity"
         private const val KEY_PAIRING_AUTHENTICATED = "pairing_authenticated"
         private val PAIRING_SETUP_LOCK = Any()

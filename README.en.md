@@ -22,7 +22,7 @@ Open the guide from the update notification, **Reapply** on the home screen, or 
 
 Open the app. On Android 13 or later, allow notifications so you can enter the pairing code. On Android 17 or later, allow local network access when prompted.
 
-1. Tap **Start initial setup**. If Developer options are off, open About phone → Software information and tap Build number seven times. Complete the screen lock check if asked, then return to the app.
+1. Tap **Start setup** on first launch. If you chose **Later**, tap **Start initial setup** on the home screen. If Developer options are off, open About phone → Software information and tap Build number seven times. Complete the screen lock check if asked, then return to the app.
 2. Connect to Wi-Fi if needed. Tap **Enable wireless debugging**, turn it on in device settings and allow the connection. If it is already on, tap **Start connection guide**. Reconnection skips completed steps.
 3. When prompted, choose **Pair device with pairing code**. Keep the code window open, swipe down, expand the ShutterSoundZero notification and tap **Enter code**. Enter the current six digits. The same notification shows code verification, application of the camera setting and the result.
 

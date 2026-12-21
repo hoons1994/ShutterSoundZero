@@ -113,13 +113,10 @@
     <string name="status_done">완료</string>
     <string name="step_check">위의 안내를 확인해 주세요.</string>
     <string name="volume_slider">시스템 음량 조절</string>
-    <string name="first_run_title">시작하기 전에</string>
-    <string name="first_run_purpose">ShutterSoundZero는 삼성 갤럭시의 카메라 셔터음 강제 설정을 변경합니다.</string>
-    <string name="first_run_wireless">처음 한 번은 Wi-Fi에 연결하고 무선 디버깅을 켜야 합니다. 설정이 끝나면 무선 디버깅을 꺼도 됩니다.</string>
-    <string name="first_run_notifications">6자리 페어링 코드는 알림에서 입력합니다. 알림 권한을 요청하면 허용해 주세요.</string>
-    <string name="first_run_updates">One UI나 Android 업데이트로 설정이 초기화되면 다시 설정해야 할 때만 알려드립니다.</string>
-    <string name="first_run_help">도움말은 설정의 [자주 묻는 질문]에서 볼 수 있습니다.</string>
-    <string name="first_run_confirm">확인하고 시작하기</string>
+    <string name="first_run_title">카메라 무음 설정을 시작합니다</string>
+    <string name="first_run_purpose">처음에는 Wi-Fi와 무선 디버깅으로 기기를 연결해 주세요.</string>
+    <string name="first_run_notifications">알림을 허용한 뒤 안내에 따라 설정하세요.\n알림이 안 보이면 화면 위에서 아래로 쓸어내리세요.</string>
+    <string name="first_run_confirm">설정 시작</string>
     <string name="change_failed">카메라 셔터음 설정을 변경하지 못했습니다. 다시 시도해 주세요.</string>
     <string name="change_reapplied">카메라 설정값을 다시 적용했습니다. 실제 촬영음을 확인해 주세요.</string>
     <string name="change_restored">셔터음 강제 설정값을 기본 상태로 복원했습니다.</string>

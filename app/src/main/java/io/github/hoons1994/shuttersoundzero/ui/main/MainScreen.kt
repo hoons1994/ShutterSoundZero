@@ -285,7 +285,7 @@ fun MainScreen(
                 Toast.LENGTH_LONG
             ).show()
         } else {
-            prefs.beginPairingSetup(targetMuted, resetIdentity)
+            prefs.beginPairingSetup(targetMuted, resetIdentity, reconnect)
             viewModel.refreshState()
             if (reconnect && viewModel.uiState.value.isDeveloperOptionsEnabled) {
                 requestPairingNotification()

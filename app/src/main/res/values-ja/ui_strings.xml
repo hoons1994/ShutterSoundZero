@@ -113,13 +113,10 @@
     <string name="status_done">完了</string>
     <string name="step_check">上の案内を確認してください。</string>
     <string name="volume_slider">システム音量を調整</string>
-    <string name="first_run_title">はじめに</string>
-    <string name="first_run_purpose">ShutterSoundZeroは、Galaxyでシャッター音を強制する設定を変更します。</string>
-    <string name="first_run_wireless">初回設定ではWi-Fiに接続し、ワイヤレスデバッグをオンにします。設定後はオフにできます。</string>
-    <string name="first_run_notifications">6桁のペア設定コードは通知から入力します。通知の許可を求められたら、許可してください。</string>
-    <string name="first_run_updates">One UIやAndroidの更新で設定がリセットされた場合、再設定が必要なときだけ通知します。</string>
-    <string name="first_run_help">詳しくは設定の［よくある質問］をご覧ください。</string>
-    <string name="first_run_confirm">確認して始める</string>
+    <string name="first_run_title">カメラの消音設定を始めます</string>
+    <string name="first_run_purpose">初回はWi-Fiに接続し、ワイヤレスデバッグで端末とペア設定します。</string>
+    <string name="first_run_notifications">通知を許可し、案内に従ってください。通知が見えないときは画面の上から下にスワイプしてください。</string>
+    <string name="first_run_confirm">設定を開始</string>
     <string name="change_failed">シャッター音の設定を変更できませんでした。もう一度お試しください。</string>
     <string name="change_reapplied">カメラに設定を再適用しました。実際の撮影音を確認してください。</string>
     <string name="change_restored">シャッター音の強制設定を初期状態に戻しました。</string>
