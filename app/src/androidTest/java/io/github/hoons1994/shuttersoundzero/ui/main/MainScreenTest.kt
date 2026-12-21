@@ -236,7 +236,11 @@ class MainScreenTest {
         composeTestRule.runOnIdle { state.value = state.value.copy(isWirelessDebuggingEnabled = true) }
         step(3)
         composeTestRule.onNodeWithText(targetString(R.string.setup_apply_automatic)).assertExists()
-        composeTestRule.onNodeWithText("4").assertExists()
+        // The marker exposes the localized step label to accessibility services.
+        composeTestRule.onNodeWithContentDescription(
+            composeTestRule.activity.getString(R.string.setup_step_number, 4)
+        ).assertExists()
+        composeTestRule.onNodeWithText("4", useUnmergedTree = true).assertExists()
         composeTestRule.onNodeWithText("V").assertDoesNotExist()
     }
 
