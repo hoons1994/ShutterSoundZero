@@ -56,6 +56,7 @@ class SetupGuideDialogTest {
         wifi.set(true)
         scenario.moveToState(Lifecycle.State.RESUMED)
         rule.onNodeWithText(targetString(R.string.guide_wireless_title)).assertIsDisplayed()
+        rule.onNodeWithText(targetString(R.string.guide_wireless_body), substring = true).assertExists()
         rule.onNodeWithText(targetString(R.string.wireless_enable)).performClick()
         rule.runOnIdle {
             assertEquals(2, wifiOpens)
@@ -99,6 +100,8 @@ class SetupGuideDialogTest {
                 onOpenSoftwareInfo = {}, onOpenWirelessDebugging = {}, onContinue = {}, onDismiss = {})
         }
         rule.onNodeWithText(targetString(R.string.guide_wireless_title)).assertExists()
+        rule.onNodeWithText(targetString(R.string.guide_wireless_pairing_body), substring = true).assertExists()
+        rule.onNodeWithText(targetString(R.string.guide_wireless_body), substring = true).assertDoesNotExist()
         rule.runOnIdle { developer.value = false }
         rule.onNodeWithText(targetString(R.string.guide_developer_title)).assertExists()
         rule.onNodeWithText(targetString(R.string.guide_developer_body)).assertExists()

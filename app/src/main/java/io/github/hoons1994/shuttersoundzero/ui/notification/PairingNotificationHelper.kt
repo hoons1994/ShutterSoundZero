@@ -220,6 +220,7 @@ object PairingNotificationHelper {
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(buildRedactedPublicVersion(context, completed = false))
             .setOngoing(true)
@@ -304,7 +305,7 @@ object PairingNotificationHelper {
         if (state == null) {
             val title = when {
                 isDevOptionsOff -> strings.getString(R.string.pairing_title_setup_ready)
-                pairingPort != null -> strings.getString(R.string.pairing_title_code_entry)
+                pairingPort != null -> strings.getString(R.string.pairing_notification_code_title)
                 else -> strings.getString(R.string.pairing_title_setup_in_progress)
             }
             return PairingNotificationCopy(title, defaultSummary, defaultBigText)
@@ -327,11 +328,6 @@ object PairingNotificationHelper {
             PairingNotificationState.PAIRING_AUTHENTICATION_FAILED -> strings.getString(R.string.pairing_state_authentication_failed)
             PairingNotificationState.PAIRING_TIMEOUT -> strings.getString(R.string.pairing_state_timeout)
             PairingNotificationState.PAIRING_ERROR -> strings.getString(R.string.pairing_state_error)
-        }
-
-        if (state == PairingNotificationState.DEVELOPER_OPTIONS_READY) {
-            val nextStep = strings.getString(R.string.pairing_state_next_step)
-            return PairingNotificationCopy(stateTitle, nextStep, nextStep)
         }
 
         val guidance = when (state) {
@@ -387,7 +383,11 @@ object PairingNotificationHelper {
         }
     }
 
-    fun buildProgressNotification(context: Context): Notification {
+    fun buildProgressNotification(
+        context: Context,
+        targetMuted: Boolean = true,
+        checkingCode: Boolean = false
+    ): Notification {
         val strings = context.withAppLanguage().resources
         createNotificationChannel(context)
 
@@ -401,10 +401,18 @@ object PairingNotificationHelper {
 
         return NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(strings.getString(R.string.pairing_progress_title))
-            .setContentText(strings.getString(R.string.pairing_progress_text))
+            .setContentTitle(strings.getString(when {
+                checkingCode -> R.string.pairing_checking_code_title
+                targetMuted -> R.string.pairing_progress_title
+                else -> R.string.pairing_restore_progress_title
+            }))
+            .setContentText(strings.getString(
+                if (checkingCode) R.string.pairing_checking_code_text else R.string.pairing_progress_text
+            ))
+            .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(buildRedactedPublicVersion(context, completed = false))
             .setOngoing(true)
@@ -416,11 +424,11 @@ object PairingNotificationHelper {
             }
     }
 
-    fun showProgressNotification(context: Context) {
+    fun showProgressNotification(context: Context, targetMuted: Boolean) {
         try {
             NotificationManagerCompat.from(context).notify(
                 NOTIFICATION_ID,
-                buildProgressNotification(context)
+                buildProgressNotification(context, targetMuted)
             )
             recordCodeAction(context, false)
         } catch (_: SecurityException) {
@@ -432,6 +440,18 @@ object PairingNotificationHelper {
         wirelessDebuggingDisabled: Boolean = false,
         targetMuted: Boolean = true
     ) {
+        val notification = buildSuccessNotification(context, wirelessDebuggingDisabled, targetMuted)
+        try {
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
+        } catch (_: SecurityException) {
+        }
+    }
+
+    internal fun buildSuccessNotification(
+        context: Context,
+        wirelessDebuggingDisabled: Boolean,
+        targetMuted: Boolean
+    ): Notification {
         val strings = context.withAppLanguage().resources
         createNotificationChannel(context)
 
@@ -443,12 +463,11 @@ object PairingNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        return NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(
                 strings.getString(
-                    R.string.pairing_success_title,
-                    strings.getString(R.string.app_name)
+                    if (targetMuted) R.string.pairing_success_title else R.string.pairing_restore_success_title
                 )
             )
             .setContentText(
@@ -469,11 +488,6 @@ object PairingNotificationHelper {
             .setAutoCancel(true)
             .setContentIntent(contentPendingIntent)
             .build()
-
-        try {
-            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
-        } catch (_: SecurityException) {
-        }
     }
 
     private fun buildRedactedPublicVersion(context: Context, completed: Boolean): Notification {

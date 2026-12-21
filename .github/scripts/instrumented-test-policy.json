@@ -124,6 +124,7 @@
       "localNetworkPermissionFailure_guidesAppSettings",
       "lostPortExplainsHowToReopenTheCodeWindowWithoutOfferingStaleInput",
       "mutableReplyFillInCannotReplaceTheFixedSessionIdentity",
+      "notificationTracksCodeCheckApplyAndCompletionForBothTargets",
       "pairingFailureState_asksForFreshPairingWindow",
       "pairingNotification_hidesInternalPortAndFocusesOnCodeEntry",
       "progressNotification_avoidsPermissionLinkageJargon",

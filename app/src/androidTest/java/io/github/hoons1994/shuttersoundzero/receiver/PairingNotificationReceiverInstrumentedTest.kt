@@ -83,6 +83,29 @@ class PairingNotificationReceiverInstrumentedTest {
         assertTrue(found.actions.any { !it.remoteInputs.isNullOrEmpty() })
     }
 
+    @Test fun notificationTracksCodeCheckApplyAndCompletionForBothTargets() {
+        fun title(n: Notification) = n.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
+        fun body(n: Notification) = n.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
+        for (muted in listOf(true, false)) {
+            val checking = PairingNotificationHelper.buildProgressNotification(baseContext, muted, checkingCode = true)
+            val applying = PairingNotificationHelper.buildProgressNotification(baseContext, muted)
+            val done = PairingNotificationHelper.buildSuccessNotification(baseContext, true, muted)
+            val manual = PairingNotificationHelper.buildSuccessNotification(baseContext, false, muted)
+            assertTrue(title(checking).contains("페어링 코드 확인 중"))
+            assertTrue(title(applying).startsWith("4/4"))
+            assertTrue(title(applying).contains(if (muted) "무음" else "복원"))
+            assertTrue(title(done).contains(if (muted) "무음" else "복원"))
+            assertTrue(body(manual).contains("직접"))
+            if (muted) assertTrue(body(done).contains("촬영음"))
+            for (notice in listOf(checking, applying, done, manual)) {
+                assertEquals(PairingNotificationHelper.CHANNEL_ID, notice.channelId)
+                assertTrue(notice.actions.isNullOrEmpty())
+                assertNotNull(notice.publicVersion)
+                assertFalse(title(requireNotNull(notice.publicVersion)).contains("페어링 코드"))
+            }
+        }
+    }
+
     @Test fun inFlightNotificationShowsProgressAndDoesNotAcceptAnotherCode() {
         val context = baseContext
         val notification = PairingNotificationHelper.buildProgressNotification(context)
@@ -277,8 +300,8 @@ class PairingNotificationReceiverInstrumentedTest {
         val title = notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
         val text = notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
 
-        assertEquals("6자리 코드 입력", title)
-        assertEquals("화면에 표시된 6자리 코드를 [코드 입력]에 입력해 주세요.", text)
+        assertEquals("3/4 · 6자리 코드를 입력해 주세요", title)
+        assertEquals("코드 창을 열어 둔 채 [코드 입력]을 누르세요.", text)
         assertFalse(title.contains("포트"))
         assertFalse(text.contains("포트"))
         assertTrue(notification.actions.orEmpty().any { it.title.toString() == "코드 입력" })
@@ -296,12 +319,13 @@ class PairingNotificationReceiverInstrumentedTest {
         val title = notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
         val text = notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
 
-        assertEquals("개발자 옵션 준비 완료", title)
+        assertEquals("1/4 · 무선 디버깅을 켜 주세요", title)
         assertEquals(
-            "무선 디버깅을 켠 뒤 [페어링 코드로 기기 페어링]을 열어 주세요.",
+            "개발자 옵션에서 [무선 디버깅]을 켜고 연결을 허용하세요.",
             text
         )
         assertFalse(text.contains("권한 요청"))
+        assertFalse(notification.actions.orEmpty().any { !it.remoteInputs.isNullOrEmpty() })
     }
 
     @Test
@@ -313,11 +337,11 @@ class PairingNotificationReceiverInstrumentedTest {
         )
 
         assertEquals(
-            "무선 디버깅 준비 완료",
+            "2/4 · 페어링 코드를 받아 주세요",
             notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
         )
         assertEquals(
-            "무선 디버깅에서 [페어링 코드로 기기 페어링]을 열어 주세요.",
+            "무선 디버깅에서 [페어링 코드로 기기 페어링]을 선택하세요.",
             notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
         )
         assertFalse(notification.actions.orEmpty().any { it.title.toString() == "코드 입력" })
@@ -384,7 +408,7 @@ class PairingNotificationReceiverInstrumentedTest {
         val title = notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
         val text = notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
 
-        assertEquals("카메라 설정 적용 중", title)
+        assertEquals("4/4 · 카메라 무음 설정 중", title)
         assertFalse(text.contains("권한 연동"))
         assertTrue(text.contains("카메라 설정"))
     }

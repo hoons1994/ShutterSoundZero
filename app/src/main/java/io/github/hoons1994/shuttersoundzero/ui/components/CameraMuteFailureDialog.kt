@@ -39,13 +39,7 @@ internal fun CameraMuteFailureDialog(
                     Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(stringResource(failure.messageRes))
-                    Text(stringResource(
-                        R.string.recovery_pairing_steps,
-                        reconnectLabel,
-                        stringResource(R.string.guide_start_pairing),
-                        stringResource(R.string.pairing_action_enter_code)
-                    ))
+                    Text(stringResource(R.string.recovery_notification_hint, reconnectLabel))
                     Text(stringResource(R.string.recovery_no_reinstall))
                 }
             } else {

@@ -66,7 +66,9 @@ internal fun SetupGuideDialog(
     val message = when (step) {
         SetupGuideStep.DEVELOPER_OPTIONS -> stringResource(R.string.guide_developer_body)
         SetupGuideStep.WIFI_CONNECTION -> stringResource(R.string.wifi_setup_message)
-        SetupGuideStep.WIRELESS_DEBUGGING -> stringResource(R.string.guide_wireless_body) +
+        SetupGuideStep.WIRELESS_DEBUGGING -> stringResource(
+            if (pairingRequired) R.string.guide_wireless_pairing_body else R.string.guide_wireless_body
+        ) +
             "\n\n" + stringResource(R.string.wireless_debugging_auto_blocker_guidance) +
             if (wirelessDebuggingEnabled == null) {
                 "\n\n" + stringResource(R.string.wireless_debugging_state_unknown_guidance)

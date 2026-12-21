@@ -4,7 +4,7 @@
     <string name="guide_wireless_title">2/3 · ワイヤレスデバッグを有効にする</string>
     <string name="guide_wireless_body">1. 下の［ワイヤレスデバッグをオンにする］を押します。\n2. 開発者向けオプションで［ワイヤレスデバッグ］を有効にし、確認が出たら［許可］を押します。\n3. このアプリに戻ると次の手順が表示されます。</string>
     <string name="guide_pairing_title">3/3 · コードで接続する</string>
-    <string name="guide_pairing_body">1. ［%1$s］をタップし、ワイヤレスデバッグで［ペア設定コードによるデバイスのペア設定］を開きます。\n2. コード画面を閉じずに、画面上部から通知パネルを開きます。\n3. ShutterSoundZeroの通知を展開し、［%2$s］をタップし、6桁の数字を入力します。\n\n通知が見つからない場合は、アプリのホームで［%3$s］をタップしてください。接続後に設定が自動で適用されます。</string>
+    <string name="guide_pairing_body">［%1$s］をタップし、ShutterSoundZeroの通知に従ってください。コード画面を開いたまま、通知で［%2$s］をタップします。\n\n通知がない場合はホームで［%3$s］をタップしてください。</string>
     <string name="guide_apply_title">3/3 · カメラ消音を再適用</string>
     <string name="guide_apply_body">［%1$s］をタップすると消音設定を適用し、ワイヤレスデバッグの自動無効化を試みます。接続が失効した場合にのみ、新しいコードの入力を案内します。</string>
     <string name="guide_restore_title">3/3 · カメラ設定を復元</string>
@@ -19,8 +19,7 @@
     <string name="failure_discovery_body">Wi-Fi接続とワイヤレスデバッグの許可を確認してください。ワイヤレスデバッグをオフにしてからオンに戻しても接続できない場合は、［ペア設定をやり直す］をタップしてください。</string>
     <string name="settings_pair_again">ワイヤレスデバッグで再ペア設定</string>
     <string name="recovery_close">閉じる</string>
-    <string name="recovery_pairing_steps">① 下の［%1$s］をタップし、案内に従って［%2$s］をタップします。\n\n② ワイヤレスデバッグで［ペア設定コードによるデバイスのペア設定］を選びます。\n\n③ コード画面を閉じずに通知パネルを開きます。ShutterSoundZeroの通知を展開し、［%3$s］をタップして画面の6桁の数字を入力します。</string>
-    <string name="recovery_no_reinstall">アプリを削除したり、再インストールしたりする必要はありません。</string>
+    <string name="recovery_no_reinstall">アプリの再インストールは不要です。</string>
     <string name="failure_connection_title">端末に再接続してください</string>
     <string name="failure_connection_body">以前のペア設定が期限切れになったか、解除された可能性があります。新しいコードで接続してください。</string>
     <string name="failure_apply_title">カメラ設定を変更できません</string>
@@ -106,8 +105,8 @@
     <string name="setup_code_accepted">コードの認証は完了しています。ワイヤレスデバッグをオンにして、接続と設定を再試行してください。</string>
     <string name="reconnect_mute_hint">再インストールせずに新しいコードで再接続し、カメラを無音にします。</string>
     <string name="reconnect_restore_hint">再インストールせずに新しいコードで再接続し、シャッター音を初期設定に戻します。</string>
-    <string name="pairing_port_lost">ペア設定コードの画面を検出できなくなりました</string>
-    <string name="pairing_port_lost_help">［ペア設定コードによるデバイスのペア設定］を開き直し、そのまま上から下にスワイプしてこの通知を展開し、［コードを入力］を押してください。</string>
+    <string name="pairing_port_lost">2/4 · コード画面を開き直してください</string>
+    <string name="pairing_port_lost_help">［ペア設定コードによるデバイスのペア設定］を開き直し、この通知を展開してください。</string>
     <string name="setup_popup_question">コード入力ボタンが見つかりませんか？</string>
     <string name="setup_popup_detail">ポップアップは不要です。コード画面を開いたまま上から下にスワイプし、ShutterSoundZeroの通知を展開して［コードを入力］を押してください。</string>
     <string name="setup_open_popup">通知設定を開く</string>
@@ -234,4 +233,6 @@
     <string name="license_terms">本プログラムは自由ソフトウェアです。Free Software Foundationが公開するGNU General Public Licenseバージョン3（GPL-3.0）の条件に従い、再配布または変更できます。\n\n有用であることを願って配布していますが、商品性や特定目的への適合性を含め、いかなる保証もありません。</string>
     <string name="license_libraries">使用しているオープンソースライブラリ</string>
     <string name="license_list">• Android Jetpack / Compose (Apache 2.0)\n• libadb-android (GPL-3.0 / Apache 2.0)\n• SPAKE2 (Muntashir Al-Islam, LGPL-3.0、変更したソースを含む)\n• Bouncy Castle (Bouncy Castle Licence)\n• Conscrypt (Apache 2.0)</string>
+    <string name="recovery_notification_hint">以前のペア設定が期限切れになったか、解除された可能性があります。［%1$s］をタップし、通知パネルの案内に従ってください。</string>
+    <string name="guide_wireless_pairing_body">ワイヤレスデバッグをオンにして接続を許可してください。通知パネルに次の手順が表示されます。</string>
 </resources>

@@ -30,8 +30,12 @@ class CameraMuteFailureDialogTest {
             )
         }
         composeTestRule.onNodeWithText(targetString(R.string.action_wireless_settings)).assertDoesNotExist()
-        composeTestRule.onNodeWithText(targetString(R.string.guide_start_pairing), substring = true).assertExists()
-        composeTestRule.onNodeWithText(targetString(R.string.pairing_action_enter_code), substring = true).assertExists()
+        val hint = composeTestRule.activity.getString(
+            R.string.recovery_notification_hint, targetString(R.string.recovery_reconnect)
+        )
+        composeTestRule.onNodeWithText(hint).assertExists()
+        composeTestRule.onNodeWithText(targetString(R.string.guide_start_pairing), substring = true).assertDoesNotExist()
+        composeTestRule.onNodeWithText(targetString(R.string.pairing_action_enter_code), substring = true).assertDoesNotExist()
         composeTestRule.onNodeWithText(targetString(R.string.recovery_no_reinstall)).assertExists()
         composeTestRule.onNodeWithText(targetString(R.string.recovery_reconnect)).performClick()
         assertTrue(dismissed)

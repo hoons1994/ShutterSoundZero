@@ -102,6 +102,13 @@ fun MainScreen(
         }
     }
 
+    fun notificationsReady(): Boolean {
+        if (PairingNotificationHelper.areNotificationsEnabled(context)) return true
+        Toast.makeText(context, R.string.setup_notifications_off, Toast.LENGTH_LONG).show()
+        viewModel.handleSettingsLaunch(PairingNotificationHelper.openNotificationSettings(context))
+        return false
+    }
+
     val startPairing = {
         prefs.pendingPairingSetup()?.let { viewModel.startNotificationPairing(context, it.targetMuted) }
     }
@@ -119,7 +126,7 @@ fun MainScreen(
         permissionRequestRevision = null
         if (revision != prefs.pairingSetupRevision) return@rememberLauncherForActivityResult
         if (LocalNetworkAccess.isGranted(context)) {
-            startPairing()
+            if (notificationsReady()) startPairing()
         } else {
             viewModel.reportLocalNetworkPermissionDenied()
             Toast.makeText(
@@ -154,7 +161,7 @@ fun MainScreen(
         permissionRequestRevision = null
         if (revision != prefs.pairingSetupRevision) return@rememberLauncherForActivityResult
         if (isGranted) {
-            requestLocalNetworkAccess()
+            if (notificationsReady()) requestLocalNetworkAccess()
         } else {
             PairingNotificationHelper.recordPermissionDenied(context)
             Toast.makeText(
@@ -179,14 +186,7 @@ fun MainScreen(
                 permissionRequestRevision = prefs.pairingSetupRevision
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
-        } else if (!PairingNotificationHelper.areNotificationsEnabled(context)) {
-            Toast.makeText(
-                context,
-                resources.getString(R.string.setup_notifications_off),
-                Toast.LENGTH_LONG
-            ).show()
-            viewModel.handleSettingsLaunch(PairingNotificationHelper.openNotificationSettings(context))
-        } else {
+        } else if (notificationsReady()) {
             requestLocalNetworkAccess()
         }
     }
@@ -274,7 +274,7 @@ fun MainScreen(
     val reapplyAction: () -> Unit = {
         viewModel.showCameraGuide(true)
     }
-    val startSetup: (Boolean, Boolean) -> Unit = { targetMuted, resetIdentity ->
+    fun startSetup(targetMuted: Boolean, resetIdentity: Boolean, reconnect: Boolean = false) {
         viewModel.cancelAfterPermissionSettings()
         viewModel.cancelCameraMuteAfterWirelessSettings()
         viewModel.dismissCameraGuide()
@@ -287,27 +287,28 @@ fun MainScreen(
         } else {
             prefs.beginPairingSetup(targetMuted, resetIdentity)
             viewModel.refreshState()
-            viewModel.showPairingGuide()
+            if (reconnect && viewModel.uiState.value.isDeveloperOptionsEnabled) {
+                requestPairingNotification()
+            } else {
+                viewModel.showPairingGuide()
+            }
         }
     }
 
     val setupAction: () -> Unit = {
         if (codePrompt != null && (!uiState.isDeveloperOptionsEnabled ||
-                uiState.isWirelessDebuggingEnabled == false || !WifiConnectionStatus.isWifiConnected(context))
+                !WifiConnectionStatus.isWifiConnected(context))
         ) {
             viewModel.showPairingGuide()
         } else if (codePrompt != null) {
             if (!codePrompt.submitting && codePrompt == PairingForegroundService.codePrompt.value &&
                 codePrompt.revision == prefs.pairingSetupRevision) {
-                if (PairingNotificationHelper.areNotificationsEnabled(context)) {
+                if (notificationsReady()) {
                     runCatching { PairingForegroundService.recoverNotification(context, codePrompt) }
                         .onFailure { viewModel.reportNotificationRecoveryFailure() }
                         .onSuccess {
                             viewModel.handleSettingsLaunch(SetupSettingsNavigator.openWirelessDebuggingOrDevOptions(context))
                         }
-                } else {
-                    Toast.makeText(context, R.string.setup_notifications_off, Toast.LENGTH_LONG).show()
-                    viewModel.handleSettingsLaunch(PairingNotificationHelper.openNotificationSettings(context))
                 }
             }
         } else if (prefs.pendingPairingSetup() == null) startSetup(true, false)
@@ -336,7 +337,7 @@ fun MainScreen(
         if (pairingRecoveryTarget != null) {
             val resetIdentity = pairingRecoveryResetIdentity
             onPairingRecoveryHandled()
-            startSetup(pairingRecoveryTarget, resetIdentity)
+            startSetup(pairingRecoveryTarget, resetIdentity, reconnect = !resetIdentity)
         }
     }
 
@@ -401,7 +402,7 @@ fun MainScreen(
         CameraMuteFailureDialog(
             failure = failure,
             onDismiss = viewModel::dismissCameraMuteFailure,
-            onReconnect = { startSetup(cameraMuteTarget ?: true, false) },
+            onReconnect = { startSetup(cameraMuteTarget ?: true, false, reconnect = true) },
             onOpenSettings = {
                 if (failure == CameraMuteFailure.LOCAL_NETWORK_PERMISSION) {
                     viewModel.prepareAfterPermissionSettings(cameraTarget = cameraMuteTarget)
@@ -433,7 +434,13 @@ fun MainScreen(
                     viewModel.handleSettingsLaunch(SetupSettingsNavigator.openWifiSettings(context))
                 },
                 onOpenWirelessDebugging = {
-                    viewModel.handleSettingsLaunch(SetupSettingsNavigator.openWirelessDebuggingOrDevOptions(context))
+                    if (uiState.pendingPairingAuthenticated) {
+                        viewModel.handleSettingsLaunch(SetupSettingsNavigator.openWirelessDebuggingOrDevOptions(context))
+                    } else if (revision == prefs.pairingSetupRevision) {
+                        // Start observing before the user turns on wireless debugging.
+                        viewModel.dismissPairingGuide()
+                        requestPairingNotification()
+                    }
                 },
                 onContinue = {
                     viewModel.dismissPairingGuide()

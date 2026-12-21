@@ -4,7 +4,7 @@
     <string name="guide_wireless_title">2/3 · Enable Wireless debugging</string>
     <string name="guide_wireless_body">1. Tap [Enable wireless debugging] below.\n2. Turn on [Wireless debugging] in Developer options and tap [Allow] if asked.\n3. Return to this app for the next step.</string>
     <string name="guide_pairing_title">3/3 · Connect with a code</string>
-    <string name="guide_pairing_body">1. Tap [%1$s], then open [Pair device with pairing code] in Wireless debugging.\n2. Keep the code window open and pull down the notification shade.\n3. Expand the ShutterSoundZero notification, tap [%2$s] and enter the six digits.\n\nIf the notification is missing, tap [%3$s] on the app home screen. Your setting is applied automatically once connected.</string>
+    <string name="guide_pairing_body">Tap [%1$s] and follow the ShutterSoundZero notification. Keep the code window open and tap [%2$s] in the notification.\n\nIf the notification is missing, tap [%3$s] on the home screen.</string>
     <string name="guide_apply_title">3/3 · Reapply camera mute</string>
     <string name="guide_apply_body">Tap [%1$s] to apply the mute setting. The app will try to turn off wireless debugging afterward. You only need a new code if the connection has expired.</string>
     <string name="guide_restore_title">3/3 · Restore camera settings</string>
@@ -19,8 +19,7 @@
     <string name="failure_discovery_body">Check your Wi-Fi connection and allow wireless debugging. Turn wireless debugging off and back on. If the connection still fails, tap [Restart pairing].</string>
     <string name="settings_pair_again">Pair again via wireless debugging</string>
     <string name="recovery_close">Close</string>
-    <string name="recovery_pairing_steps">① Tap [%1$s], then follow the prompts and tap [%2$s].\n\n② In Wireless debugging, select [Pair device with pairing code].\n\n③ Keep the code window open and swipe down. Expand the ShutterSoundZero notification, tap [%3$s] and enter the six digits on screen.</string>
-    <string name="recovery_no_reinstall">You do not need to uninstall or reinstall the app.</string>
+    <string name="recovery_no_reinstall">No need to reinstall the app.</string>
     <string name="failure_connection_title">Reconnect to your device</string>
     <string name="failure_connection_body">Your previous pairing may have expired or been removed. Use a new pairing code to reconnect.</string>
     <string name="failure_apply_title">Could not change the camera setting</string>
@@ -106,8 +105,8 @@
     <string name="setup_code_accepted">Your code was accepted. Turn on wireless debugging, then retry the connection and setup.</string>
     <string name="reconnect_mute_hint">Reconnect with a new code and mute the camera without reinstalling.</string>
     <string name="reconnect_restore_hint">Reconnect with a new code and restore the default shutter sound without reinstalling.</string>
-    <string name="pairing_port_lost">Pairing code window no longer detected</string>
-    <string name="pairing_port_lost_help">Reopen [Pair device with pairing code] and leave it open. Swipe down, expand this notification and tap [Enter code].</string>
+    <string name="pairing_port_lost">2/4 · Reopen the code window</string>
+    <string name="pairing_port_lost_help">Reopen [Pair device with pairing code] and expand this notification.</string>
     <string name="setup_popup_question">Cannot find Enter code?</string>
     <string name="setup_popup_detail">No pop-up is needed. Keep the code window open, swipe down from the top, expand the ShutterSoundZero notification and tap [Enter code].</string>
     <string name="setup_open_popup">Open notification settings</string>
@@ -234,4 +233,6 @@
     <string name="license_terms">This program is free software. You may redistribute or modify it under the terms of the GNU General Public License version 3 (GPL-3.0), as published by the Free Software Foundation.\n\nIt is distributed in the hope that it will be useful, but without any warranty, including the implied warranties of merchantability or fitness for a particular purpose.</string>
     <string name="license_libraries">Open-source libraries</string>
     <string name="license_list">• Android Jetpack / Compose (Apache 2.0)\n• libadb-android (GPL-3.0 / Apache 2.0)\n• SPAKE2 (Muntashir Al-Islam, LGPL-3.0, with modified source)\n• Bouncy Castle (Bouncy Castle Licence)\n• Conscrypt (Apache 2.0)</string>
+    <string name="recovery_notification_hint">Your previous pairing may have expired or been removed. Tap [%1$s], then swipe down and follow the notification.</string>
+    <string name="guide_wireless_pairing_body">Turn on wireless debugging and allow the connection. Swipe down to see the next step in the notification.</string>
 </resources>
