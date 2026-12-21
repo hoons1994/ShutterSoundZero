@@ -7,7 +7,6 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,7 +19,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -74,6 +72,8 @@ internal fun DeveloperDonationPromptHost(prefs: PreferencesRepository, enabled: 
 @Composable
 internal fun DeveloperDonationPromptDialog(onDismiss: () -> Unit, onDonate: () -> Unit) {
     AlertDialog(
+        shape = AppDialogShape,
+        containerColor = MaterialTheme.colorScheme.surface,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.donation_prompt_title)) },
         text = { Text(stringResource(R.string.donation_prompt_message)) },
@@ -82,9 +82,7 @@ internal fun DeveloperDonationPromptDialog(onDismiss: () -> Unit, onDonate: () -
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.donation_prompt_dismiss)) }
-        },
-        shape = RoundedCornerShape(20.dp),
-        containerColor = MaterialTheme.colorScheme.surface
+        }
     )
 }
 

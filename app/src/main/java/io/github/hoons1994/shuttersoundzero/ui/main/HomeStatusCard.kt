@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.hoons1994.shuttersoundzero.R
 import io.github.hoons1994.shuttersoundzero.data.SetupIssue
-import io.github.hoons1994.shuttersoundzero.service.NotificationRecovery
+import io.github.hoons1994.shuttersoundzero.service.PairingPromptStage
 import io.github.hoons1994.shuttersoundzero.service.PairingCodePrompt
 import io.github.hoons1994.shuttersoundzero.theme.StatusAmber
 import io.github.hoons1994.shuttersoundzero.theme.StatusGreen
@@ -64,6 +64,11 @@ internal fun SetupIssue.instruction(): Int = when (this) {
 
 private fun setupText(state: MainUiState, prompt: PairingCodePrompt?): StatusText {
     val issue = state.setupIssue
+    if (prompt?.applying == true) return StatusText(
+        R.string.home_setup_needed,
+        if (state.pendingPairingTarget == false) R.string.home_restoring else R.string.home_applying,
+        R.string.pairing_progress_text, R.string.home_busy
+    )
     if (prompt?.submitting == true) return StatusText(
         R.string.home_setup_needed, R.string.home_verifying_code, R.string.home_wait_code, R.string.home_busy
     )
@@ -71,17 +76,28 @@ private fun setupText(state: MainUiState, prompt: PairingCodePrompt?): StatusTex
         R.string.home_check_needed, R.string.home_network_permission, issue.instruction(), R.string.setup_permissions_open
     )
     if (prompt != null) {
-        val (title, instruction) = when (prompt.recovery) {
-            NotificationRecovery.SEARCHING -> R.string.pairing_restore_searching to R.string.home_wait_code
-            NotificationRecovery.CODE_AVAILABLE -> R.string.pairing_restore_code_available to R.string.setup_use_code
-            NotificationRecovery.IDLE -> if (issue == null) {
-                R.string.home_waiting_code to R.string.pairing_restore_notification_hint
-            } else {
-                return StatusText(
-                    R.string.home_check_needed, R.string.home_restart_setup,
-                    issue.instruction(), R.string.pairing_restore_notification
-                )
-            }
+        if (prompt.stage == PairingPromptStage.DISMISSED) {
+            return StatusText(
+                R.string.home_check_needed, R.string.home_notification_dismissed,
+                R.string.home_notification_restore_hint, R.string.pairing_restore_notification
+            )
+        }
+        if (issue != null && !prompt.recovering && !prompt.codeAvailable) {
+            return StatusText(
+                R.string.home_check_needed, R.string.home_restart_setup,
+                issue.instruction(), R.string.pairing_restore_notification
+            )
+        }
+        val (title, instruction) = when {
+            !state.isDeveloperOptionsEnabled -> R.string.home_first_setup to R.string.home_connect_steps
+            state.isWirelessDebuggingEnabled == false -> R.string.wireless_enable_title to R.string.home_prepare_wireless
+            prompt.codeAvailable -> R.string.pairing_restore_code_available to R.string.setup_use_code
+            state.isWirelessDebuggingEnabled == null ->
+                R.string.wireless_debugging_state_unknown_title to R.string.pairing_help_wireless_debugging_state_unknown
+            prompt.recovering ->
+                R.string.pairing_restore_searching to R.string.pairing_restore_notification_hint
+            else -> (if (state.reconnecting) R.string.home_get_new_code else R.string.home_get_code) to
+                R.string.pairing_restore_notification_hint
         }
         return StatusText(R.string.home_setup_needed, title, instruction, R.string.pairing_restore_notification)
     }
@@ -110,7 +126,11 @@ private fun setupText(state: MainUiState, prompt: PairingCodePrompt?): StatusTex
             state.isWirelessDebuggingEnabled != true -> R.string.home_prepare_wireless
             else -> R.string.home_prepare_code
         },
-        if (resume) R.string.home_resume else R.string.home_start
+        when {
+            resume -> R.string.home_resume
+            state.reconnecting -> R.string.recovery_reconnect
+            else -> R.string.home_start
+        }
     )
 }
 
@@ -149,18 +169,11 @@ internal fun StatusHeroCard(
     onPrimaryAction: (() -> Unit)?
 ) {
     val text = statusText(status, uiState, codePrompt)
-    val label = if (status == HomeStatus.SETUP_REQUIRED && codePrompt == null &&
-        uiState.setupIssue == null && !uiState.pendingPairingAuthenticated
-    ) {
-        val step = when {
-            !uiState.isDeveloperOptionsEnabled -> 1
-            uiState.isWirelessDebuggingEnabled != true -> 2
-            else -> 3
-        }
-        stringResource(R.string.setup_step_number, step)
+    val label = if (status == HomeStatus.SETUP_REQUIRED && text.label == R.string.home_setup_needed) {
+        stringResource(R.string.setup_step_number, uiState.currentSetupStep(codePrompt))
     } else stringResource(text.label)
     val busy = uiState.isCscChangeInProgress || codePrompt?.submitting == true
-    val canResume = codePrompt == null || codePrompt.recovery == NotificationRecovery.IDLE
+    val canResume = codePrompt?.recovering != true
     val enabled = !busy && onPrimaryAction != null && (canResume || onResumeSetup != null)
     val accent = when (status) {
         HomeStatus.READY -> StatusGreen

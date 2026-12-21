@@ -1,5 +1,7 @@
 package io.github.hoons1994.shuttersoundzero.ui.settings
 
+import io.github.hoons1994.shuttersoundzero.ui.components.AppDialogShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.res.stringResource
 import io.github.hoons1994.shuttersoundzero.R
 import androidx.compose.foundation.rememberScrollState
@@ -26,6 +28,8 @@ internal fun IdentityRecoveryRow(enabled: Boolean, onConfirmed: () -> Unit) {
     )
     if (confirm) {
         AlertDialog(
+            shape = AppDialogShape,
+            containerColor = MaterialTheme.colorScheme.surface,
             onDismissRequest = { confirm = false },
             title = { Text(stringResource(R.string.recovery_confirm)) },
             text = {
@@ -33,7 +37,7 @@ internal fun IdentityRecoveryRow(enabled: Boolean, onConfirmed: () -> Unit) {
             },
             confirmButton = {
                 TextButton(enabled = enabled, onClick = { confirm = false; onConfirmed() }) {
-                    Text(stringResource(R.string.recovery_reconnect_after_reset))
+                    Text(stringResource(R.string.recovery_reconnect_after_reset), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {

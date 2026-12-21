@@ -1,5 +1,6 @@
 package io.github.hoons1994.shuttersoundzero.ui.settings
 
+import io.github.hoons1994.shuttersoundzero.update.displayVersion
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -74,8 +75,6 @@ private fun openRelease(context: Context, url: String) {
         Toast.makeText(context, R.string.app_update_open_failed, Toast.LENGTH_SHORT).show()
     }
 }
-
-private fun String.displayVersion() = if (firstOrNull()?.isDigit() == true) "v$this" else this
 
 @Composable
 internal fun AvailableUpdateNotice(release: LatestRelease, dismissedTag: String?, onDismiss: () -> Unit) {
@@ -253,6 +252,7 @@ internal fun AppUpdateNotificationSettings(
         }
     )
     if (enabled && blocked) {
+        RowDivider()
         ClickableRow(
             title = stringResource(R.string.update_notifications_blocked),
             subtitle = stringResource(R.string.update_notifications_allow),

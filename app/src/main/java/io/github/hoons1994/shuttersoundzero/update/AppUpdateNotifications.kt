@@ -119,7 +119,7 @@ internal object AppUpdateNotifications {
         )
         return NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_update_download)
-            .setContentTitle(strings.getString(R.string.update_notification_available, release.tag))
+            .setContentTitle(strings.getString(R.string.update_notification_available, release.tag.displayVersion()))
             .setContentText(strings.getString(R.string.app_update_view_release))
             .setContentIntent(open)
             .setAutoCancel(true)

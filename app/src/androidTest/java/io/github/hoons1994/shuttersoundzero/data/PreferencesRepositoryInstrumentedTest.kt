@@ -158,9 +158,12 @@ class PreferencesRepositoryInstrumentedTest {
         val repository = PreferencesRepository(context)
         val first = repository.beginPairingSetup(true)
         assertFalse(first.reconnecting)
+        // Retrying preparation without a previous pairing must still be first setup.
+        val retry = repository.beginPairingSetup(true, resetIdentity = true)
+        assertFalse(retry.reconnecting)
         repository.lastConnectPort = 37123
         assertFalse(requireNotNull(PreferencesRepository(context).pendingPairingSetup()).reconnecting)
-        repository.finishPairingSetup(first.revision)
+        repository.finishPairingSetup(retry.revision)
         assertTrue(repository.beginPairingSetup(true).reconnecting)
     }
 

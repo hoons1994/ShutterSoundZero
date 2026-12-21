@@ -47,7 +47,7 @@ internal fun GroupLabel(title: String) {
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 0.1.sp
         ),
-        color = MaterialTheme.colorScheme.primary,
+        color = MaterialTheme.colorScheme.secondary,
         modifier = Modifier.padding(start = CardPaddingH + 4.dp, end = CardPaddingH, bottom = 6.dp).semantics { heading() }
     )
 }
@@ -143,6 +143,7 @@ internal fun ClickableRow(
     title: String,
     subtitle: String,
     enabled: Boolean = true,
+    actionDescription: String = stringResource(R.string.accessibility_details),
     onClick: () -> Unit
 ) {
     Row(
@@ -171,8 +172,8 @@ internal fun ClickableRow(
         Spacer(modifier = Modifier.width(8.dp))
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = stringResource(R.string.accessibility_details),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+            contentDescription = actionDescription,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

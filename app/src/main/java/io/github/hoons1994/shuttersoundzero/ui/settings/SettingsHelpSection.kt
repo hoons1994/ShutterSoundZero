@@ -1,5 +1,6 @@
 package io.github.hoons1994.shuttersoundzero.ui.settings
 
+import io.github.hoons1994.shuttersoundzero.ui.components.AppDialogShape
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.activity.compose.LocalActivity
 import androidx.lifecycle.ViewModelStoreOwner
@@ -23,11 +24,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
@@ -174,6 +173,8 @@ fun SettingsHelpSection(
     preview.report?.let { report ->
         var confirmClear by remember(report) { mutableStateOf(false) }
         AlertDialog(
+            shape = AppDialogShape,
+            containerColor = MaterialTheme.colorScheme.surface,
             onDismissRequest = { preview.showReport(null) },
             title = { Text(stringResource(R.string.report_error)) },
             text = {
@@ -263,13 +264,13 @@ fun SettingsHelpSection(
                 TextButton(onClick = { preview.showReport(null) }) {
                     Text(stringResource(R.string.camera_routine_close))
                 }
-            },
-            shape = RoundedCornerShape(20.dp),
-            containerColor = MaterialTheme.colorScheme.surface
+            }
         )
 
         if (confirmClear && !preview.isClearing) {
             AlertDialog(
+                shape = AppDialogShape,
+                containerColor = MaterialTheme.colorScheme.surface,
                 onDismissRequest = { confirmClear = false },
                 title = { Text(stringResource(R.string.report_delete_title)) },
                 text = {
@@ -302,67 +303,22 @@ fun SettingsHelpSection(
 
 @Composable
 internal fun NotificationPopupSettingsRow(onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.support_popup_title),
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.support_popup_body),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                lineHeight = 19.sp
-            )
-        }
-        Spacer(modifier = Modifier.width(8.dp))
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = stringResource(R.string.accessibility_app_notifications),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+    ClickableRow(
+        title = stringResource(R.string.support_popup_title),
+        subtitle = stringResource(R.string.support_popup_body),
+        actionDescription = stringResource(R.string.accessibility_app_notifications),
+        onClick = onClick
+    )
 }
 
 @Composable
 private fun OpenChatSupportRow(onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.support_contact),
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.support_contact_chat),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Spacer(modifier = Modifier.width(8.dp))
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = stringResource(R.string.accessibility_open_chat),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+    ClickableRow(
+        title = stringResource(R.string.support_contact),
+        subtitle = stringResource(R.string.support_contact_chat),
+        actionDescription = stringResource(R.string.accessibility_open_chat),
+        onClick = onClick
+    )
 }
 
 private fun openDeveloperOpenChat(context: Context) {
@@ -381,66 +337,23 @@ private const val DEVELOPER_OPEN_CHAT_URL = "https://open.kakao.com/o/sxO88pOi"
 
 @Composable
 private fun DeveloperDonationRow(onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.support_donate),
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.support_donate_body),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Spacer(modifier = Modifier.width(8.dp))
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = stringResource(R.string.accessibility_donate),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+    ClickableRow(
+        title = stringResource(R.string.support_donate),
+        subtitle = stringResource(R.string.support_donate_body),
+        actionDescription = stringResource(R.string.accessibility_donate),
+        onClick = onClick
+    )
 }
 
 @Composable
 private fun SupportRow(enabled: Boolean, isLoading: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.support_unresolved),
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = if (isLoading) stringResource(R.string.report_loading) else stringResource(R.string.report_invitation),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Spacer(modifier = Modifier.width(8.dp))
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = stringResource(R.string.accessibility_report),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+    ClickableRow(
+        title = stringResource(R.string.support_unresolved),
+        subtitle = stringResource(if (isLoading) R.string.report_loading else R.string.report_invitation),
+        enabled = enabled,
+        actionDescription = stringResource(R.string.accessibility_report),
+        onClick = onClick
+    )
 }
 
 private fun sendDiagnosticEmail(

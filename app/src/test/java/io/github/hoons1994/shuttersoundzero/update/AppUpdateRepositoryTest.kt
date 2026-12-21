@@ -9,6 +9,14 @@ import org.junit.Test
 class AppUpdateRepositoryTest {
     private fun release(tag: String) = LatestRelease(tag, AppVersion.parse(tag)!!)
 
+    @Test fun displayVersionUsesOnePrefixWithoutChangingTheReleaseLink() {
+        for (tag in listOf("1.6.12", "v1.6.12")) {
+            val release = release(tag)
+            assertEquals("v1.6.12", release.tag.displayVersion())
+            assertTrue(release.pageUrl.endsWith("/$tag"))
+        }
+    }
+
     @Test fun versionsCompareNumericallyAcrossAllComponents() {
         for ((older, newer) in listOf("1.5.9" to "1.5.10", "1.9.99" to "1.10.0", "1.99.99" to "2.0.0")) {
             assertTrue(AppVersion.parse(older)!! < AppVersion.parse(newer)!!)

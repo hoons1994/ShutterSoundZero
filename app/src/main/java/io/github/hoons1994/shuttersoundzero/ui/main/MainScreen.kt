@@ -1,5 +1,7 @@
 package io.github.hoons1994.shuttersoundzero.ui.main
 
+import io.github.hoons1994.shuttersoundzero.ui.components.SetupDialogActions
+import io.github.hoons1994.shuttersoundzero.ui.components.AppDialogShape
 import android.Manifest
 import android.app.NotificationManager
 import android.content.BroadcastReceiver
@@ -18,16 +20,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -40,7 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -285,9 +283,11 @@ fun MainScreen(
                 Toast.LENGTH_LONG
             ).show()
         } else {
-            prefs.beginPairingSetup(targetMuted, resetIdentity, reconnect)
+            val request = prefs.beginPairingSetup(
+                targetMuted, resetIdentity, alreadyLinked = CscMuteManager.hasActiveLinkage(context)
+            )
             viewModel.refreshState()
-            if (reconnect && viewModel.uiState.value.isDeveloperOptionsEnabled) {
+            if (reconnect && request.reconnecting && viewModel.uiState.value.isDeveloperOptionsEnabled) {
                 requestPairingNotification()
             } else {
                 viewModel.showPairingGuide()
@@ -311,8 +311,9 @@ fun MainScreen(
                         }
                 }
             }
-        } else if (prefs.pendingPairingSetup() == null) startSetup(true, false)
-        else {
+        } else if (prefs.pendingPairingSetup() == null) {
+            startSetup(true, false, reconnect = uiState.reconnecting)
+        } else {
             viewModel.cancelAfterPermissionSettings()
             viewModel.showPairingGuide()
         }
@@ -337,7 +338,13 @@ fun MainScreen(
         if (pairingRecoveryTarget != null) {
             val resetIdentity = pairingRecoveryResetIdentity
             onPairingRecoveryHandled()
-            startSetup(pairingRecoveryTarget, resetIdentity, reconnect = !resetIdentity)
+            val pending = prefs.pendingPairingSetup()
+            if (!resetIdentity && pending != null && !pending.reconnecting && pending.targetMuted == pairingRecoveryTarget) {
+                // The first setup may already have a live notification or a verified code.
+                setupAction()
+            } else {
+                startSetup(pairingRecoveryTarget, resetIdentity, reconnect = !resetIdentity)
+            }
         }
     }
 
@@ -480,8 +487,9 @@ fun MainScreen(
 
     if (uiState.showWirelessDebuggingCleanupHelp) {
         AlertDialog(
+            shape = AppDialogShape,
+            containerColor = MaterialTheme.colorScheme.surface,
             onDismissRequest = { viewModel.dismissWirelessDebuggingCleanupHelp() },
-            shape = RoundedCornerShape(24.dp),
             title = { Text(stringResource(R.string.wireless_disable_title)) },
             text = {
                 Text(
@@ -489,20 +497,15 @@ fun MainScreen(
                 )
             },
             confirmButton = {
-                Button(
-                    onClick = {
+                SetupDialogActions(
+                    primary = stringResource(R.string.action_open_settings),
+                    onPrimary = {
                         viewModel.dismissWirelessDebuggingCleanupHelp()
                         viewModel.handleSettingsLaunch(SetupSettingsNavigator.openWirelessDebuggingOrDevOptions(context))
                     },
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(stringResource(R.string.action_open_settings))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { viewModel.dismissWirelessDebuggingCleanupHelp() }) {
-                    Text(stringResource(R.string.action_later))
-                }
+                    secondary = stringResource(R.string.action_later),
+                    onSecondary = viewModel::dismissWirelessDebuggingCleanupHelp
+                )
             }
         )
     }

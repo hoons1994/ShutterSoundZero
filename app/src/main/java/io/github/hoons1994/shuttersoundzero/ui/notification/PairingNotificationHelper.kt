@@ -62,8 +62,10 @@ object PairingNotificationHelper {
     // Track the action on the app's single pairing notification, not what System UI displayed.
     private var codeActionPresent = false
 
-    internal fun recordPostedActions(context: Context, notification: Notification) {
-        recordCodeAction(context, notification.actions.orEmpty().any { !it.remoteInputs.isNullOrEmpty() })
+    internal fun recordPostedActions(context: Context, notification: Notification): Boolean {
+        val hasCodeAction = notification.actions.orEmpty().any { !it.remoteInputs.isNullOrEmpty() }
+        recordCodeAction(context, hasCodeAction)
+        return hasCodeAction
     }
 
     internal fun recordNotificationRemoved(context: Context) = recordCodeAction(context, false)
@@ -154,7 +156,7 @@ object PairingNotificationHelper {
     }
 
     /**
-     * 6자리 코드 입력이 끝날 때까지 유지되는 1회 설정 알림.
+     * 기기 연결과 페어링 코드 입력을 안내하는 알림.
      * 서비스는 [PairingNotificationState]만 전달하고, 사용자 문구는 이 계층에서 결정한다.
      */
     fun buildPairingNotification(
@@ -164,7 +166,8 @@ object PairingNotificationHelper {
         state: PairingNotificationState? = null,
         isDevOptionsOff: Boolean = false,
         canRetryApply: Boolean = false,
-        reconnecting: Boolean = false
+        reconnecting: Boolean = false,
+        targetMuted: Boolean = true
     ): Notification {
         val strings = context.withAppLanguage().resources
         createNotificationChannel(context)
@@ -236,9 +239,11 @@ object PairingNotificationHelper {
             state == PairingNotificationState.WIRELESS_DEBUGGING_READY ||
             state == PairingNotificationState.WIRELESS_DEBUGGING_STATE_UNKNOWN || isDevOptionsOff
         ) {
-            builder.setSubText(strings.getString(
-                if (reconnecting) R.string.pairing_reconnect_start else R.string.pairing_first_start
-            ))
+            builder.setSubText(strings.getString(when {
+                !targetMuted -> R.string.pairing_restore_start
+                reconnecting -> R.string.pairing_reconnect_start
+                else -> R.string.pairing_first_start
+            }))
         }
 
         // Plain setup notifications intentionally stay on the standard template so One UI can
@@ -352,7 +357,8 @@ object PairingNotificationHelper {
             PairingNotificationState.DISCOVERY_START_FAILED -> R.string.pairing_help_discovery_restart
             PairingNotificationState.PORT_LOST -> R.string.pairing_port_lost_help
             PairingNotificationState.DISCOVERY_WAITING -> R.string.pairing_help_discovery
-            PairingNotificationState.INVALID_PAIRING_CODE -> R.string.pairing_help_invalid_code
+            PairingNotificationState.INVALID_PAIRING_CODE ->
+                if (pairingPort == null) R.string.pairing_port_lost_help else R.string.pairing_help_invalid_code
             PairingNotificationState.CAMERA_APPLY_FAILED -> R.string.pairing_help_camera_apply
             PairingNotificationState.CONNECTION_RETRY -> R.string.pairing_help_connection_retry
             PairingNotificationState.PAIRING_FAILED,
@@ -372,6 +378,7 @@ object PairingNotificationHelper {
         return PairingNotificationCopy(stateTitle, detail, detail)
     }
 
+    /** True only when the posted notification contains the code input action. */
     fun showPairingNotification(
         context: Context,
         sessionId: String,
@@ -379,8 +386,9 @@ object PairingNotificationHelper {
         state: PairingNotificationState? = null,
         isDevOptionsOff: Boolean = false,
         canRetryApply: Boolean = false,
-        reconnecting: Boolean = false
-    ) {
+        reconnecting: Boolean = false,
+        targetMuted: Boolean = true
+    ): Boolean {
         val notification = buildPairingNotification(
             context = context,
             sessionId = sessionId,
@@ -388,14 +396,16 @@ object PairingNotificationHelper {
             state = state,
             isDevOptionsOff = isDevOptionsOff,
             canRetryApply = canRetryApply,
-            reconnecting = reconnecting
+            reconnecting = reconnecting,
+            targetMuted = targetMuted
         )
-        try {
-            if (!checkNotificationAccess(context)) return
+        return try {
+            if (!checkNotificationAccess(context)) return false
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
             recordPostedActions(context, notification)
         } catch (_: SecurityException) {
             DiagnosticLogger.record(context, DiagnosticLogger.Stage.PAIRING_NOTIFICATION_POST_DENIED, DiagnosticLogger.Outcome.INFO)
+            false
         }
     }
 

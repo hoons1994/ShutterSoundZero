@@ -237,7 +237,7 @@ class PairingForegroundService : Service() {
                 posted,
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
             )
-            PairingNotificationHelper.recordPostedActions(this, posted)
+            session.updateCodeAction(PairingNotificationHelper.recordPostedActions(this, posted))
         }
         val failure = result.exceptionOrNull() ?: return true
         // Keep the persisted target and any completed authentication for an explicit retry.
@@ -277,6 +277,7 @@ class PairingForegroundService : Service() {
                 this,
                 sessionId = sessionId,
                 state = setupState.notificationState,
+                targetMuted = targetMuted,
                 reconnecting = reconnecting,
                 isDevOptionsOff = !setupState.developerOptionsEnabled
             )
@@ -504,7 +505,7 @@ class PairingForegroundService : Service() {
             }
         }
         pairingJob = job
-        session.setSubmitting(true)
+        session.setSubmitting(true, revision)
         job.start()
     }
 
@@ -677,10 +678,11 @@ class PairingForegroundService : Service() {
     private fun showDiscoveryNotification(sessionId: String, pairingPort: Int? = null,
                                           state: PairingNotificationState?, isDevOptionsOff: Boolean = false) {
         if (!session.notificationDismissed) {
-            session.updateRecoveryPort(pairingPort != null)
-            PairingNotificationHelper.showPairingNotification(
-                this, sessionId, pairingPort, state, isDevOptionsOff, reconnecting = reconnecting
+            val hasCodeAction = PairingNotificationHelper.showPairingNotification(
+                this, sessionId, pairingPort, state, isDevOptionsOff,
+                reconnecting = reconnecting, targetMuted = session.targetMuted
             )
+            session.updateCodeAction(hasCodeAction)
         }
     }
 

@@ -34,14 +34,17 @@ class ThemeInstrumentedTest {
                     colors.onSurface to colors.surface,
                     colors.onSurfaceVariant to colors.surface,
                     colors.onPrimaryContainer to colors.primaryContainer,
-                    colors.primary to colors.surface
+                    colors.primary to colors.surface,
+                    colors.secondary to colors.background,
+                    colors.secondary to colors.primaryContainer,
+                    colors.onSurface to colors.surfaceVariant
                 ).forEach { (foreground, background) ->
                     ratios += contrastRatio(foreground, background)
                 }
             }
         }
         composeTestRule.runOnIdle {
-            assertEquals(5, ratios.size)
+            assertEquals(8, ratios.size)
             ratios.forEach { assertTrue("Text contrast $it is below AA", it >= MinimumAaTextContrast) }
         }
     }

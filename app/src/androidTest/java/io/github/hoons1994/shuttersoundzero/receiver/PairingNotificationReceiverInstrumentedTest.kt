@@ -88,12 +88,21 @@ class PairingNotificationReceiverInstrumentedTest {
             baseContext, sessionId, state = PairingNotificationState.WIRELESS_DEBUGGING_READY,
             reconnecting = reconnecting
         ).extras
+        val developer = PairingNotificationHelper.buildPairingNotification(
+            baseContext, sessionId, isDevOptionsOff = true
+        )
+        assertEquals("1/4 · 개발자 옵션을 켜 주세요", developer.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        val restoring = PairingNotificationHelper.buildPairingNotification(
+            baseContext, sessionId, state = PairingNotificationState.DEVELOPER_OPTIONS_READY,
+            reconnecting = true, targetMuted = false
+        )
+        assertEquals("촬영음을 기본 설정으로 복원합니다", restoring.extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString())
         val first = guidance(false)
         val reconnect = guidance(true)
         assertEquals("카메라 무음 설정을 시작합니다", first.getCharSequence(Notification.EXTRA_SUB_TEXT).toString())
         assertEquals("기기에 다시 연결합니다", reconnect.getCharSequence(Notification.EXTRA_SUB_TEXT).toString())
-        assertEquals("2/4 · 페어링 코드를 받아 주세요", first.getCharSequence(Notification.EXTRA_TITLE).toString())
-        assertEquals("2/4 · 새 페어링 코드를 받아 주세요", reconnect.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals("3/4 · 페어링 코드를 받아 주세요", first.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals("3/4 · 새 페어링 코드를 받아 주세요", reconnect.getCharSequence(Notification.EXTRA_TITLE).toString())
         fun completion(muted: Boolean, reconnecting: Boolean) = PairingNotificationHelper.buildSuccessNotification(
             baseContext, true, muted, reconnecting
         ).extras.getCharSequence(Notification.EXTRA_TITLE).toString()
@@ -210,7 +219,7 @@ class PairingNotificationReceiverInstrumentedTest {
             state = PairingNotificationState.PAIRING_AUTHENTICATION_FAILED)
         assertTrue(tls.extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains("날짜·시간"))
         assertFalse(tls.extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains("6자리"))
-        assertTrue(authentication.extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains("새 6자리"))
+        assertTrue(authentication.extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains("새 페어링 코드"))
     }
 
     @Test
@@ -319,7 +328,7 @@ class PairingNotificationReceiverInstrumentedTest {
         val title = notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
         val text = notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
 
-        assertEquals("3/4 · 6자리 코드를 입력해 주세요", title)
+        assertEquals("3/4 · 6자리 페어링 코드를 입력해 주세요", title)
         assertEquals("코드 창을 열어 둔 채 [코드 입력]을 누르세요.", text)
         assertFalse(title.contains("포트"))
         assertFalse(text.contains("포트"))
@@ -338,7 +347,7 @@ class PairingNotificationReceiverInstrumentedTest {
         val title = notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
         val text = notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
 
-        assertEquals("1/4 · 무선 디버깅을 켜 주세요", title)
+        assertEquals("2/4 · 무선 디버깅을 켜 주세요", title)
         assertEquals(
             "개발자 옵션에서 [무선 디버깅]을 켜고 연결을 허용하세요.",
             text
@@ -356,7 +365,7 @@ class PairingNotificationReceiverInstrumentedTest {
         )
 
         assertEquals(
-            "2/4 · 페어링 코드를 받아 주세요",
+            "3/4 · 페어링 코드를 받아 주세요",
             notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
         )
         assertEquals(
@@ -378,7 +387,7 @@ class PairingNotificationReceiverInstrumentedTest {
         val text = notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
 
         assertEquals("기기에 연결하지 못했습니다", title)
-        assertEquals("페어링 창이 닫혔거나 연결 정보가 바뀌었을 수 있습니다. 창을 다시 열고 새 6자리 코드로 시도해 주세요.", text)
+        assertEquals("페어링 코드 창이 닫혔거나 연결 정보가 바뀌었을 수 있습니다. 창을 다시 열고 새 페어링 코드로 시도해 주세요.", text)
         assertFalse(title.contains("포트"))
         assertFalse(text.contains("포트"))
         assertFalse(notification.actions.orEmpty().any { it.title.toString() == "코드 입력" })
@@ -414,7 +423,7 @@ class PairingNotificationReceiverInstrumentedTest {
             notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
         )
         assertEquals(
-            "[앱 권한 설정]에서 [근처 기기]를 허용한 뒤 앱으로 돌아와 1회 설정을 계속해 주세요. 기기에 따라 [로컬 네트워크]로 표시될 수 있습니다.",
+            "[앱 권한 설정]에서 [근처 기기]를 허용한 뒤 앱으로 돌아와 기기 연결을 계속해 주세요. 기기에 따라 [로컬 네트워크]로 표시될 수 있습니다.",
             notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
         )
         assertNotNull(notification.contentIntent)

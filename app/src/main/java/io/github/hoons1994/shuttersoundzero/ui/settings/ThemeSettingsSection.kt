@@ -77,13 +77,19 @@ internal fun ThemeSettingsSection(prefs: PreferencesRepository) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Icon(
-                            Icons.Default.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                            tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.outline
+                        if (selected) {
+                            Icon(
+                                Icons.Default.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                        // Reserve the check and gap so selection never changes the row wrapping.
+                        Text(
+                            label, style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.padding(horizontal = if (selected) 0.dp else 12.dp)
                         )
-                        Text(label, style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }

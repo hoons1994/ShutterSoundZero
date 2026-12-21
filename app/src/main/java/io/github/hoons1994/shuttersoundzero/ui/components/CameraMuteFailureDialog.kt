@@ -1,14 +1,11 @@
 package io.github.hoons1994.shuttersoundzero.ui.components
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,6 +28,8 @@ internal fun CameraMuteFailureDialog(
         onReconnect()
     }
     AlertDialog(
+        shape = AppDialogShape,
+        containerColor = MaterialTheme.colorScheme.surface,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(failure.titleRes)) },
         text = {
@@ -43,40 +42,32 @@ internal fun CameraMuteFailureDialog(
                     Text(stringResource(R.string.recovery_no_reinstall))
                 }
             } else {
-                Text(stringResource(failure.messageRes))
+                Text(stringResource(failure.messageRes), Modifier.verticalScroll(rememberScrollState()))
             }
         },
         confirmButton = {
             when (failure) {
-                CameraMuteFailure.CONNECTION -> Column {
-                    Button(
-                        onClick = reconnect,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(15.dp)
-                    ) { Text(reconnectLabel) }
-                    TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.recovery_close))
-                    }
-                }
+                CameraMuteFailure.CONNECTION -> SetupDialogActions(
+                    primary = reconnectLabel, onPrimary = reconnect,
+                    secondary = stringResource(R.string.recovery_close), onSecondary = onDismiss
+                )
                 CameraMuteFailure.DISCOVERY, CameraMuteFailure.LOCAL_NETWORK_PERMISSION -> {
-                    TextButton(onClick = {
-                        onDismiss()
-                        onOpenSettings()
-                    }) {
-                        Text(stringResource(
-                            if (failure == CameraMuteFailure.DISCOVERY) R.string.action_wireless_settings
-                            else R.string.pairing_action_permission_settings
-                        ))
-                    }
+                    val discovery = failure == CameraMuteFailure.DISCOVERY
+                    SetupDialogActions(
+                        primary = stringResource(
+                            if (discovery) R.string.action_wireless_settings else R.string.pairing_action_permission_settings
+                        ),
+                        onPrimary = {
+                            onDismiss()
+                            onOpenSettings()
+                        },
+                        secondary = if (discovery) reconnectLabel else null,
+                        onSecondary = if (discovery) reconnect else null
+                    )
                 }
                 CameraMuteFailure.APPLY -> TextButton(onClick = onDismiss) {
                     Text(stringResource(R.string.action_ok))
                 }
-            }
-        },
-        dismissButton = {
-            if (failure == CameraMuteFailure.DISCOVERY) {
-                TextButton(onClick = reconnect) { Text(reconnectLabel) }
             }
         }
     )

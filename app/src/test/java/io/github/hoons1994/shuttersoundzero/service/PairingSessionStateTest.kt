@@ -146,6 +146,32 @@ class PairingSessionStateTest {
         session.requestDismissalConfirmation(busy, 3, { true }) { fail("Code submission in progress") }
     }
 
+    @Test fun codeActionFollowsPostedNotificationEvenOutsideRecovery() {
+        val prompt = MutableStateFlow<PairingCodePrompt?>(null)
+        val session = PairingSessionState(prompt)
+        val id = session.begin(revision = 2)
+        assertFalse(prompt.value!!.codeAvailable)
+        session.updateCodeAction(true)
+        assertTrue(prompt.value!!.codeAvailable)
+        session.finishNotificationRecovery(id)
+        assertTrue(prompt.value!!.codeAvailable)
+        session.updateCodeAction(false)
+        assertFalse(prompt.value!!.codeAvailable)
+        session.updateCodeAction(true)
+        session.dismissNotification(id)
+        assertFalse(prompt.value!!.codeAvailable)
+        session.setSubmitting(true)
+        assertFalse(prompt.value!!.applying)
+        session.markPaired()
+        assertTrue(prompt.value!!.applying)
+        session.setSubmitting(false)
+        assertNull(prompt.value)
+        session.setSubmitting(true, revision = 2)
+        assertTrue(prompt.value!!.applying)
+        session.end()
+        assertNull(prompt.value)
+    }
+
     @Test fun repeatedRecoveryDoesNotRestartDiscoveryEvenIfTheCodeWindowAppearsImmediately() {
         val prompt = MutableStateFlow<PairingCodePrompt?>(null)
         val session = PairingSessionState(prompt)
@@ -158,13 +184,15 @@ class PairingSessionStateTest {
         }
         tap()
         session.finishNotificationRecovery(original)
-        assertEquals(NotificationRecovery.SEARCHING, prompt.value!!.recovery)
+        assertTrue(prompt.value!!.recovering)
+        assertFalse(prompt.value!!.codeAvailable)
         tap()
-        session.updateRecoveryPort(true)
-        assertEquals(NotificationRecovery.CODE_AVAILABLE, prompt.value!!.recovery)
+        session.updateCodeAction(true)
+        assertTrue(prompt.value!!.recovering)
+        assertTrue(prompt.value!!.codeAvailable)
         tap()
         assertEquals(1, starts)
-        session.updateRecoveryPort(false)
+        session.updateCodeAction(false)
         session.finishNotificationRecovery(session.id!!)
         tap()
         assertEquals(2, starts)
@@ -182,7 +210,7 @@ class PairingSessionStateTest {
         val oldId = session.begin(targetMuted = false, revision = 8)
         session.dismissNotification(oldId)
         assertTrue(session.notificationDismissed)
-        assertEquals(PairingCodePrompt(oldId, 8), prompt.value)
+        assertEquals(PairingCodePrompt(oldId, 8, PairingPromptStage.DISMISSED), prompt.value)
         session.recoverNotification(oldId, 8, { true }, { fail("Unexpected permission block") }) { target ->
             assertFalse(target)
             session.begin(targetMuted = target, revision = 8)

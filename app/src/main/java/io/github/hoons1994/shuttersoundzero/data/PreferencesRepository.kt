@@ -230,8 +230,8 @@ class PreferencesRepository(context: Context) {
     }
 
     // Capture the wording before this session can write its own connection history.
-    private fun hasPreviousPairing(targetMuted: Boolean, resetIdentity: Boolean): Boolean =
-        !targetMuted || resetIdentity || hasAdbLinkageHistory || lastVerifiedMuteTarget != null || lastConnectPort > 0
+    internal val hasPreviousPairing: Boolean
+        get() = hasAdbLinkageHistory || lastVerifiedMuteTarget != null || lastConnectPort > 0
 
     internal fun pendingPairingSetup(): PairingSetupRequest? = synchronized(PAIRING_SETUP_LOCK) {
         pendingPairingTarget?.let {
@@ -240,7 +240,7 @@ class PreferencesRepository(context: Context) {
             val authenticated = !resetIdentity && prefs.getBoolean(
                 KEY_PAIRING_AUTHENTICATED, lastSetupIssue == SetupIssue.CAMERA_APPLY
             )
-            val reconnecting = prefs.getBoolean(KEY_PAIRING_RECONNECTING, hasPreviousPairing(it, resetIdentity))
+            val reconnecting = prefs.getBoolean(KEY_PAIRING_RECONNECTING, hasPreviousPairing)
             PairingSetupRequest(pairingSetupRevision, it, resetIdentity, authenticated, reconnecting)
         }
     }
@@ -248,11 +248,11 @@ class PreferencesRepository(context: Context) {
     internal fun beginPairingSetup(
         targetMuted: Boolean,
         resetIdentity: Boolean = false,
-        reconnect: Boolean = false
+        alreadyLinked: Boolean = false
     ): PairingSetupRequest =
         synchronized(PAIRING_SETUP_LOCK) {
             val revision = pairingSetupRevision + 1
-            val reconnecting = reconnect || hasPreviousPairing(targetMuted, resetIdentity)
+            val reconnecting = alreadyLinked || hasPreviousPairing || pendingPairingSetup()?.authenticated == true
             prefs.edit {
                 putLong(KEY_PAIRING_SETUP_REVISION, revision)
                 putBoolean(KEY_PENDING_PAIRING_TARGET, targetMuted)

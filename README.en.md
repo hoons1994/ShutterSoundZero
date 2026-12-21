@@ -16,21 +16,22 @@ Choose **Settings → Appearance → Language** to change the language for Shutt
 
 ### Setting up again after an update
 
-Open the guide from the update notification, **Reapply** on the home screen, or **Settings → Camera settings → Reapply shutter sound setting**. If the guide still shows the first step after you have enabled Developer options, tap **Developer options are already on**.
+Open the guide from the update notification, **Reapply camera mute** on the home screen, or **Settings → Camera settings → Reapply camera mute**. If the guide still shows the first step after you have enabled Developer options, tap **Developer options are already on**.
 
 ## Initial setup
 
 Open the app. On Android 13 or later, allow notifications so you can enter the pairing code. On Android 17 or later, allow local network access when prompted.
 
-1. Tap **Start setup** on first launch. If you chose **Later**, tap **Start initial setup** on the home screen. If Developer options are off, open About phone → Software information and tap Build number seven times. Complete the screen lock check if asked, then return to the app.
+1. Tap **Start setup** on first launch. If you chose **Later**, tap **Start setup** on the home screen. If Developer options are off, open About phone → Software information and tap Build number seven times. Complete the screen lock check if asked, then return to the app.
 2. Connect to Wi-Fi if needed. Tap **Enable wireless debugging**, turn it on in device settings and allow the connection. If it is already on, tap **Start connection guide**. Reconnection skips completed steps.
-3. When prompted, choose **Pair device with pairing code**. Keep the code window open, swipe down, expand the ShutterSoundZero notification and tap **Enter code**. Enter the current six digits. The same notification shows code verification, application of the camera setting and the result.
+3. Choose **Pair device with pairing code**. Keep the window open and expand the ShutterSoundZero notification. When the app finds the window, tap **Enter code** and enter the six-digit pairing code.
+4. The app applies camera mute automatically after connecting. Check the result in the same notification, then take a photo to check the shutter sound.
 
 If you paused setup, tap **Continue setup**. After connecting, the app obtains permission to change the setting, disables forced shutter sound, and tries to turn wireless debugging off. If debugging stays on, turn it off yourself.
 
 ## Reapply or restore the camera setting
 
-If the home screen shows **Default setting restored**, you can leave it as it is. If an update resets the camera setting and you see **Mute setting is off**, tap **Reapply** and follow the guide. You can reuse a valid pairing without entering another code. The app checks the setting on your phone. Take a photo with the default camera to check the sound.
+If the home screen shows **Default setting restored**, you can leave it as it is. If an update resets the camera setting and you see **Mute setting is off**, tap **Reapply camera mute** and follow the guide. You can reuse a valid pairing without entering another code. The app checks the setting on your phone. Take a photo with the default camera to check the sound.
 
 To restore the original behavior, choose **Settings → Camera settings → Restore default shutter sound**. If you grant local network access again during restoration, return to the app and tap **Restore default** to confirm. Revoking the permission link cancels any pending change.
 
@@ -38,10 +39,10 @@ To restore the original behavior, choose **Settings → Camera settings → Rest
 
 ## Troubleshooting
 
-- **No code entry notification** — Allow app notifications and check the **Initial setup** channel. If the notification settings screen is unavailable, check notifications in the app’s info screen. While waiting for a code, tap **Continue pairing** on the home screen.
+- **No code entry notification** — Allow app notifications and check the **Device connection guide** channel. If the notification settings screen is unavailable, check notifications in the app’s info screen. While waiting for a code, tap **Show notification again** on the home screen.
 - **Wireless debugging is blocked:** Check Wi-Fi and the security settings on your phone. If you temporarily disable Auto Blocker, turn wireless debugging off and re-enable Auto Blocker when finished.
 - **Setup stopped after the code was accepted** — Keep Wi-Fi and wireless debugging on. Tap **Retry connection and setup** to continue without entering the code again.
-- **Connection failed** — The app retries while the connection is starting. If authentication is rejected, automatic retries stop. If pairing has expired, choose **Restart pairing** in the connection error dialog. If you closed it, open Settings and select **Pair again via wireless debugging**.
+- **Connection failed** — The app retries while the connection is starting. If authentication is rejected, automatic retries stop. If pairing has expired, choose **Pair again** in the connection error dialog. If you closed it, open Settings and select **Pair again**.
 - **Credential errors keep returning:** Check your phone’s date and time first. If reconnecting does not help, **Settings → Advanced settings → Reset connection credentials** creates a new ADB key when you start pairing. You will need a new six-digit code.
 - **The shutter still sounds:** Check the phone’s sound mode and system volume, then try the default camera. In Sound mode, zero system volume can also make the shutter inaudible.
 
@@ -58,16 +59,16 @@ The phone keeps up to 200 diagnostic events. The report summarizes up to five of
 
 While waiting for a code, dismissing the code entry notification while SSZ or a Settings screen opened from SSZ is visible shows a confirmation notification with actions to restore it or cancel setup. If you restore the code entry notification and dismiss it again, the app asks again. Dismissing the confirmation itself does not trigger another notification. No extra recovery prompt is posted while the app's task is minimized to the phone's home screen.
 
-If the confirmation is gone or does not appear, open SSZ and tap **Continue pairing**. This restores the notification and opens Developer options with wireless debugging highlighted. The highlight may vary by device. It preserves your saved connection credentials and whether you were applying or restoring the camera setting.
+If the confirmation is gone or does not appear, open SSZ and tap **Show notification again**. This restores the notification and opens Developer options with wireless debugging highlighted. The highlight may vary by device. It preserves your saved connection credentials and whether you were applying or restoring the camera setting.
 
-Leave the current pairing code window open. If you closed it, open a new code window in Wireless debugging and use the new code once the app finds the connection and offers **Enter code**. Dismissing a notification alone does not require reinstalling the app or resetting credentials. Allow notifications and the **Initial setup** channel if they are blocked. The recovery button is hidden while a code is being submitted and after setup completes or is cancelled.
+Leave the current pairing code window open. If you closed it, open a new code window in Wireless debugging and use the new code once the app finds the connection and offers **Enter code**. Dismissing a notification alone does not require reinstalling the app or resetting credentials. Allow notifications and the **Device connection guide** channel if they are blocked. The recovery button is hidden while a code is being submitted and after setup completes or is cancelled.
 
-Android or One UI may suppress repeated heads-up pop-ups. Check the notification shade or use **Continue pairing** if a pop-up does not appear.
+Android or One UI may suppress repeated heads-up pop-ups. Check the notification shade or use **Show notification again** if a pop-up does not appear.
 
 ## App updates
 
 When the app opens, it checks GitHub for the latest stable release. If a newer version is available, a notice on the home screen links to that release. Navigating between screens in the same session does not repeat the automatic check.
 
-**Settings → About → App update notifications** is on by default. The app checks about every 24 hours when connected, even when closed. Power saving can delay checks. Each new stable version triggers one notification linking to its GitHub release. Blocking notifications or this channel skips background checks. Turning this switch off leaves the home notice and manual checks available.
+**Settings → Notifications and status checks → App update notifications** is on by default. The app checks about every 24 hours when connected, even when closed. Power saving can delay checks. Each new stable version triggers one notification linking to its GitHub release. Blocking notifications or this channel skips background checks. Turning this switch off leaves the home notice and manual checks available.
 
 Closing the card at the top of Home hides it for that version only. The blue dot stays on the Settings icon. Open **Settings → About → App updates** to see the installed version and update status. An automatic check failure does not show an error pop-up on the home screen; retry from Settings or open GitHub Releases directly. The app does not download or install APKs. You choose when to download and install an update.
