@@ -18,7 +18,7 @@ class ChangeCameraMuteTest {
             val failure = SecurityException("permission check unavailable")
             val completed = mutableListOf<Boolean>()
             val change = ChangeCameraMute(
-                { Result.success(Unit) }, { true }, { throw failure },
+                { _, _ -> Result.success(Unit) }, { true }, { throw failure },
                 onApplied = { completed += it }
             )
             val result = change(muted).getOrThrow()
@@ -30,7 +30,7 @@ class ChangeCameraMuteTest {
     @Test fun cleanupCancellationRemainsCancellation() = runTest {
         val cancellation = CancellationException("cleanup cancelled")
         val change = ChangeCameraMute(
-            { Result.success(Unit) }, { true }, { throw cancellation },
+            { _, _ -> Result.success(Unit) }, { true }, { throw cancellation },
             onApplied = { error("Cancelled operation must not publish completion") }
         )
         try {
@@ -45,7 +45,7 @@ class ChangeCameraMuteTest {
         for (muted in listOf(true, false)) {
             val events = mutableListOf<String>()
             val change = ChangeCameraMute(
-                apply = { events += "apply:$it"; Result.success(Unit) },
+                apply = { it, _ -> events += "apply:$it"; Result.success(Unit) },
                 verify = { events += "verify:$it"; true },
                 disableWirelessDebugging = { events += "cleanup"; Result.success(Unit) },
                 onApplied = { events += "completed:$it" }
@@ -59,7 +59,7 @@ class ChangeCameraMuteTest {
         for (applySucceeds in listOf(true, false)) {
             val completed = mutableListOf<Boolean>()
             val change = ChangeCameraMute(
-                apply = { if (applySucceeds) Result.success(Unit) else Result.failure(IOException()) },
+                apply = { _, _ -> if (applySucceeds) Result.success(Unit) else Result.failure(IOException()) },
                 verify = { false },
                 disableWirelessDebugging = { error("Must not clean up") },
                 onApplied = { completed += it }
@@ -72,7 +72,7 @@ class ChangeCameraMuteTest {
     @Test fun cleanupFailureStillNotifiesVerifiedMuteCompletion() = runTest {
         val completed = mutableListOf<Boolean>()
         val change = ChangeCameraMute(
-            { Result.success(Unit) }, { true }, { Result.failure(IOException("cleanup failed")) },
+            { _, _ -> Result.success(Unit) }, { true }, { Result.failure(IOException("cleanup failed")) },
             onApplied = { completed += it }
         )
         assertTrue(change(true).isSuccess)
@@ -82,7 +82,7 @@ class ChangeCameraMuteTest {
     @Test fun cancellingVerificationCannotQueueAnInvitation() = runTest {
         val completed = mutableListOf<Boolean>()
         val change = ChangeCameraMute(
-            { Result.success(Unit) }, { awaitCancellation() }, { error("Must not clean up") },
+            { _, _ -> Result.success(Unit) }, { awaitCancellation() }, { error("Must not clean up") },
             onApplied = { completed += it }
         )
         val job = launch { change(true) }
@@ -95,7 +95,7 @@ class ChangeCameraMuteTest {
         for (muted in listOf(true, false)) {
             val calls = mutableListOf<String>()
             val change = ChangeCameraMute(
-                apply = { calls += "apply:$it"; Result.success(Unit) },
+                apply = { it, _ -> calls += "apply:$it"; Result.success(Unit) },
                 verify = { calls += "verify:$it"; true },
                 disableWirelessDebugging = { calls += "cleanup"; Result.success(Unit) }
             )
@@ -107,14 +107,14 @@ class ChangeCameraMuteTest {
     @Test fun failedApplyPreservesCauseAndDoesNotVerifyOrCleanup() = runTest {
         val failure = IOException("connection")
         val change = ChangeCameraMute(
-            { Result.failure(failure) }, { error("must not verify") }, { error("must not clean up") }
+            { _, _ -> Result.failure(failure) }, { error("must not verify") }, { error("must not clean up") }
         )
         assertSame(failure, change(true).exceptionOrNull())
     }
 
     @Test fun stateMismatchKeepsWirelessDebuggingAvailableForRecovery() = runTest {
         val change = ChangeCameraMute(
-            { Result.success(Unit) }, { false }, { error("must not clean up") }
+            { _, _ -> Result.success(Unit) }, { false }, { error("must not clean up") }
         )
         assertTrue(change(true).exceptionOrNull() is IOException)
     }
@@ -122,14 +122,14 @@ class ChangeCameraMuteTest {
     @Test fun cleanupFailureStillReportsAppliedCameraSetting() = runTest {
         val failure = SecurityException("cleanup denied")
         val change = ChangeCameraMute(
-            { Result.success(Unit) }, { true }, { Result.failure(failure) }
+            { _, _ -> Result.success(Unit) }, { true }, { Result.failure(failure) }
         )
         assertSame(failure, change(false).getOrThrow().wirelessCleanup.exceptionOrNull())
     }
 
     @Test fun cancellingVerificationCannotTurnOffWirelessDebugging() = runTest {
         val change = ChangeCameraMute(
-            { Result.success(Unit) }, { awaitCancellation() }, { error("must not clean up") }
+            { _, _ -> Result.success(Unit) }, { awaitCancellation() }, { error("must not clean up") }
         )
         val job = launch { change(true) }
         runCurrent()
@@ -140,7 +140,7 @@ class ChangeCameraMuteTest {
     @Test fun cancellationIsNotConvertedToAnOrdinaryFailure() = runTest {
         val cancellation = CancellationException("cancelled")
         val change = ChangeCameraMute(
-            { throw cancellation }, { error("must not verify") }, { error("must not clean up") }
+            { _, _ -> throw cancellation }, { error("must not verify") }, { error("must not clean up") }
         )
         try {
             change(true)

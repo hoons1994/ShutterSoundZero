@@ -54,6 +54,7 @@ internal fun HomeContent(
     onRefreshCscState: () -> Unit = {},
     codePrompt: PairingCodePrompt? = null,
     updateAvailable: Boolean = false,
+    onCancelSearch: (String) -> Unit = {},
     updateNotice: @Composable () -> Unit = {}
 ) {
     val homeStatus = if (codePrompt != null && !uiState.isCscChangeInProgress) {
@@ -75,6 +76,7 @@ internal fun HomeContent(
             uiState = uiState,
             codePrompt = codePrompt,
             onOpenWirelessDebugging = onOpenWirelessDebugging,
+            onCancelSearch = onCancelSearch,
             onResumeSetup = if (permissionRequired) onSetup else null,
             onPrimaryAction = when (homeStatus) {
                 HomeStatus.APPLYING -> null

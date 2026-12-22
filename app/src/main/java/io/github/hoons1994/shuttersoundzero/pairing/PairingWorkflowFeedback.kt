@@ -69,10 +69,6 @@ internal class PairingWorkflowFeedback(
                     DiagnosticLogger.Outcome.STARTED
                 )
             }
-            PairingEvent.ApplyRetrying -> {
-                DiagnosticLogger.record(context, DiagnosticLogger.Stage.ADB_APPLY_RETRY, DiagnosticLogger.Outcome.INFO)
-                PairingNotificationHelper.showProgressNotification(context, targetMuted)
-            }
             PairingEvent.ApplySucceeded -> {
                 try {
                     onCompleting()
@@ -157,21 +153,6 @@ internal class PairingWorkflowFeedback(
                     state = feedback.notification
                 )
                 if (!localNetworkPermissionMissing) restartPairingDiscovery()
-            }
-            PairingEvent.TimedOut -> {
-                prefs.lastSetupIssue = SetupIssue.PAIRING_TIMEOUT
-                DiagnosticLogger.record(
-                    context,
-                    DiagnosticLogger.Stage.PAIRING_WORKFLOW,
-                    DiagnosticLogger.Outcome.TIMEOUT
-                )
-                Log.w(TAG, "Pairing workflow exceeded its time limit")
-                PairingNotificationHelper.showPairingNotification(
-                    context,
-                    sessionId = sessionId,
-                    state = PairingNotificationState.PAIRING_TIMEOUT
-                )
-                restartPairingDiscovery()
             }
             is PairingEvent.Failed -> {
                 onFailed()

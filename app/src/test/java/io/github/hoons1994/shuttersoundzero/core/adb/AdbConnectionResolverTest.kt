@@ -18,6 +18,36 @@ import javax.net.ssl.SSLHandshakeException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AdbConnectionResolverTest {
+    @Test fun turningOffWifiOrWirelessDebuggingInterruptsLookupAndBackoff() = runTest {
+        for (reason in listOf(AdbDiscoveryReason.WIFI_UNAVAILABLE, AdbDiscoveryReason.WIRELESS_DISABLED)) {
+            for (waiting in listOf(true, false)) {
+                val start = currentTime
+                val searches = mutableListOf<Int>()
+                try {
+                    AdbConnectionResolver.resolve(emptyList(), { error("no connection") },
+                        discover = { if (waiting) awaitCancellation() else null },
+                        onSearch = { searches += it },
+                        unavailable = { if (currentTime == start) null else reason })
+                    fail("Search should stop")
+                } catch (error: AdbServiceNotFoundException) {
+                    assertEquals(reason, error.reason)
+                }
+                assertEquals(listOf(1), searches)
+                assertEquals(500L, currentTime - start)
+            }
+        }
+    }
+
+    @Test fun missingPrerequisiteDoesNotStartEvenACachedConnection() = runTest {
+        try {
+            AdbConnectionResolver.resolve(listOf(40000), { error("no connection") }, { error("no search") },
+                unavailable = { AdbDiscoveryReason.WIRELESS_DISABLED })
+            fail("Wireless debugging is off")
+        } catch (error: AdbServiceNotFoundException) {
+            assertEquals(AdbDiscoveryReason.WIRELESS_DISABLED, error.reason)
+        }
+    }
+
     @Test fun advertisedListenerBecomingReadySixSecondsLaterReusesExistingIdentity() = runTest {
         val port = AdbConnectionResolver.resolve(
             candidatePorts = listOf(40000),
@@ -111,7 +141,7 @@ class AdbConnectionResolverTest {
         } catch (error: AdbServiceNotFoundException) { error }
         assertEquals(AdbDiscoveryReason.RESOLVE_FAILED, failure.reason)
         assertEquals(3, failure.nsdErrorCode)
-        assertEquals(15_000L, currentTime)
+        assertEquals(40_000L, currentTime)
     }
 
     @Test fun rejectedCertificateStopsWithoutWaitingForStartup() = runTest {
@@ -130,17 +160,17 @@ class AdbConnectionResolverTest {
         assertEquals(0L, currentTime)
     }
 
-    @Test fun missingServiceStopsAfterStartupDeadline() = runTest {
+    @Test fun missingServiceStopsAfterFiveSearches() = runTest {
         var discoveries = 0
         try {
             AdbConnectionResolver.resolve(emptyList(), { error("No endpoint") }, { discoveries++; null })
             fail("Missing service must still be reported")
         } catch (_: AdbServiceNotFoundException) { }
-        assertTrue(discoveries > 3)
-        assertEquals(15_000L, currentTime)
+        assertEquals(5, discoveries)
+        assertEquals(8_000L, currentTime)
     }
 
-    @Test fun persistentRefusalStopsAfterStartupDeadlineWithOriginalCause() = runTest {
+    @Test fun persistentRefusalStopsAfterFiveSearchesWithOriginalCause() = runTest {
         val cause = java.net.ConnectException("listener never started")
         var connections = 0
         val failure = try {
@@ -148,11 +178,11 @@ class AdbConnectionResolverTest {
             error("Must not wait indefinitely")
         } catch (error: AdbConnectionFailedException) { error }
         assertSame(cause, failure.cause)
-        assertTrue(connections > 3)
-        assertEquals(15_000L, currentTime)
+        assertEquals(5, connections)
+        assertEquals(8_000L, currentTime)
     }
 
-    @Test fun startupDeadlineCancelsAHangingConnectionAndKeepsConnectionCategory() = runTest {
+    @Test fun perAttemptLimitCancelsAHangingConnectionAndKeepsConnectionCategory() = runTest {
         var cleanedUp = false
         try {
             AdbConnectionResolver.resolve(emptyList(),
@@ -161,7 +191,7 @@ class AdbConnectionResolverTest {
             fail("Hanging connection must time out")
         } catch (_: AdbConnectionFailedException) { }
         assertTrue(cleanedUp)
-        assertEquals(15_000L, currentTime)
+        assertEquals(53_000L, currentTime)
     }
 
     @Test fun enclosingOperationTimeoutRemainsCancellation() = runTest {

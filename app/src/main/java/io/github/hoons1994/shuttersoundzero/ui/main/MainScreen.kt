@@ -59,6 +59,7 @@ import io.github.hoons1994.shuttersoundzero.data.PreferencesRepository
 import io.github.hoons1994.shuttersoundzero.ui.components.CameraMuteFailureDialog
 import io.github.hoons1994.shuttersoundzero.ui.components.DeveloperDonationPromptHost
 import io.github.hoons1994.shuttersoundzero.ui.components.SetupGuideDialog
+import io.github.hoons1994.shuttersoundzero.ui.components.CameraSearchDialog
 import io.github.hoons1994.shuttersoundzero.ui.notification.PairingNotificationHelper
 import io.github.hoons1994.shuttersoundzero.service.PairingForegroundService
 
@@ -367,6 +368,10 @@ fun MainScreen(
             uiState = uiState,
             onSettingsClick = { onItemClick(Settings) },
             onSetup = setupAction,
+            onCancelSearch = { token ->
+                runCatching { checkNotNull(context.startService(PairingForegroundService.cancelSearchIntent(context, token))) }
+                    .onFailure { Toast.makeText(context, R.string.cancel_search_failed, Toast.LENGTH_SHORT).show() }
+            },
             codePrompt = codePrompt,
             onReapply = reapplyAction,
             onRefreshCscState = viewModel::refreshState,
@@ -403,6 +408,9 @@ fun MainScreen(
             modifier = Modifier.padding(innerPadding)
         )
     }
+
+    val cameraSearch by viewModel.cameraSearch.search.collectAsStateWithLifecycle()
+    cameraSearch?.let { search -> CameraSearchDialog(search) { viewModel.cameraSearch.cancel(search) } }
 
     uiState.cameraMuteFailure?.let { failure ->
         val cameraMuteTarget = uiState.pendingCameraMuteTarget

@@ -101,7 +101,11 @@
     <string name="setup_use_code">코드 창을 열어 둔 채 알림을 펼치고 [코드 입력]을 눌러 주세요.</string>
     <string name="setup_apply_camera">카메라 무음 설정 적용</string>
     <string name="setup_apply_automatic">기기에 연결되면 자동으로 적용합니다.</string>
-    <string name="setup_code_accepted">코드 인증은 끝났습니다. 무선 디버깅을 켠 뒤 연결과 설정을 다시 시도하세요.</string>
+    <string name="connection_search_progress">연결 정보를 찾고 있습니다 (%1$d/%2$d)</string>
+    <string name="cancel_connection_search">검색 취소</string>
+    <string name="connection_search_step">연결 정보를 찾고 있습니다.</string>
+    <string name="cancel_search_failed">검색을 취소하지 못했습니다. 다시 시도해 주세요.</string>
+    <string name="setup_code_accepted">코드 인증은 끝났습니다. Wi-Fi와 무선 디버깅을 확인한 뒤 연결과 설정을 다시 시도해 주세요.</string>
     <string name="reconnect_mute_hint">새 페어링 코드로 기기에 연결하고 무음 설정을 적용합니다.</string>
     <string name="reconnect_restore_hint">새 페어링 코드로 기기에 연결하고 촬영음을 기본 설정으로 복원합니다.</string>
     <string name="pairing_port_lost">3/4 · 페어링 코드 창을 다시 열어 주세요</string>

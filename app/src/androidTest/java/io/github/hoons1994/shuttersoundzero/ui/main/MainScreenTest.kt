@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
 import io.github.hoons1994.shuttersoundzero.data.SetupIssue
 import io.github.hoons1994.shuttersoundzero.service.PairingCodePrompt
+import io.github.hoons1994.shuttersoundzero.service.ConnectionSearch
 import io.github.hoons1994.shuttersoundzero.service.PairingPromptStage
 import androidx.compose.runtime.mutableStateOf
 import org.junit.Assert.assertEquals
@@ -66,10 +67,11 @@ class MainScreenTest {
     @Test fun existingSetupButtonRestoresOnlyWhileWaitingForCode() {
         val prompt = mutableStateOf<PairingCodePrompt?>(null)
         var clicks = 0
+        var cancelled: String? = null
         composeTestRule.setContent {
             HomeContent(
                 uiState = MainUiState(isDeveloperOptionsEnabled = true, isWirelessDebuggingEnabled = true),
-                codePrompt = prompt.value, onSetup = { clicks++ }
+                codePrompt = prompt.value, onSetup = { clicks++ }, onCancelSearch = { cancelled = it }
             )
         }
         val restore = composeTestRule.onNodeWithText(targetString(R.string.pairing_restore_notification))
@@ -105,7 +107,16 @@ class MainScreenTest {
         composeTestRule.runOnIdle { prompt.value = prompt.value!!.copy(stage = PairingPromptStage.APPLYING) }
         composeTestRule.onNodeWithText(targetString(R.string.home_applying)).assertExists()
         composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.setup_step_number, 4)).assertExists()
-        composeTestRule.runOnIdle { prompt.value = null }
+        val cancel = composeTestRule.onNodeWithText(targetString(R.string.cancel_connection_search))
+        cancel.assertDoesNotExist()
+        composeTestRule.runOnIdle { prompt.value = prompt.value!!.copy(search = ConnectionSearch("active", 3)) }
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.connection_search_progress, 3, 5)).assertExists()
+        cancel.performScrollTo().performClick()
+        composeTestRule.runOnIdle {
+            assertEquals("active", cancelled)
+            prompt.value = null
+        }
+        cancel.assertDoesNotExist()
         restore.assertDoesNotExist()
         composeTestRule.runOnIdle { assertEquals(1, clicks) }
     }

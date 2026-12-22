@@ -6,6 +6,7 @@ import android.util.Log
 import io.github.hoons1994.shuttersoundzero.core.CscMuteManager
 import io.github.hoons1994.shuttersoundzero.core.CscStateVerifier
 import io.github.hoons1994.shuttersoundzero.core.adb.AdbCommandSession
+import io.github.hoons1994.shuttersoundzero.core.adb.AdbConnectionResolver
 import io.github.hoons1994.shuttersoundzero.core.adb.AdbShellCommands
 import io.github.hoons1994.shuttersoundzero.data.PreferencesRepository
 import io.github.hoons1994.shuttersoundzero.logging.DiagnosticLogger
@@ -42,13 +43,14 @@ internal class CameraSettingsRepository(
     }
 
     suspend fun applyCameraMuteViaAdb(
-        setupRevision: Long, connectPort: Int? = null, targetMuted: Boolean = true
+        setupRevision: Long, connectPort: Int? = null, targetMuted: Boolean = true,
+        onSearch: suspend (Int?) -> Unit = {}
     ): Result<Unit> = runCommands(
         "ADB 권한 적용 중 오류가 발생했습니다. 무선 디버깅 상태를 확인해 주세요."
     ) {
         val prefs = PreferencesRepository.getInstance(context)
         prefs.withCurrentPairingSetup(setupRevision)
-        connect(connectPort, 7_000)
+        connect(connectPort, AdbConnectionResolver.SETUP_DISCOVERY_MS, onSearch)
         val userId = AdbShellIdentity.androidUserIdForUid(context.applicationInfo.uid)
         prefs.withCurrentPairingSetup(setupRevision)
         execute(AdbShellCommands.grantWriteSecureSettings(context.packageName, userId))
@@ -99,14 +101,14 @@ internal class CameraSettingsRepository(
         }
     }
 
-    suspend fun setCameraMute(enableMute: Boolean): Result<Unit> {
+    suspend fun setCameraMute(enableMute: Boolean, onSearch: suspend (Int?) -> Unit = {}): Result<Unit> {
         val prefs = PreferencesRepository.getInstance(context)
         val setupRevision = prefs.pairingSetupRevision
         return runCommands("셔터음 설정 변경 중 오류가 발생했습니다. 무선 디버깅 상태를 확인해 주세요.") {
             diagnosed(if (enableMute) DiagnosticLogger.Stage.CSC_REAPPLY else DiagnosticLogger.Stage.CSC_RESTORE) {
                 // A queued action can outlive the permission check on its originating screen.
                 requireActiveLinkage()
-                connect(null, 4_000)
+                connect(null, 4_000, onSearch)
                 applyAndVerifyMute(enableMute) { requireActiveLinkage() }
                 prefs.recordVerifiedCameraTarget(enableMute, setupRevision)
             }

@@ -11,6 +11,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import io.github.hoons1994.shuttersoundzero.camera.CameraSettingsRepository
 import io.github.hoons1994.shuttersoundzero.camera.ChangeCameraMute
+import io.github.hoons1994.shuttersoundzero.ui.components.CameraSearchController
 import io.github.hoons1994.shuttersoundzero.AppDependencies
 import io.github.hoons1994.shuttersoundzero.R
 import io.github.hoons1994.shuttersoundzero.core.CscMuteManager
@@ -52,6 +53,7 @@ class MainScreenViewModel internal constructor(
     private val adbManager = StandaloneAdbManager.getInstance(application)
     private val audioManager = application.getSystemService(AudioManager::class.java)
 
+    internal val cameraSearch = CameraSearchController()
     private val _uiState = MutableStateFlow(createInitialState())
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
     val pairingGuideRevision = savedStateHandle.getStateFlow<Long?>(PAIRING_GUIDE_REVISION, null)
@@ -396,7 +398,7 @@ class MainScreenViewModel internal constructor(
 
         viewModelScope.launch {
             try {
-                val adbResult = changeCameraMute(enableMute)
+                val adbResult = cameraSearch.run(changeCameraMute, enableMute)
                 if (adbResult.isSuccess) {
                     val wirelessCleanup = adbResult.getOrThrow().wirelessCleanup
                     _uiState.update {

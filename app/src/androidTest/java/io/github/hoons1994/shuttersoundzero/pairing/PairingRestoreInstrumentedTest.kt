@@ -26,7 +26,7 @@ class PairingRestoreInstrumentedTest {
                 var commands = 0
                 val repository = CameraSettingsRepository(context) { _, operation ->
                     runCatching { operation(object : AdbCommandSession {
-                        override suspend fun connect(port: Int?, timeoutMs: Long) {
+                        override suspend fun connect(port: Int?, timeoutMs: Long, onSearch: suspend (Int?) -> Unit) {
                             if (replaceAfter == 0) prefs.beginPairingSetup(false)
                         }
                         override suspend fun execute(command: String): String {
@@ -73,7 +73,7 @@ class PairingRestoreInstrumentedTest {
                 var writes = 0
                 val repository = CameraSettingsRepository(context) { _, operation ->
                     runCatching { operation(object : AdbCommandSession {
-                        override suspend fun connect(port: Int?, timeoutMs: Long) {
+                        override suspend fun connect(port: Int?, timeoutMs: Long, onSearch: suspend (Int?) -> Unit) {
                             connections++
                             prefs.isPermissionRevokedByUser = true
                         }
@@ -166,7 +166,7 @@ class PairingRestoreInstrumentedTest {
         try {
             val repository = CameraSettingsRepository(context) { _, operation ->
                 runCatching { operation(object : AdbCommandSession {
-                    override suspend fun connect(port: Int?, timeoutMs: Long) = Unit
+                    override suspend fun connect(port: Int?, timeoutMs: Long, onSearch: suspend (Int?) -> Unit) = Unit
                     override suspend fun execute(command: String): String = shell(command)
                 }) }
             }

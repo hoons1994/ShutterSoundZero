@@ -9,13 +9,13 @@ internal data class CameraMuteChange(val wirelessCleanup: Result<Unit>)
 
 /** Shared by home, settings and the quick-settings tile. UI wording stays at the caller. */
 internal class ChangeCameraMute(
-    private val apply: suspend (Boolean) -> Result<Unit>,
+    private val apply: suspend (Boolean, suspend (Int?) -> Unit) -> Result<Unit>,
     private val verify: suspend (Boolean) -> Boolean,
     private val disableWirelessDebugging: () -> Result<Unit>,
     private val onApplied: (Boolean) -> Unit = {}
 ) {
-    suspend operator fun invoke(muted: Boolean): Result<CameraMuteChange> {
-        val applied = apply(muted)
+    suspend operator fun invoke(muted: Boolean, onSearch: suspend (Int?) -> Unit = {}): Result<CameraMuteChange> {
+        val applied = apply(muted, onSearch)
         currentCoroutineContext().ensureActive()
         applied.exceptionOrNull()?.let { return Result.failure(it) }
         if (!verify(muted)) {

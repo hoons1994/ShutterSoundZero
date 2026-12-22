@@ -60,6 +60,7 @@ import io.github.hoons1994.shuttersoundzero.core.WifiConnectionStatus
 import io.github.hoons1994.shuttersoundzero.core.adb.LocalNetworkAccess
 import io.github.hoons1994.shuttersoundzero.core.adb.CameraMuteFailure
 import io.github.hoons1994.shuttersoundzero.ui.components.CameraMuteFailureDialog
+import io.github.hoons1994.shuttersoundzero.ui.components.CameraSearchDialog
 import io.github.hoons1994.shuttersoundzero.ui.components.DeveloperDonationPromptHost
 import io.github.hoons1994.shuttersoundzero.ui.components.SetupGuideDialog
 import io.github.hoons1994.shuttersoundzero.ui.components.SetupGuideStep
@@ -532,7 +533,11 @@ fun SettingsScreen(
             )
         }
 
-        if (showRestoreConfirm || recoveryRestoreConfirm) {
+        val searching by cameraSettingsViewModel.cameraSearch.search.collectAsState()
+        searching?.let { search ->
+            CameraSearchDialog(search) { cameraSettingsViewModel.cameraSearch.cancel(search) }
+        }
+        if ((showRestoreConfirm || recoveryRestoreConfirm) && searching == null) {
             AlertDialog(
                 shape = AppDialogShape,
                 containerColor = MaterialTheme.colorScheme.surface,

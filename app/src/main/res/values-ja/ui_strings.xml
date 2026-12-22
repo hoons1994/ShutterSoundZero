@@ -101,7 +101,11 @@
     <string name="setup_use_code">コード画面を開いたまま通知を展開し、［コードを入力］をタップしてください。</string>
     <string name="setup_apply_camera">カメラの消音設定を適用</string>
     <string name="setup_apply_automatic">接続後に自動で適用します。</string>
-    <string name="setup_code_accepted">コードの認証は完了しています。ワイヤレスデバッグをオンにして、接続と設定を再試行してください。</string>
+    <string name="connection_search_progress">接続先を検索中（%1$d/%2$d）</string>
+    <string name="cancel_connection_search">検索をキャンセル</string>
+    <string name="connection_search_step">接続先を検索しています。</string>
+    <string name="cancel_search_failed">検索をキャンセルできませんでした。もう一度お試しください。</string>
+    <string name="setup_code_accepted">コード認証は完了しています。Wi-Fi とワイヤレスデバッグを確認して、接続と設定を再試行してください。</string>
     <string name="reconnect_mute_hint">新しいペア設定コードで端末に接続し、カメラの消音設定を適用します。</string>
     <string name="reconnect_restore_hint">新しいペア設定コードで接続し、シャッター音の設定を元に戻します。</string>
     <string name="pairing_port_lost">3/4 · ペア設定コードの画面を開き直してください</string>

@@ -11,6 +11,7 @@ import io.github.hoons1994.shuttersoundzero.R
 import androidx.core.app.RemoteInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.hoons1994.shuttersoundzero.service.PairingForegroundService
+import io.github.hoons1994.shuttersoundzero.service.ConnectionSearch
 import io.github.hoons1994.shuttersoundzero.ui.notification.PairingNotificationHelper
 import io.github.hoons1994.shuttersoundzero.ui.notification.PairingNotificationState
 import io.github.hoons1994.shuttersoundzero.logging.DiagnosticLogger
@@ -115,6 +116,11 @@ class PairingNotificationReceiverInstrumentedTest {
         fun title(n: Notification) = n.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
         fun body(n: Notification) = n.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
         for (muted in listOf(true, false)) {
+            val searching = PairingNotificationHelper.buildProgressNotification(
+                baseContext, muted, search = ConnectionSearch("active", 3))
+            assertTrue(body(searching).contains("3/5"))
+            assertEquals("검색 취소", searching.actions.single().title.toString())
+            assertTrue(requireNotNull(searching.publicVersion).actions.isNullOrEmpty())
             val checking = PairingNotificationHelper.buildProgressNotification(baseContext, muted, checkingCode = true)
             val applying = PairingNotificationHelper.buildProgressNotification(baseContext, muted)
             val done = PairingNotificationHelper.buildSuccessNotification(baseContext, true, muted)

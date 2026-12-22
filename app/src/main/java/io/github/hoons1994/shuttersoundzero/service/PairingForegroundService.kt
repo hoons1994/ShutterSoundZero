@@ -17,7 +17,6 @@ import android.widget.Toast
 import io.github.hoons1994.shuttersoundzero.AppDependencies
 import io.github.hoons1994.shuttersoundzero.pairing.PairingWorkflow
 import io.github.hoons1994.shuttersoundzero.pairing.PairingEvent
-import java.net.SocketTimeoutException
 import java.io.IOException
 import io.github.hoons1994.shuttersoundzero.pairing.PairingWorkflowFeedback
 import io.github.hoons1994.shuttersoundzero.MainActivity
@@ -51,6 +50,11 @@ class PairingForegroundService : Service() {
     companion object {
         private const val TAG = "PairingForegroundService"
         private const val ACTION_START = "io.github.hoons1994.shuttersoundzero.action.START_PAIRING"
+        private const val ACTION_CANCEL_SEARCH = "io.github.hoons1994.shuttersoundzero.action.CANCEL_SEARCH"
+        internal fun cancelSearchIntent(context: Context, token: String): Intent =
+            Intent(ACTION_CANCEL_SEARCH).setClass(context, PairingForegroundService::class.java)
+                .setIdentifier(token)
+
         private const val ACTION_STOP = "io.github.hoons1994.shuttersoundzero.action.STOP_PAIRING"
         private const val ACTION_RECOVER_NOTIFICATION = "io.github.hoons1994.shuttersoundzero.action.RECOVER_PAIRING_NOTIFICATION"
         private const val ACTION_DISMISS_NOTIFICATION = "io.github.hoons1994.shuttersoundzero.action.DISMISS_PAIRING_NOTIFICATION"
@@ -195,8 +199,19 @@ class PairingForegroundService : Service() {
                 }
                 if (!accepted && !session.isActive) stopSelf(startId)
             }
+            ACTION_CANCEL_SEARCH -> {
+                if (session.ownsSearch(intent.identifier) && setupRevision == prefs.pairingSetupRevision) {
+                    // Leave the authenticated target intact. A subsequent retry gets a new search token.
+                    prefs.lastSetupIssue = SetupIssue.CAMERA_APPLY
+                    DiagnosticLogger.record(this, DiagnosticLogger.Stage.ADB_PERMISSION_AND_CSC_APPLY,
+                        DiagnosticLogger.Outcome.CANCELLED)
+                    stopPairing(showSuccess = false, wirelessDebuggingDisabled = false, keepSetup = true)
+                } else if (!session.isActive) stopSelf(startId)
+            }
             ACTION_STOP -> {
                 val accepted = session.dispatchCommand(intent.identifier) {
+                    // An old pairing notification cannot cancel an active authenticated apply.
+                    if (session.hasPaired && pairingJob != null) return@dispatchCommand
                     stopPairing(showSuccess = false, wirelessDebuggingDisabled = false)
                 }
                 if (!accepted && !session.isActive) stopSelf(startId)
@@ -466,20 +481,25 @@ class PairingForegroundService : Service() {
                     },
                     applyCameraMute = { target ->
                         AppDependencies.cameraSettings(this@PairingForegroundService)
-                            .applyCameraMuteViaAdb(setupRevision = revision, targetMuted = target)
+                            .applyCameraMuteViaAdb(setupRevision = revision, targetMuted = target) { attempt ->
+                                withContext(Dispatchers.Main.immediate) {
+                                    commitPairingSideEffect(generation) {
+                                        val search = session.updateSearch(attempt)
+                                        PairingNotificationHelper.showProgressNotification(
+                                            this@PairingForegroundService, target, search
+                                        )
+                                    }
+                                }
+                            }
                     },
                     targetMuted = targetMuted
                 )
                 val handleEvent: (PairingEvent) -> Unit = { event ->
                     commitPairingSideEffect(generation) {
                         if (event == PairingEvent.PairingSucceeded) session.markPaired()
-                        val pairedEvent = when {
-                            session.hasPaired && event == PairingEvent.TimedOut ->
-                                PairingEvent.ApplyFailed(SocketTimeoutException())
-                            session.hasPaired && event is PairingEvent.Failed ->
-                                PairingEvent.ApplyFailed(event.error)
-                            else -> event
-                        }
+                        val pairedEvent = if (session.hasPaired && event is PairingEvent.Failed) {
+                            PairingEvent.ApplyFailed(event.error)
+                        } else event
                         feedback.handle(pairedEvent)
                     }
                 }
@@ -575,9 +595,9 @@ class PairingForegroundService : Service() {
         }
     }
 
-    private fun stopPairing(showSuccess: Boolean, wirelessDebuggingDisabled: Boolean) {
+    private fun stopPairing(showSuccess: Boolean, wirelessDebuggingDisabled: Boolean, keepSetup: Boolean = false) {
         val targetMuted = session.targetMuted
-        prefs.finishPairingSetup(setupRevision)
+        if (!keepSetup) prefs.finishPairingSetup(setupRevision)
         session.end()
         unregisterSetupObserver()
         pairingGeneration.invalidate()

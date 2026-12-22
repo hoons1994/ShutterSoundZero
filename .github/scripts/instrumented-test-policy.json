@@ -312,6 +312,7 @@
   },
   "io.github.hoons1994.shuttersoundzero.ui.settings.SettingsScreenTest": {
     "methods": [
+      "cancellingConnectionSearchDoesNotApplyOrReportFailure",
       "detailedPopupSetting_isAvailableFromDeviceSettings",
       "developerLinks_areAvailableFromHelpSection",
       "deviceReportEntry_isNotAvailable",

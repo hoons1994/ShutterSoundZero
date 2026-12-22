@@ -235,7 +235,7 @@ class AppLockAuthenticationInstrumentedTest {
                             CameraSettingsOperationViewModel(
                                 application,
                                 ChangeCameraMute(
-                                    apply = { appliedTargets += it; Result.success(Unit) },
+                                    apply = { it, _ -> appliedTargets += it; Result.success(Unit) },
                                     verify = { true },
                                     disableWirelessDebugging = { cleanupCalls.incrementAndGet(); Result.success(Unit) }
                                 ),
@@ -423,7 +423,7 @@ class AppLockAuthenticationInstrumentedTest {
                             MainScreenViewModel(
                                 context.applicationContext as Application,
                                 ChangeCameraMute(
-                                    apply = { appliedTargets += it; Result.success(Unit) },
+                                    apply = { it, _ -> appliedTargets += it; Result.success(Unit) },
                                     verify = { true },
                                     disableWirelessDebugging = {
                                         cleanupCalls.incrementAndGet()

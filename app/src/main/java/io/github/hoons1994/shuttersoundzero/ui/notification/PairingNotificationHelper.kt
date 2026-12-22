@@ -19,6 +19,8 @@ import io.github.hoons1994.shuttersoundzero.MainActivity
 import io.github.hoons1994.shuttersoundzero.R
 import io.github.hoons1994.shuttersoundzero.receiver.PairingNotificationReceiver
 import io.github.hoons1994.shuttersoundzero.service.PairingForegroundService
+import io.github.hoons1994.shuttersoundzero.service.ConnectionSearch
+import io.github.hoons1994.shuttersoundzero.core.adb.AdbConnectionResolver
 import io.github.hoons1994.shuttersoundzero.core.SetupSettingsNavigator
 
 object PairingNotificationHelper {
@@ -409,10 +411,11 @@ object PairingNotificationHelper {
         }
     }
 
-    fun buildProgressNotification(
+    internal fun buildProgressNotification(
         context: Context,
         targetMuted: Boolean = true,
-        checkingCode: Boolean = false
+        checkingCode: Boolean = false,
+        search: ConnectionSearch? = null
     ): Notification {
         val strings = context.withAppLanguage().resources
         createNotificationChannel(context)
@@ -432,9 +435,20 @@ object PairingNotificationHelper {
                 targetMuted -> R.string.pairing_progress_title
                 else -> R.string.pairing_restore_progress_title
             }))
-            .setContentText(strings.getString(
-                if (checkingCode) R.string.pairing_checking_code_text else R.string.pairing_progress_text
-            ))
+            .setContentText(when {
+                search != null -> strings.getString(R.string.connection_search_progress,
+                    search.attempt, AdbConnectionResolver.MAX_SEARCHES)
+                checkingCode -> strings.getString(R.string.pairing_checking_code_text)
+                else -> strings.getString(R.string.pairing_progress_text)
+            })
+            .apply {
+                if (search != null) {
+                    val cancel = PendingIntent.getService(context, 4,
+                        PairingForegroundService.cancelSearchIntent(context, search.id),
+                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                    addAction(R.mipmap.ic_launcher, strings.getString(R.string.cancel_connection_search), cancel)
+                }
+            }
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
@@ -450,11 +464,11 @@ object PairingNotificationHelper {
             }
     }
 
-    fun showProgressNotification(context: Context, targetMuted: Boolean) {
+    internal fun showProgressNotification(context: Context, targetMuted: Boolean, search: ConnectionSearch? = null) {
         try {
             NotificationManagerCompat.from(context).notify(
                 NOTIFICATION_ID,
-                buildProgressNotification(context, targetMuted)
+                buildProgressNotification(context, targetMuted, search = search)
             )
             recordCodeAction(context, false)
         } catch (_: SecurityException) {

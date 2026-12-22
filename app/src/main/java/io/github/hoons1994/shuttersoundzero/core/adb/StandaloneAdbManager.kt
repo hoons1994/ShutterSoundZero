@@ -1,6 +1,8 @@
 package io.github.hoons1994.shuttersoundzero.core.adb
 
 import io.github.hoons1994.shuttersoundzero.core.coordination.CameraMuteOperationGate
+import io.github.hoons1994.shuttersoundzero.core.DeveloperOptionsManager
+import io.github.hoons1994.shuttersoundzero.core.WifiConnectionStatus
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -37,7 +39,7 @@ class StandaloneAdbManager(context: Context) {
         private const val LOCAL_ADB_HOST = "127.0.0.1"
         private const val SERVICE_TYPE_TLS_PAIRING = "adb-tls-pairing"
         private const val SERVICE_TYPE_TLS_CONNECT = "adb-tls-connect"
-        private const val ADB_CONNECTION_TIMEOUT_MS = 8_000L
+        private const val ADB_CONNECTION_TIMEOUT_MS = AdbConnectionResolver.CONNECTION_TIMEOUT_MS
         private const val PAIRING_OPERATION_TIMEOUT_MS = 12_000L
         private const val SHELL_COMMAND_TOTAL_TIMEOUT_MS = 6_000L
         private const val SHELL_COMMAND_TIMEOUT_MS = 5_000L
@@ -298,18 +300,32 @@ class StandaloneAdbManager(context: Context) {
         block: suspend AdbCommandSession.() -> Unit
     ): Result<Unit> = operation(message) {
         val session = object : AdbCommandSession {
-            override suspend fun connect(port: Int?, timeoutMs: Long) = ensureConnection(port, timeoutMs)
+            override suspend fun connect(port: Int?, timeoutMs: Long, onSearch: suspend (Int?) -> Unit) =
+                ensureConnection(port, timeoutMs, onSearch)
             override suspend fun execute(command: String): String = executeShellCommand(command)
         }
         session.block()
     }
 
-    private suspend fun ensureConnection(requestedPort: Int?, discoveryTimeout: Long) {
+    private suspend fun ensureConnection(requestedPort: Int?, discoveryTimeout: Long, onSearch: suspend (Int?) -> Unit) {
         if (connection?.isConnected == true) return
         val prefs = PreferencesRepository.getInstance(context)
         try {
             val port = AdbConnectionResolver.resolve(
                 candidatePorts = listOfNotNull(requestedPort, lastDiscoveredConnectPort, prefs.lastConnectPort),
+                unavailable = {
+                    when {
+                        DeveloperOptionsManager.readWirelessDebuggingEnabled(context) == false ->
+                            AdbDiscoveryReason.WIRELESS_DISABLED
+                        !WifiConnectionStatus.isWifiConnected(context) -> AdbDiscoveryReason.WIFI_UNAVAILABLE
+                        else -> null
+                    }
+                },
+                onSearch = { attempt ->
+                    if (attempt > 1) DiagnosticLogger.record(context, DiagnosticLogger.Stage.ADB_APPLY_RETRY,
+                        DiagnosticLogger.Outcome.INFO)
+                    onSearch(attempt)
+                },
                 connect = { port ->
                     diagnosed(DiagnosticLogger.Stage.ADB_CONNECT) {
                         if (!connectInterruptibly(LOCAL_ADB_HOST, port)) throw IOException("ADB connection did not complete")
@@ -322,8 +338,12 @@ class StandaloneAdbManager(context: Context) {
                     }
                 }
             )
+            onSearch(null)
             rememberConnectedPort(port)
         } catch (error: AdbServiceNotFoundException) {
+            // Losing a prerequisite says nothing about the validity of a remembered port.
+            if (error.reason == AdbDiscoveryReason.WIFI_UNAVAILABLE ||
+                error.reason == AdbDiscoveryReason.WIRELESS_DISABLED) throw error
             clearDiscoveredPorts()
             prefs.clearTransientAdbConnectionState()
             throw error

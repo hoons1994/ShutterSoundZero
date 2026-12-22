@@ -101,7 +101,11 @@
     <string name="setup_use_code">Keep the code window open, expand the notification and tap [Enter code].</string>
     <string name="setup_apply_camera">Apply camera mute</string>
     <string name="setup_apply_automatic">Applied automatically once connected.</string>
-    <string name="setup_code_accepted">Your code was accepted. Turn on wireless debugging, then retry the connection and setup.</string>
+    <string name="connection_search_progress">Looking for a connection (%1$d/%2$d)</string>
+    <string name="cancel_connection_search">Cancel search</string>
+    <string name="connection_search_step">Looking for a connection.</string>
+    <string name="cancel_search_failed">Could not cancel the search. Try again.</string>
+    <string name="setup_code_accepted">Your code was accepted. Check Wi-Fi and wireless debugging, then retry the connection and setup.</string>
     <string name="reconnect_mute_hint">Connect with a new pairing code and apply camera mute.</string>
     <string name="reconnect_restore_hint">Connect with a new pairing code and restore the default shutter sound.</string>
     <string name="pairing_port_lost">3/4 · Reopen the pairing code window</string>

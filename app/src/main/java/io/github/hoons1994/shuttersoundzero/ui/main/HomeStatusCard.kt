@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.hoons1994.shuttersoundzero.R
 import io.github.hoons1994.shuttersoundzero.data.SetupIssue
+import io.github.hoons1994.shuttersoundzero.core.adb.AdbConnectionResolver
 import io.github.hoons1994.shuttersoundzero.service.PairingPromptStage
 import io.github.hoons1994.shuttersoundzero.service.PairingCodePrompt
 import io.github.hoons1994.shuttersoundzero.theme.StatusAmber
@@ -166,7 +167,8 @@ internal fun StatusHeroCard(
     codePrompt: PairingCodePrompt?,
     onOpenWirelessDebugging: () -> Unit,
     onResumeSetup: (() -> Unit)?,
-    onPrimaryAction: (() -> Unit)?
+    onPrimaryAction: (() -> Unit)?,
+    onCancelSearch: (String) -> Unit = {}
 ) {
     val text = statusText(status, uiState, codePrompt)
     val label = if (status == HomeStatus.SETUP_REQUIRED && text.label == R.string.home_setup_needed) {
@@ -217,14 +219,21 @@ internal fun StatusHeroCard(
                 }
             }
             Text(
-                text = stringResource(text.description),
+                text = codePrompt?.search?.let {
+                    stringResource(R.string.connection_search_progress, it.attempt, AdbConnectionResolver.MAX_SEARCHES)
+                } ?: stringResource(text.description),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 lineHeight = 20.sp
             )
             val actionSize = Modifier.fillMaxWidth().heightIn(min = 50.dp)
             val actionShape = RoundedCornerShape(15.dp)
-            if (status == HomeStatus.RESTORED) {
+            val search = codePrompt?.search
+            if (search != null) {
+                OutlinedButton(onClick = { onCancelSearch(search.id) }, modifier = actionSize, shape = actionShape) {
+                    Text(stringResource(R.string.cancel_connection_search))
+                }
+            } else if (status == HomeStatus.RESTORED) {
                 OutlinedButton(
                     onClick = { onPrimaryAction?.invoke() },
                     enabled = enabled, modifier = actionSize, shape = actionShape

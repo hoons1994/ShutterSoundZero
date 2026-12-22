@@ -5,11 +5,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 internal enum class PairingPromptStage { WAITING, CODE_AVAILABLE, DISMISSED, CHECKING, APPLYING }
 
+internal data class ConnectionSearch(val id: String, val attempt: Int)
+
 internal data class PairingCodePrompt(
     val sessionId: String,
     val revision: Long,
     val stage: PairingPromptStage = PairingPromptStage.WAITING,
-    val recovering: Boolean = false
+    val recovering: Boolean = false,
+    val search: ConnectionSearch? = null
 ) {
     val submitting: Boolean get() = stage == PairingPromptStage.CHECKING || applying
     val applying: Boolean get() = stage == PairingPromptStage.APPLYING
@@ -118,6 +121,16 @@ internal class PairingSessionState(
         if (prompt.sessionId != sessionId || prompt.revision != revision || prompt.submitting || prompt.recovering || hasPaired) return
         if (notificationsEnabled()) rediscover(targetMuted) else onBlocked()
     }
+
+    fun updateSearch(attempt: Int?): ConnectionSearch? {
+        val prompt = codePrompt.value?.takeIf { it.applying && hasPaired } ?: return null
+        val search = attempt?.let { ConnectionSearch(prompt.search?.id ?: UUID.randomUUID().toString(), it) }
+        codePrompt.value = prompt.copy(search = search)
+        return search
+    }
+
+    fun ownsSearch(token: String?): Boolean =
+        token != null && hasPaired && codePrompt.value?.search?.id == token
 
     fun markPaired() {
         if (!isActive) return
