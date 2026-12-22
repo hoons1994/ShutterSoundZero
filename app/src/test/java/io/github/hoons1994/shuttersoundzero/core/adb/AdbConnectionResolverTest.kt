@@ -190,7 +190,7 @@ class AdbConnectionResolverTest {
             AdbConnectionResolver.resolve(emptyList(), { connections++; throw cause }, { 41000 })
             error("Must not wait indefinitely")
         } catch (error: AdbConnectionFailedException) { error }
-        assertSame(cause, failure.cause)
+        assertCausePreserved(cause, failure)
         assertEquals(5, connections)
         assertEquals(8_000L, currentTime)
     }
@@ -302,7 +302,7 @@ class AdbConnectionResolverTest {
                 AdbConnectionResolver.resolve(emptyList(), { true }, { throw cause })
             }
         }
-        assertSame(cause, failure.cause)
+        assertCausePreserved(cause, failure)
         assertEquals(CameraMuteFailure.DISCOVERY, CameraMuteFailure.from(failure))
     }
 
@@ -351,7 +351,7 @@ class AdbConnectionResolverTest {
                 )
             }
         }
-        assertSame(cause, failure)
+        assertCausePreserved(cause, failure)
         assertEquals(CameraMuteFailure.LOCAL_NETWORK_PERMISSION, CameraMuteFailure.from(failure))
     }
 
@@ -362,7 +362,7 @@ class AdbConnectionResolverTest {
                 AdbConnectionResolver.resolve(listOf(40000), { throw cause }, { error("should not discover") })
             }
         }
-        assertSame(cause, failure)
+        assertCausePreserved(cause, failure)
         assertFalse(CameraMuteFailure.from(failure).canReconnect)
     }
 
