@@ -1,5 +1,7 @@
 package io.github.hoons1994.shuttersoundzero.camera
 
+import io.github.hoons1994.shuttersoundzero.core.coordination.CameraMuteOperationGate
+import io.github.hoons1994.shuttersoundzero.core.coordination.CameraOperationBusyException
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
@@ -13,6 +15,53 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChangeCameraMuteTest {
+    @Test fun overlappingScreensAndNotificationRetryNeverQueueASecondWrite() = runTest {
+        var writes = 0
+        var verified = 0
+        var cleaned = 0
+        fun screen() = ChangeCameraMute(
+            apply = { _, _ -> writes++; Result.success(Unit) },
+            verify = { if (++verified == 1) awaitCancellation() else true },
+            disableWirelessDebugging = { cleaned++; Result.success(Unit) }
+        )
+        val first = launch { screen()(true) }
+        runCurrent()
+        assertEquals(1, writes)
+        assertNull(CameraMuteOperationGate.tryBeginRequest())
+        for (target in listOf(true, false)) {
+            assertTrue(screen()(target).exceptionOrNull() is CameraOperationBusyException)
+        }
+        assertEquals(1, writes)
+        first.cancelAndJoin()
+        assertEquals(0, cleaned)
+        assertTrue(screen()(false).isSuccess)
+        assertEquals(2, writes)
+        assertEquals(1, cleaned)
+        assertFalse(CameraMuteOperationGate.isRequestActive)
+    }
+
+    @Test fun pairingOwnsTheSlotUntilCleanupAndStaleReleaseIsIgnored() = runTest {
+        val change = ChangeCameraMute(
+            apply = { _, _ -> error("duplicate write") },
+            verify = { error("duplicate verification") },
+            disableWirelessDebugging = { error("duplicate cleanup") }
+        )
+        val pairing = requireNotNull(CameraMuteOperationGate.tryBeginRequest())
+        try {
+            assertTrue(change(true).exceptionOrNull() is CameraOperationBusyException)
+        } finally {
+            pairing.close()
+        }
+        val replacement = requireNotNull(CameraMuteOperationGate.tryBeginRequest())
+        try {
+            pairing.close()
+            assertTrue(CameraMuteOperationGate.isRequestActive)
+            assertTrue(change(false).exceptionOrNull() is CameraOperationBusyException)
+        } finally {
+            replacement.close()
+        }
+    }
+
     @Test fun thrownCleanupFailureRetainsVerifiedResultAndExactTarget() = runTest {
         for (muted in listOf(true, false)) {
             val failure = SecurityException("permission check unavailable")

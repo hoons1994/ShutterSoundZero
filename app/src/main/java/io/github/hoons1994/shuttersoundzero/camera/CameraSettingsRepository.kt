@@ -8,6 +8,7 @@ import io.github.hoons1994.shuttersoundzero.core.CscStateVerifier
 import io.github.hoons1994.shuttersoundzero.core.adb.AdbCommandSession
 import io.github.hoons1994.shuttersoundzero.core.adb.AdbConnectionResolver
 import io.github.hoons1994.shuttersoundzero.core.adb.AdbShellCommands
+import io.github.hoons1994.shuttersoundzero.core.coordination.CameraMuteOperationGate
 import io.github.hoons1994.shuttersoundzero.data.PreferencesRepository
 import io.github.hoons1994.shuttersoundzero.logging.DiagnosticLogger
 import io.github.muntashirakon.adb.AdbShellIdentity
@@ -50,23 +51,44 @@ internal class CameraSettingsRepository(
     ) {
         val prefs = PreferencesRepository.getInstance(context)
         prefs.withCurrentPairingSetup(setupRevision)
-        connect(connectPort, AdbConnectionResolver.SETUP_DISCOVERY_MS, onSearch)
-        val userId = AdbShellIdentity.androidUserIdForUid(context.applicationInfo.uid)
-        prefs.withCurrentPairingSetup(setupRevision)
-        execute(AdbShellCommands.grantWriteSecureSettings(context.packageName, userId))
-        val hasPermission = CscMuteManager.hasWritePermission(context)
-        prefs.withCurrentPairingSetup(setupRevision) {
-            if (!hasPermission) throw IOException("WRITE_SECURE_SETTINGS 권한 부여 상태를 확인할 수 없습니다.")
-            prefs.isPermissionRevokedByUser = false
+        val request = prefs.pendingPairingSetup()
+        // An OS grant is not evidence that a fresh code was accepted for this request.
+        val reuseGrant = request?.revision == setupRevision && request.authenticated &&
+            request.targetMuted == targetMuted && CscMuteManager.hasActiveLinkage(context)
+        if (reuseGrant) {
+            DiagnosticLogger.record(context, DiagnosticLogger.Stage.ADB_PERMISSION_REUSED, DiagnosticLogger.Outcome.INFO)
+            if (alreadyApplied(targetMuted)) {
+                prefs.withCurrentPairingSetup(setupRevision) {
+                    requireActiveLinkage()
+                    prefs.shouldMuteOnBoot = targetMuted
+                }
+                return@runCommands
+            }
         }
-        applyAndVerifyMute(targetMuted) { prefs.withCurrentPairingSetup(setupRevision) }
+
+        connect(connectPort, AdbConnectionResolver.SETUP_DISCOVERY_MS, onSearch)
+        prefs.withCurrentPairingSetup(setupRevision)
+        if (!reuseGrant) {
+            val userId = AdbShellIdentity.androidUserIdForUid(context.applicationInfo.uid)
+            execute(AdbShellCommands.grantWriteSecureSettings(context.packageName, userId))
+            val hasPermission = CscMuteManager.hasWritePermission(context)
+            prefs.withCurrentPairingSetup(setupRevision) {
+                if (!hasPermission) throw IOException("WRITE_SECURE_SETTINGS 권한 부여 상태를 확인할 수 없습니다.")
+                prefs.isPermissionRevokedByUser = false
+            }
+        }
+        // Do not silently re-grant a linkage revoked while discovery was in progress.
+        applyAndVerifyMute(targetMuted) {
+            prefs.withCurrentPairingSetup(setupRevision)
+            requireActiveLinkage()
+        }
         prefs.withCurrentPairingSetup(setupRevision) { prefs.shouldMuteOnBoot = targetMuted }
     }
 
-    suspend fun revokePermissionViaAdb(): Result<Unit> {
+    suspend fun revokePermissionViaAdb(): Result<Unit> = CameraMuteOperationGate.runRequest {
         val prefs = PreferencesRepository.getInstance(context)
         val setupRevision = prefs.pairingSetupRevision
-        return revokePermissionViaAdb(prefs, setupRevision)
+        revokePermissionViaAdb(prefs, setupRevision)
     }
 
     private suspend fun revokePermissionViaAdb(prefs: PreferencesRepository, setupRevision: Long): Result<Unit> = runCommands(
@@ -108,11 +130,20 @@ internal class CameraSettingsRepository(
             diagnosed(if (enableMute) DiagnosticLogger.Stage.CSC_REAPPLY else DiagnosticLogger.Stage.CSC_RESTORE) {
                 // A queued action can outlive the permission check on its originating screen.
                 requireActiveLinkage()
-                connect(null, 4_000, onSearch)
-                applyAndVerifyMute(enableMute) { requireActiveLinkage() }
+                if (!alreadyApplied(enableMute)) {
+                    connect(null, 4_000, onSearch)
+                    applyAndVerifyMute(enableMute) { requireActiveLinkage() }
+                }
+                requireActiveLinkage()
                 prefs.recordVerifiedCameraTarget(enableMute, setupRevision)
             }
         }
+    }
+
+    private fun alreadyApplied(target: Boolean): Boolean {
+        if (CscMuteManager.readCscMutedState(context) != target) return false
+        DiagnosticLogger.record(context, DiagnosticLogger.Stage.CSC_ALREADY_APPLIED, DiagnosticLogger.Outcome.INFO)
+        return true
     }
 
     private fun requireActiveLinkage() {

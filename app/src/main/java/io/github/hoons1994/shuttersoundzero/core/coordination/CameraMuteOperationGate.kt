@@ -1,7 +1,11 @@
 package io.github.hoons1994.shuttersoundzero.core.coordination
 
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
+
+internal class CameraOperationBusyException : IOException("A camera setting operation is already active")
 
 /**
  * 카메라 CSC 변경 작업과 무선 디버깅 정리의 경계를 앱 전체에서 조율한다.
@@ -13,6 +17,22 @@ import kotlin.concurrent.withLock
 internal object CameraMuteOperationGate {
     private val coordinationLock = ReentrantLock(true)
     private var pendingOperations = 0
+
+    // One logical request can span pairing, connection, verification and cleanup.
+    // Keep this separate from the ADB resource count so the owner can still run its own cleanup.
+    private val request = AtomicReference<Any?>(null)
+    val isRequestActive: Boolean get() = request.get() != null
+
+    fun tryBeginRequest(): AutoCloseable? {
+        val token = Any()
+        if (!request.compareAndSet(null, token)) return null
+        return AutoCloseable { request.compareAndSet(token, null) }
+    }
+
+    suspend fun <T> runRequest(block: suspend () -> Result<T>): Result<T> {
+        val claim = tryBeginRequest() ?: return Result.failure(CameraOperationBusyException())
+        return try { block() } finally { claim.close() }
+    }
 
     fun enter() {
         coordinationLock.withLock {

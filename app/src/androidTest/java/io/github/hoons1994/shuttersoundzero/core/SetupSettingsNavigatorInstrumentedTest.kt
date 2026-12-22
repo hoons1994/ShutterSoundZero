@@ -14,6 +14,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.hoons1994.shuttersoundzero.R
 import io.github.hoons1994.shuttersoundzero.data.PreferencesRepository
+import io.github.hoons1994.shuttersoundzero.core.coordination.CameraMuteOperationGate
 import io.github.hoons1994.shuttersoundzero.data.SetupIssue
 import io.github.hoons1994.shuttersoundzero.ui.main.MainScreenViewModel
 import io.github.hoons1994.shuttersoundzero.ui.notification.PairingNotificationHelper
@@ -23,6 +24,28 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class SetupSettingsNavigatorInstrumentedTest {
+    @Test fun busyOperationPreservesAuthenticatedRequestAndDoesNotOpenSettings() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val prefs = PreferencesRepository.getInstance(application)
+            val request = prefs.beginPairingSetup(false)
+            val claim = requireNotNull(CameraMuteOperationGate.tryBeginRequest())
+            try {
+                prefs.recordPairingAuthenticated(request.revision)
+                val before = prefs.pendingPairingSetup()
+                val context = RecordingContext(application, 0)
+                val model = MainScreenViewModel(application, androidx.lifecycle.SavedStateHandle())
+                model.startNotificationPairing(context, targetMuted = true, resetIdentity = true)
+                assertEquals(before, prefs.pendingPairingSetup())
+                assertTrue(context.attempts.isEmpty())
+                assertEquals(0, context.serviceStarts)
+                assertEquals(R.string.camera_operation_busy, model.uiState.value.errorMessage)
+            } finally {
+                claim.close()
+                prefs.finishPairingSetup(request.revision)
+            }
+        }
+    }
+
     @Test fun homeApplyRetryPreservesSavedEndpointAndDoesNotAskForAnotherCode() {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             val prefs = PreferencesRepository.getInstance(application)

@@ -22,6 +22,7 @@
     <string name="recovery_no_reinstall">No need to reinstall the app.</string>
     <string name="failure_connection_title">Reconnect to your device</string>
     <string name="failure_connection_body">Your previous pairing may have expired or been removed. Use a new pairing code to reconnect.</string>
+    <string name="camera_operation_busy">A camera setting is being changed. Try again when it finishes.</string>
     <string name="failure_apply_title">Could not change the camera setting</string>
     <string name="failure_apply_body">The setting could not be applied or verified. If the problem persists, review the diagnostic report in Settings → Contact and support → Report a problem.</string>
     <string name="tile_recover">" Open the app and follow the recovery steps on the home screen."</string>

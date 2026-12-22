@@ -22,6 +22,7 @@
     <string name="recovery_no_reinstall">アプリの再インストールは不要です。</string>
     <string name="failure_connection_title">端末に再接続してください</string>
     <string name="failure_connection_body">以前のペア設定が期限切れになったか、解除された可能性があります。新しいコードで接続してください。</string>
+    <string name="camera_operation_busy">カメラの設定を変更しています。完了後にもう一度お試しください。</string>
     <string name="failure_apply_title">カメラ設定を変更できません</string>
     <string name="failure_apply_body">設定の適用または確認ができませんでした。再試行しても問題が続く場合は、設定 → お問い合わせ・サポート → ［不具合を報告］で診断レポートを確認してください。</string>
     <string name="tile_recover">アプリのホーム画面で復旧手順を確認してください。</string>

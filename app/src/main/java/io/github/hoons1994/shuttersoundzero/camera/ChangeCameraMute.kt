@@ -2,6 +2,7 @@ package io.github.hoons1994.shuttersoundzero.camera
 
 import java.io.IOException
 import io.github.hoons1994.shuttersoundzero.core.attemptWirelessDebuggingCleanup
+import io.github.hoons1994.shuttersoundzero.core.coordination.CameraMuteOperationGate
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
@@ -14,7 +15,10 @@ internal class ChangeCameraMute(
     private val disableWirelessDebugging: () -> Result<Unit>,
     private val onApplied: (Boolean) -> Unit = {}
 ) {
-    suspend operator fun invoke(muted: Boolean, onSearch: suspend (Int?) -> Unit = {}): Result<CameraMuteChange> {
+    suspend operator fun invoke(muted: Boolean, onSearch: suspend (Int?) -> Unit = {}): Result<CameraMuteChange> =
+        CameraMuteOperationGate.runRequest { applyAndVerify(muted, onSearch) }
+
+    private suspend fun applyAndVerify(muted: Boolean, onSearch: suspend (Int?) -> Unit): Result<CameraMuteChange> {
         val applied = apply(muted, onSearch)
         currentCoroutineContext().ensureActive()
         applied.exceptionOrNull()?.let { return Result.failure(it) }

@@ -65,7 +65,7 @@ internal fun CameraMuteFailureDialog(
                         onSecondary = if (discovery) reconnect else null
                     )
                 }
-                CameraMuteFailure.APPLY -> TextButton(onClick = onDismiss) {
+                CameraMuteFailure.BUSY, CameraMuteFailure.APPLY -> TextButton(onClick = onDismiss) {
                     Text(stringResource(R.string.action_ok))
                 }
             }

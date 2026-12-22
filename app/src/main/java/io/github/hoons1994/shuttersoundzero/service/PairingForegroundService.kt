@@ -22,6 +22,7 @@ import io.github.hoons1994.shuttersoundzero.pairing.PairingWorkflowFeedback
 import io.github.hoons1994.shuttersoundzero.MainActivity
 import io.github.hoons1994.shuttersoundzero.R
 import io.github.hoons1994.shuttersoundzero.core.DeveloperOptionsManager
+import io.github.hoons1994.shuttersoundzero.core.coordination.CameraMuteOperationGate
 import io.github.hoons1994.shuttersoundzero.core.adb.LocalNetworkPermissionRequiredException
 import io.github.hoons1994.shuttersoundzero.core.adb.PairingCode
 import io.github.hoons1994.shuttersoundzero.core.adb.StandaloneAdbManager
@@ -159,6 +160,11 @@ class PairingForegroundService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> {
+                if (CameraMuteOperationGate.isRequestActive) {
+                    if (pairingJob == null && !isPairingCompleting) showBusy()
+                    if (!session.isActive) stopSelf(startId)
+                    return START_NOT_STICKY
+                }
                 val request = if (intent.hasExtra(EXTRA_SETUP_REVISION)) {
                     prefs.pendingPairingSetup()?.takeIf {
                         it.revision == intent.getLongExtra(EXTRA_SETUP_REVISION, -1)
@@ -424,6 +430,7 @@ class PairingForegroundService : Service() {
             return
         }
 
+        if (CameraMuteOperationGate.isRequestActive) return showBusy()
         prefs.lastSetupIssue = null
         DiagnosticLogger.record(
             this,
@@ -440,14 +447,23 @@ class PairingForegroundService : Service() {
         launchWorkflow(null)
     }
 
+    private fun showBusy() {
+        DiagnosticLogger.record(this, DiagnosticLogger.Stage.CAMERA_REQUEST_BUSY, DiagnosticLogger.Outcome.INFO)
+        Toast.makeText(withAppLanguage(), R.string.camera_operation_busy, Toast.LENGTH_SHORT).show()
+    }
+
     private fun launchWorkflow(code: String?) {
+        val claim = CameraMuteOperationGate.tryBeginRequest() ?: return showBusy()
         isPairingCompleting = false
 
         val targetMuted = session.targetMuted
         val started = enterForeground {
             PairingNotificationHelper.buildProgressNotification(this, targetMuted, checkingCode = code != null)
         }
-        if (!started) return
+        if (!started) {
+            claim.close()
+            return
+        }
 
         val generation = pairingGeneration.next()
         val revision = setupRevision
@@ -524,6 +540,11 @@ class PairingForegroundService : Service() {
                     refreshPairingSetupNotification()
                 }
             }
+        }
+        // Completion also runs if a lazy job is cancelled before entering its body.
+        job.invokeOnCompletion {
+            // postSuccessfulCompletion was enqueued first and must finish before another request starts.
+            if (!mainHandler.post { claim.close() }) claim.close()
         }
         pairingJob = job
         session.setSubmitting(true, revision)

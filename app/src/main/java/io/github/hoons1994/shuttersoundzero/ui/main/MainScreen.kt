@@ -274,6 +274,7 @@ fun MainScreen(
         viewModel.showCameraGuide(true)
     }
     fun startSetup(targetMuted: Boolean, resetIdentity: Boolean, reconnect: Boolean = false) {
+        if (!viewModel.canStartCameraRequest()) return
         viewModel.cancelAfterPermissionSettings()
         viewModel.cancelCameraMuteAfterWirelessSettings()
         viewModel.dismissCameraGuide()
