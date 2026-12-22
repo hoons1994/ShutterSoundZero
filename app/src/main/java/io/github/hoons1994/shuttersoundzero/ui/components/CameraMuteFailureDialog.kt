@@ -21,7 +21,8 @@ internal fun CameraMuteFailureDialog(
     onDismiss: () -> Unit,
     onReconnect: () -> Unit,
     onOpenSettings: () -> Unit,
-    reconnectLabel: String = stringResource(R.string.recovery_reconnect)
+    reconnectLabel: String = stringResource(R.string.recovery_reconnect),
+    onManualPort: ((Int) -> Unit)? = null
 ) {
     val reconnect = {
         onDismiss()
@@ -42,7 +43,12 @@ internal fun CameraMuteFailureDialog(
                     Text(stringResource(R.string.recovery_no_reinstall))
                 }
             } else {
-                Text(stringResource(failure.messageRes), Modifier.verticalScroll(rememberScrollState()))
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(stringResource(failure.messageRes))
+                    if (failure.allowsManualPort && onManualPort != null) {
+                        ManualPortButton(onManualPort, onOpenSettings)
+                    }
+                }
             }
         },
         confirmButton = {
@@ -51,8 +57,8 @@ internal fun CameraMuteFailureDialog(
                     primary = reconnectLabel, onPrimary = reconnect,
                     secondary = stringResource(R.string.recovery_close), onSecondary = onDismiss
                 )
-                CameraMuteFailure.DISCOVERY, CameraMuteFailure.LOCAL_NETWORK_PERMISSION -> {
-                    val discovery = failure == CameraMuteFailure.DISCOVERY
+                CameraMuteFailure.DISCOVERY, CameraMuteFailure.MANUAL_PORT, CameraMuteFailure.LOCAL_NETWORK_PERMISSION -> {
+                    val discovery = failure.allowsManualPort
                     SetupDialogActions(
                         primary = stringResource(
                             if (discovery) R.string.action_wireless_settings else R.string.pairing_action_permission_settings

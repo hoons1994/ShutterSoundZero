@@ -99,14 +99,14 @@ internal class CameraSettingsRepository(
         }
     }
 
-    suspend fun setCameraMute(enableMute: Boolean): Result<Unit> {
+    suspend fun setCameraMute(enableMute: Boolean, port: Int? = null): Result<Unit> {
         val prefs = PreferencesRepository.getInstance(context)
         val setupRevision = prefs.pairingSetupRevision
         return runCommands("셔터음 설정 변경 중 오류가 발생했습니다. 무선 디버깅 상태를 확인해 주세요.") {
             diagnosed(if (enableMute) DiagnosticLogger.Stage.CSC_REAPPLY else DiagnosticLogger.Stage.CSC_RESTORE) {
                 // A queued action can outlive the permission check on its originating screen.
                 requireActiveLinkage()
-                connect(null, 4_000)
+                connect(port, 4_000)
                 applyAndVerifyMute(enableMute) { requireActiveLinkage() }
                 prefs.recordVerifiedCameraTarget(enableMute, setupRevision)
             }

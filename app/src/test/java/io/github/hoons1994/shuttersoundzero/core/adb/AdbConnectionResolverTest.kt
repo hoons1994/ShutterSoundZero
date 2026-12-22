@@ -18,6 +18,27 @@ import javax.net.ssl.SSLHandshakeException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AdbConnectionResolverTest {
+    @Test fun manualInputRejectsPairingCodesAndAddressesWithoutTruncation() {
+        for (text in listOf("", "0", "65536", "123456", "000001", "-1", "+1", "1.2", "127.0.0.1:40123", " 1")) {
+            assertNull(AdbConnectionResolver.parsePort(text))
+        }
+        assertEquals(1, AdbConnectionResolver.parsePort("1"))
+        assertEquals(65535, AdbConnectionResolver.parsePort("65535"))
+    }
+
+    @Test fun manualPortUsesOnlyTheRequestedEndpointAndKeepsPermissionErrors() = runTest {
+        val calls = mutableListOf<Int>()
+        assertEquals(41001, AdbConnectionResolver.connectManual(41001) { calls += it; true })
+        val failure = runCatching {
+            AdbConnectionResolver.connectManual(41002) { calls += it; throw IOException() }
+        }.exceptionOrNull() as AdbConnectionFailedException
+        assertTrue(failure.manual)
+        assertFalse(failure.canRetry)
+        assertEquals(listOf(41001, 41002), calls)
+        val denied = LocalNetworkPermissionRequiredException()
+        assertSame(denied, runCatching { AdbConnectionResolver.connectManual(41003) { throw denied } }.exceptionOrNull())
+    }
+
     @Test fun advertisedListenerBecomingReadySixSecondsLaterReusesExistingIdentity() = runTest {
         val port = AdbConnectionResolver.resolve(
             candidatePorts = listOf(40000),

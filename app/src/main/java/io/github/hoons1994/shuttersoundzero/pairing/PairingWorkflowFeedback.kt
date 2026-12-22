@@ -70,6 +70,7 @@ internal class PairingWorkflowFeedback(
                 )
             }
             PairingEvent.ApplyRetrying -> {
+                DiagnosticLogger.record(context, DiagnosticLogger.Stage.ADB_APPLY_RETRY, DiagnosticLogger.Outcome.INFO)
                 PairingNotificationHelper.showProgressNotification(context, targetMuted)
             }
             PairingEvent.ApplySucceeded -> {

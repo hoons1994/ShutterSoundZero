@@ -4,6 +4,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class AdbDiscoveryTraceTest {
+    @Test fun missingStartCallbackDiffersFromAnEmptyRunningSearch() {
+        val trace = AdbDiscoveryTrace()
+        assertEquals(false, trace.failure().nsdStarted)
+        trace.started()
+        val empty = trace.failure()
+        assertEquals(true, empty.nsdStarted)
+        assertEquals(false, empty.serviceSeen)
+        trace.serviceFound()
+        assertEquals(true, trace.failure().serviceSeen)
+        assertEquals(false, empty.serviceSeen)
+    }
+
     @Test fun noServiceAndUnresolvedServiceHaveDifferentTimeoutReasons() {
         val trace = AdbDiscoveryTrace()
         assertEquals(AdbDiscoveryReason.NO_SERVICE, trace.failure().reason)

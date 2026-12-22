@@ -65,7 +65,7 @@ internal fun SetupProgressCard(
     val applying = codePrompt?.applying == true
     // The OS permission can outlive an earlier pairing. A new request needs its own proof.
     val pairingComplete = applying || uiState.pendingPairingAuthenticated ||
-        (codePrompt == null && uiState.pendingPairingTarget == null && (uiState.hasCscPermission || issue == SetupIssue.CAMERA_APPLY))
+        (codePrompt == null && uiState.pendingPairingTarget == null && (uiState.hasCscPermission || issue?.isApplyFailure == true))
     val targetMuted = uiState.pendingPairingTarget ?: true
     val applyComplete = pairingComplete && isSetupTargetApplied(
         uiState.hasCscPermission, uiState.isCscMuted, targetMuted
@@ -81,7 +81,7 @@ internal fun SetupProgressCard(
     val step3State = when {
         applying || uiState.pendingPairingAuthenticated -> StepVisualState.COMPLETE
         !developerOptionsComplete -> StepVisualState.PENDING
-        issue != null && issue != SetupIssue.CAMERA_APPLY && issue != SetupIssue.LOCAL_NETWORK_PERMISSION -> StepVisualState.ERROR
+        issue != null && !issue.isApplyFailure && issue != SetupIssue.LOCAL_NETWORK_PERMISSION -> StepVisualState.ERROR
         pairingComplete -> StepVisualState.COMPLETE
         wirelessComplete -> StepVisualState.CURRENT
         else -> StepVisualState.PENDING
@@ -89,7 +89,7 @@ internal fun SetupProgressCard(
     val outcome = when {
         applying -> StepVisualState.CURRENT
         !developerOptionsComplete -> StepVisualState.PENDING
-        issue == SetupIssue.CAMERA_APPLY -> StepVisualState.ERROR
+        issue?.isApplyFailure == true -> StepVisualState.ERROR
         issue == SetupIssue.LOCAL_NETWORK_PERMISSION && uiState.pendingPairingAuthenticated ->
             StepVisualState.ERROR
         applyComplete -> StepVisualState.COMPLETE

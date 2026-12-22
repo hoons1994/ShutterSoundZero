@@ -71,7 +71,7 @@
     <string name="pairing_action_permission_settings">앱 권한 설정</string>
     <string name="pairing_action_retry_apply">연결·설정 재시도</string>
     <string name="pairing_state_connection_retry">코드 인증 완료 · 연결 확인 필요</string>
-    <string name="pairing_help_connection_retry">코드 인증은 완료됐지만 연결 또는 설정 적용을 마치지 못했습니다. Wi-Fi와 무선 디버깅을 켠 상태에서 [연결·설정 재시도]를 눌러 주세요. 코드를 다시 입력할 필요는 없습니다. 계속 실패하면 앱에서 진단 정보를 보내 주세요.</string>
+    <string name="pairing_help_connection_retry">코드 인증은 완료됐지만 연결 또는 설정 적용을 마치지 못했습니다. Wi-Fi와 무선 디버깅을 켠 상태에서 [연결·설정 재시도]를 눌러 주세요. 코드를 다시 입력할 필요는 없습니다. 계속 실패하면 앱에서 진단 정보를 보내 주세요. 홈에 [연결 포트 직접 입력]이 표시되면 포트를 입력해 연결할 수 있습니다.</string>
     <string name="action_cancel">취소</string>
     <string name="pairing_default_dev_options_summary">[소프트웨어 정보]에서 [빌드번호]를 7번 눌러 개발자 옵션을 켜 주세요.</string>
     <string name="pairing_default_code_summary">코드 창을 열어 둔 채 [코드 입력]을 누르세요.</string>
@@ -193,4 +193,12 @@
     <string name="pairing_checking_code_text">기기에 연결하고 있습니다. 잠시만 기다려 주세요.</string>
     <string name="pairing_restore_progress_title">4/4 · 촬영음 기본 설정 복원 중</string>
     <string name="pairing_restore_success_title">촬영음을 기본 설정으로 복원했습니다</string>
+    <string name="port_action">연결 포트 직접 입력</string>
+    <string name="port_not_found">코드 인증은 끝났지만 연결 포트를 찾지 못했습니다. 다시 검색하거나 포트를 직접 입력해 주세요.</string>
+    <string name="port_failed_title">입력한 포트에 연결하지 못했습니다</string>
+    <string name="port_failed">무선 디버깅 화면에서 현재 연결 포트를 확인한 후 다시 입력해 주세요.</string>
+    <string name="port_help">무선 디버깅 첫 화면의 ‘IP 주소 및 포트’에서 마지막 콜론(:) 뒤의 숫자만 입력해 주세요. 페어링 코드 창에 표시되는 포트와는 다릅니다.</string>
+    <string name="port_label">연결 포트</string>
+    <string name="port_invalid">1부터 65535까지의 숫자만 입력해 주세요.</string>
+    <string name="port_connect">연결하기</string>
 </resources>

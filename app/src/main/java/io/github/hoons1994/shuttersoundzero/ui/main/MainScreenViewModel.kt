@@ -104,6 +104,7 @@ class MainScreenViewModel internal constructor(
         return copy(
             lastVerifiedMuteTarget = prefs.lastVerifiedMuteTarget,
             setupIssue = prefs.lastSetupIssue,
+            pendingSetupRevision = request?.revision,
             pendingPairingTarget = request?.targetMuted,
             pendingPairingIdentityReset = request?.resetIdentity == true,
             pendingPairingAuthenticated = request?.authenticated == true,
@@ -132,7 +133,7 @@ class MainScreenViewModel internal constructor(
         val pendingSetup = prefs.pendingPairingSetup()
         val issue = prefs.lastSetupIssue
 
-        if (issue != null && (pendingSetup == null || issue == SetupIssue.CAMERA_APPLY) &&
+        if (issue != null && (pendingSetup == null || issue.isApplyFailure) &&
             pendingSetup?.resetIdentity != true && isSetupTargetApplied(perm, isMuted, pendingSetup?.targetMuted)
         ) {
             prefs.lastSetupIssue = null
@@ -293,6 +294,20 @@ class MainScreenViewModel internal constructor(
         }
     }
 
+    internal fun submitManualPort(revision: Long, port: Int) {
+        val request = prefs.pendingPairingSetup() ?: return
+        if (!request.authenticated || revision != request.revision || prefs.lastSetupIssue?.allowsManualPort != true) return
+        val app = getApplication<Application>()
+        if (!localNetworkGranted(app)) {
+            reportLocalNetworkPermissionDenied()
+            return
+        }
+        if (!PairingForegroundService.start(app, !developerOptionsState(app), request.targetMuted,
+                setupRevision = revision, manualPort = port)) {
+            _uiState.update { it.copy(errorMessage = R.string.pairing_start_failed) }
+        }
+    }
+
     fun reportLocalNetworkPermissionDenied() {
         prefs.lastSetupIssue = SetupIssue.LOCAL_NETWORK_PERMISSION
     }
@@ -327,10 +342,18 @@ class MainScreenViewModel internal constructor(
         )
     }
 
+    internal fun retryCameraAtPort(port: Int) {
+        val state = _uiState.value
+        if (state.cameraMuteFailure?.allowsManualPort != true) return
+        applyCameraMute(state.pendingCameraMuteTarget ?: return, developerConfirmedByUser = false,
+            wirelessConfirmedByUser = true, port = port)
+    }
+
     private fun applyCameraMute(
         enableMute: Boolean,
         developerConfirmedByUser: Boolean,
-        wirelessConfirmedByUser: Boolean
+        wirelessConfirmedByUser: Boolean,
+        port: Int? = null
     ) {
         if (_uiState.value.isCscChangeInProgress) return
         cancelAfterPermissionSettings()
@@ -396,7 +419,7 @@ class MainScreenViewModel internal constructor(
 
         viewModelScope.launch {
             try {
-                val adbResult = changeCameraMute(enableMute)
+                val adbResult = changeCameraMute(enableMute, port)
                 if (adbResult.isSuccess) {
                     val wirelessCleanup = adbResult.getOrThrow().wirelessCleanup
                     _uiState.update {

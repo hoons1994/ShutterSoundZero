@@ -20,6 +20,7 @@ internal class SafeAdbMdnsDiscovery(
     private val onLost: (String) -> Unit = {},
     private val onServiceFound: () -> Unit = {},
     private val onFailureDetail: (AdbDiscoveryReason, Int?) -> Unit = { _, _ -> },
+    private val onStarted: () -> Unit = {},
     private val onDiscovered: (InetAddress, Int, String) -> Unit
 ) {
     companion object {
@@ -43,7 +44,7 @@ internal class SafeAdbMdnsDiscovery(
         override fun onDiscoveryStarted(regType: String) {
             if (registration.onDiscoveryStarted()) {
                 stopRegisteredDiscovery()
-            }
+            } else onStarted()
         }
 
         override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {

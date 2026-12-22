@@ -290,7 +290,7 @@ class PreferencesRepository(context: Context) {
         prefs.edit {
             putLong(KEY_PAIRING_SETUP_REVISION, pairingSetupRevision + 1)
             putBoolean(KEY_PAIRING_AUTHENTICATED, false)
-            if (lastSetupIssue == SetupIssue.CAMERA_APPLY) remove(KEY_LAST_SETUP_ISSUE)
+            if (lastSetupIssue?.isApplyFailure == true) remove(KEY_LAST_SETUP_ISSUE)
         }
     }
 

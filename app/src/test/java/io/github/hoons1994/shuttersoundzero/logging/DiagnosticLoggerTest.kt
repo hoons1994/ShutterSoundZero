@@ -14,6 +14,14 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 class DiagnosticLoggerTest {
+    @Test fun manualAttemptAndConditionsOmitEndpointAndKeepUnknownState() {
+        val event = DiagnosticLogger.formatEvent(DiagnosticLogger.Stage.ADB_CONNECT_MANUAL,
+            DiagnosticLogger.Outcome.FAILURE, IOException("127.0.0.1:41001"), "time", 125)
+        assertEquals("time | ADB_CONNECT_MANUAL | FAILURE | error=IOException | duration_ms=125", event)
+        assertEquals(" | wifi_detected=true | wireless_debugging=unknown",
+            DiagnosticLogger.formatConditions(true, null))
+    }
+
     @Test fun discoveryFailureRecordsOnlyFixedReasonAndNumericNsdCode() {
         val failure = io.github.hoons1994.shuttersoundzero.core.adb.AdbServiceNotFoundException(
             IOException("192.168.1.5 secret-service-name 123456"),

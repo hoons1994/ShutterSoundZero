@@ -13,6 +13,10 @@ enum class CameraMuteFailure(@StringRes val titleRes: Int, @StringRes val messag
         R.string.failure_discovery_title,
         R.string.failure_discovery_body
     ),
+    MANUAL_PORT(
+        R.string.port_failed_title,
+        R.string.port_failed
+    ),
     CONNECTION(
         R.string.failure_connection_title,
         R.string.failure_connection_body
@@ -22,13 +26,14 @@ enum class CameraMuteFailure(@StringRes val titleRes: Int, @StringRes val messag
         R.string.failure_apply_body
     );
 
-    val canReconnect: Boolean get() = this == DISCOVERY || this == CONNECTION
+    val allowsManualPort: Boolean get() = this == DISCOVERY || this == MANUAL_PORT
+    val canReconnect: Boolean get() = allowsManualPort || this == CONNECTION
 
     companion object {
         fun from(error: Throwable?): CameraMuteFailure = when (error) {
             is LocalNetworkPermissionRequiredException -> LOCAL_NETWORK_PERMISSION
             is AdbServiceNotFoundException -> DISCOVERY
-            is AdbConnectionFailedException -> CONNECTION
+            is AdbConnectionFailedException -> if (error.manual) MANUAL_PORT else CONNECTION
             else -> APPLY
         }
     }

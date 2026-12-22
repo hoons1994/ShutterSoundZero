@@ -1,6 +1,8 @@
 package io.github.hoons1994.shuttersoundzero.logging
 
 import android.content.Context
+import io.github.hoons1994.shuttersoundzero.core.DeveloperOptionsManager
+import io.github.hoons1994.shuttersoundzero.core.WifiConnectionStatus
 import io.github.muntashirakon.adb.PairingFailureException
 import io.github.hoons1994.shuttersoundzero.core.adb.AdbServiceNotFoundException
 import java.io.File
@@ -47,6 +49,9 @@ object DiagnosticLogger {
         ADB_PERMISSION_AND_CSC_APPLY,
         ADB_CONNECT_DISCOVERY,
         ADB_CONNECT,
+        ADB_CONNECT_MANUAL,
+        ADB_DISCOVERY_CONDITIONS,
+        ADB_APPLY_RETRY,
         CSC_WRITE,
         CSC_VERIFY,
         CSC_REAPPLY,
@@ -100,6 +105,17 @@ object DiagnosticLogger {
         save(context) { it + line }
     }
 
+    internal fun recordDiscoveryConditions(context: Context) {
+        val line = formatEvent(Stage.ADB_DISCOVERY_CONDITIONS, Outcome.INFO, null,
+            formatTimestamp(System.currentTimeMillis()))
+        val conditions = formatConditions(WifiConnectionStatus.isWifiConnected(context),
+            DeveloperOptionsManager.readWirelessDebuggingEnabled(context))
+        save(context) { it + (line + conditions) }
+    }
+
+    internal fun formatConditions(wifi: Boolean, wireless: Boolean?): String =
+        " | wifi_detected=$wifi | wireless_debugging=${wireless ?: "unknown"}"
+
     /** Repeated sightings update the original event instead of evicting useful failures. */
     fun recordDiscovery(context: Context, stage: Stage, repeats: Int) {
         require(stage == Stage.PAIRING_SERVICE_DISCOVERED || stage == Stage.CONNECT_SERVICE_DISCOVERED)
@@ -139,6 +155,8 @@ object DiagnosticLogger {
                 append(" | reason=")
                 append(error.reason.name)
                 error.nsdErrorCode?.let { append(" | nsd_error=$it") }
+                error.nsdStarted?.let { append(" | nsd_started=$it") }
+                error.serviceSeen?.let { append(" | service_seen=$it") }
             }
             if (durationMillis != null) {
                 append(" | duration_ms=")

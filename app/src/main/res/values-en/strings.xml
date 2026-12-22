@@ -65,7 +65,7 @@
     <string name="pairing_action_permission_settings">App permissions</string>
     <string name="pairing_action_retry_apply">Retry connection and setup</string>
     <string name="pairing_state_connection_retry">Code verified. Check the connection.</string>
-    <string name="pairing_help_connection_retry">The code was accepted, but the connection or camera setting could not be completed. Keep Wi-Fi and wireless debugging on and tap Retry connection and setup. You do not need to enter the code again. If it still fails, send a diagnostic report from the app.</string>
+    <string name="pairing_help_connection_retry">The code was accepted, but the connection or camera setting could not be completed. Keep Wi-Fi and wireless debugging on and tap Retry connection and setup. You do not need to enter the code again. If it still fails, send a diagnostic report from the app. If Enter connection port appears on the home screen, you can enter the port there.</string>
     <string name="action_cancel">Cancel</string>
     <string name="pairing_default_dev_options_summary">In Software information, tap Build number seven times to enable Developer options.</string>
     <string name="pairing_default_code_summary">Keep the code window open and tap [Enter code].</string>
@@ -185,4 +185,12 @@
     <string name="pairing_checking_code_text">Connecting to your device. Please wait.</string>
     <string name="pairing_restore_progress_title">4/4 · Restoring shutter sound</string>
     <string name="pairing_restore_success_title">Default shutter sound restored</string>
+    <string name="port_action">Enter connection port</string>
+    <string name="port_not_found">Code accepted. The connection port was not found. Retry or enter the port manually.</string>
+    <string name="port_failed_title">Could not connect to this port</string>
+    <string name="port_failed">Check the current port on the Wireless debugging screen and enter it again.</string>
+    <string name="port_help">On the main Wireless debugging screen, find IP address and port. Enter only the digits after the last colon (:). The pairing code window shows a different port.</string>
+    <string name="port_label">Connection port</string>
+    <string name="port_invalid">Enter a number from 1 to 65535.</string>
+    <string name="port_connect">Connect</string>
 </resources>

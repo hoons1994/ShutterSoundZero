@@ -154,10 +154,11 @@ class StandaloneAdbManager(context: Context) {
         onLost: (String) -> Unit = {},
         onServiceFound: () -> Unit = {},
         onFailureDetail: (AdbDiscoveryReason, Int?) -> Unit = { _, _ -> },
+        onStarted: () -> Unit = {},
         onDiscovered: (InetAddress, Int, String) -> Unit
     ): SafeAdbMdnsDiscovery {
         LocalNetworkAccess.requireGranted(context)
-        return SafeAdbMdnsDiscovery(context, serviceType, onFailure, onLost, onServiceFound, onFailureDetail) { address, port, service ->
+        return SafeAdbMdnsDiscovery(context, serviceType, onFailure, onLost, onServiceFound, onFailureDetail, onStarted) { address, port, service ->
             val local = LocalAdbEndpointPolicy.isLocalDeviceAddress(address)
             if (local && port in 1..65535) {
                 logSensitive { "Local mDNS endpoint: $address:$port for $serviceType" }
@@ -304,11 +305,22 @@ class StandaloneAdbManager(context: Context) {
     }
 
     private suspend fun ensureConnection(requestedPort: Int?, discoveryTimeout: Long) {
+        if (requestedPort != null) {
+            val connected = AdbConnectionResolver.connectManual(requestedPort) { port ->
+                diagnosed(DiagnosticLogger.Stage.ADB_CONNECT_MANUAL) {
+                    LocalNetworkAccess.requireGranted(context)
+                    if (!connectInterruptibly(LOCAL_ADB_HOST, port)) throw IOException("ADB connection incomplete")
+                    true
+                }
+            }
+            rememberConnectedPort(connected)
+            return
+        }
         if (connection?.isConnected == true) return
         val prefs = PreferencesRepository.getInstance(context)
         try {
             val port = AdbConnectionResolver.resolve(
-                candidatePorts = listOfNotNull(requestedPort, lastDiscoveredConnectPort, prefs.lastConnectPort),
+                candidatePorts = listOfNotNull(lastDiscoveredConnectPort, prefs.lastConnectPort),
                 connect = { port ->
                     diagnosed(DiagnosticLogger.Stage.ADB_CONNECT) {
                         if (!connectInterruptibly(LOCAL_ADB_HOST, port)) throw IOException("ADB connection did not complete")
@@ -370,11 +382,13 @@ class StandaloneAdbManager(context: Context) {
 
     private suspend fun discoverLocalTlsPort(timeoutMs: Long): Int {
         LocalNetworkAccess.requireGranted(context)
+        DiagnosticLogger.recordDiscoveryConditions(context)
         val endpoint = AtomicReference<Pair<InetAddress, Int>?>(null)
         val trace = AdbDiscoveryTrace()
         val discovered = CountDownLatch(1)
         val mdns = try {
             startMdnsDiscovery(SERVICE_TYPE_TLS_CONNECT,
+                onStarted = trace::started,
                 onServiceFound = trace::serviceFound,
                 onFailureDetail = { reason, code ->
                     trace.failed(reason, code)

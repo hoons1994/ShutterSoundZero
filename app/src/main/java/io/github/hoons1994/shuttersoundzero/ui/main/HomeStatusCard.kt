@@ -52,6 +52,8 @@ private data class StatusText(
 @StringRes
 internal fun SetupIssue.instruction(): Int = when (this) {
     SetupIssue.LOCAL_NETWORK_PERMISSION -> R.string.setup_allow_network
+    SetupIssue.ADB_DISCOVERY -> R.string.port_not_found
+    SetupIssue.MANUAL_PORT -> R.string.port_failed
     SetupIssue.CAMERA_APPLY -> R.string.setup_code_accepted
     SetupIssue.PAIRING_DISCOVERY -> R.string.step_discovery_failed
     SetupIssue.PAIRING_CODE -> R.string.step_code_invalid
@@ -101,7 +103,7 @@ private fun setupText(state: MainUiState, prompt: PairingCodePrompt?): StatusTex
         }
         return StatusText(R.string.home_setup_needed, title, instruction, R.string.pairing_restore_notification)
     }
-    if (issue == SetupIssue.CAMERA_APPLY || state.pendingPairingAuthenticated) {
+    if (issue?.isApplyFailure == true || state.pendingPairingAuthenticated) {
         return StatusText(
             R.string.home_check_needed, R.string.home_retry_connection,
             issue?.instruction() ?: R.string.pairing_state_connection_retry, R.string.pairing_action_retry_apply

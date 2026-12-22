@@ -10,6 +10,7 @@ data class MainUiState(
     val isDeveloperOptionsEnabled: Boolean = false,
     val isWirelessDebuggingEnabled: Boolean? = null,
     val setupIssue: SetupIssue? = null,
+    val pendingSetupRevision: Long? = null,
     val pendingPairingTarget: Boolean? = null,
     val pendingPairingIdentityReset: Boolean = false,
     val pendingPairingAuthenticated: Boolean = false,

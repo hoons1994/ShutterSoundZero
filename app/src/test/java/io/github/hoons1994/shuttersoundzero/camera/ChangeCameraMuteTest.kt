@@ -13,6 +13,18 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChangeCameraMuteTest {
+    @Test fun manualRestoreUsesExactTargetAndStillVerifiesBeforeCleanup() = runTest {
+        val steps = mutableListOf<String>()
+        val change = ChangeCameraMute(
+            apply = { error("automatic search") },
+            applyAtPort = { muted, port -> steps += "$muted:$port"; Result.success(Unit) },
+            verify = { steps += "verify:$it"; true },
+            disableWirelessDebugging = { steps += "cleanup"; Result.success(Unit) }
+        )
+        change(false, 40123).getOrThrow()
+        assertEquals(listOf("false:40123", "verify:false", "cleanup"), steps)
+    }
+
     @Test fun thrownCleanupFailureRetainsVerifiedResultAndExactTarget() = runTest {
         for (muted in listOf(true, false)) {
             val failure = SecurityException("permission check unavailable")

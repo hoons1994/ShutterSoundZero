@@ -210,11 +210,22 @@ class PairingWorkflowTest {
         assertFalse(events.contains(PairingEvent.ApplySucceeded))
     }
 
+    @Test fun retryPreservesDiscoveryFailureAfterBothSearchWindows() = runTest {
+        val events = mutableListOf<PairingEvent>()
+        val failure = AdbServiceNotFoundException()
+        PairingWorkflow({ error("no pairing") }, { _, _ -> error("no pairing") }, {
+            delay(15_000)
+            Result.failure(failure)
+        }).retryApply(events::add)
+        assertEquals(30_500L, currentTime)
+        assertEquals(PairingEvent.ApplyFailed(failure), events.last())
+    }
+
     @Test fun totalTimeoutDuringApplyDoesNotEmitSuccess() = runTest {
         val events = mutableListOf<PairingEvent>()
         PairingWorkflow({ 37123 }, { _, _ -> Result.success(Unit) },
             { awaitCancellation() }).run("123456", events::add)
-        assertEquals(40_000L, currentTime)
+        assertEquals(81_000L, currentTime)
         assertEquals(PairingEvent.TimedOut, events.last())
         assertFalse(events.contains(PairingEvent.ApplySucceeded))
     }
@@ -223,7 +234,7 @@ class PairingWorkflowTest {
         val events = mutableListOf<PairingEvent>()
         PairingWorkflow({ error("must not discover pairing") }, { _, _ -> error("must not pair") },
             { awaitCancellation() }).retryApply(events::add)
-        assertEquals(25_000L, currentTime)
+        assertEquals(65_000L, currentTime)
         assertEquals(listOf(PairingEvent.ApplyStarted, PairingEvent.TimedOut), events)
     }
 

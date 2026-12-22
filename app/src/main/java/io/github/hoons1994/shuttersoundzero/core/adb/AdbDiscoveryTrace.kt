@@ -7,10 +7,12 @@ internal enum class AdbDiscoveryReason(val priority: Int) {
 
 /** Stores fixed categories only; no service names, addresses or ports enter diagnostics. */
 internal class AdbDiscoveryTrace {
+    private var nsdStarted = false
     private var serviceSeen = false
     private var reason: AdbDiscoveryReason? = null
     private var errorCode: Int? = null
 
+    @Synchronized fun started() { nsdStarted = true }
     @Synchronized fun serviceFound() { serviceSeen = true }
 
     @Synchronized fun failed(failure: AdbDiscoveryReason, code: Int? = null) {
@@ -22,6 +24,8 @@ internal class AdbDiscoveryTrace {
 
     @Synchronized fun failure(): AdbServiceNotFoundException = AdbServiceNotFoundException(
         reason = reason ?: if (serviceSeen) AdbDiscoveryReason.RESOLVE_TIMEOUT else AdbDiscoveryReason.NO_SERVICE,
-        nsdErrorCode = errorCode
+        nsdErrorCode = errorCode,
+        nsdStarted = nsdStarted,
+        serviceSeen = serviceSeen
     )
 }

@@ -29,9 +29,10 @@ internal class PairingWorkflow(
     private val targetMuted: Boolean = true
 ) {
     companion object {
-        // Initial setup also includes code authentication (up to 12s) before connection retries.
-        const val SETUP_TIMEOUT_MS = 40_000L
-        const val APPLY_TIMEOUT_MS = 25_000L
+        // Two cached candidates (8s each), two 15s searches, backoff, shell commands and verification.
+        const val APPLY_TIMEOUT_MS = 65_000L
+        // Allow another 3s for discovery, 12s for pairing and 300ms for the listener to start.
+        const val SETUP_TIMEOUT_MS = APPLY_TIMEOUT_MS + 16_000L
     }
 
     suspend fun run(code: String, onEvent: (PairingEvent) -> Unit) {
