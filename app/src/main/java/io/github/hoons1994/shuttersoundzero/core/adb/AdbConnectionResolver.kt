@@ -12,27 +12,6 @@ internal object AdbConnectionResolver {
     private const val STARTUP_TIMEOUT_MS = 15_000L
     private const val RETRY_DELAY_MS = 500L
 
-    fun parsePort(input: String): Int? = input
-        .takeIf { it.length in 1..5 && it.all { digit -> digit in '0'..'9' } }
-        ?.toIntOrNull()?.takeIf { it in 1..65535 }
-
-    // An explicit attempt must never fall through to another port or start a new search.
-    suspend fun connectManual(port: Int, connect: suspend (Int) -> Boolean): Int {
-        require(port in 1..65535)
-        try {
-            if (connect(port)) return port
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: LocalNetworkPermissionRequiredException) {
-            throw error
-        } catch (error: BlockingOperationBusyException) {
-            throw error
-        } catch (error: Exception) {
-            throw AdbConnectionFailedException(error, manual = true)
-        }
-        throw AdbConnectionFailedException(manual = true)
-    }
-
     suspend fun resolve(
         candidatePorts: List<Int>,
         connect: suspend (Int) -> Boolean,
@@ -130,9 +109,9 @@ internal class AdbServiceNotFoundException(
     "무선 디버깅의 연결 서비스를 찾지 못했습니다.", cause
 )
 
-internal class AdbConnectionFailedException(cause: Throwable? = null, val manual: Boolean = false) : IOException(
+internal class AdbConnectionFailedException(cause: Throwable? = null) : IOException(
     "무선 디버깅 서비스는 찾았지만 기기에 연결하지 못했습니다.", cause
 ) {
-    val canRetry: Boolean = !manual && cause !is SSLHandshakeException && cause !is SecurityException &&
+    val canRetry: Boolean = cause !is SSLHandshakeException && cause !is SecurityException &&
         cause !is AdbShellIdentity.UnverifiedPeerException
 }

@@ -14,12 +14,7 @@ enum class SetupIssue {
     PAIRING_TLS,
     PAIRING_AUTHENTICATION,
     PAIRING_TIMEOUT,
-    CAMERA_APPLY,
-    ADB_DISCOVERY,
-    MANUAL_PORT;
-
-    val allowsManualPort: Boolean get() = this == ADB_DISCOVERY || this == MANUAL_PORT
-    val isApplyFailure: Boolean get() = this == CAMERA_APPLY || allowsManualPort
+    CAMERA_APPLY
 }
 
 /** A pending restore must be checked against its own target, including after a restart. */

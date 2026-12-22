@@ -596,10 +596,6 @@ fun SettingsScreen(
             CameraMuteFailureDialog(
                 failure = failure,
                 onDismiss = { cameraMuteFailure = null },
-                onManualPort = { port ->
-                    cameraMuteFailure = null
-                    cameraSettingsViewModel.setCameraMute(failedCameraMuteTarget, port)
-                },
                 onReconnect = { onPairingRecoveryRequested(failedCameraMuteTarget) },
                 onOpenSettings = {
                     if (failure == CameraMuteFailure.LOCAL_NETWORK_PERMISSION) {

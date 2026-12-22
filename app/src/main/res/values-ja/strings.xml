@@ -65,7 +65,7 @@
     <string name="pairing_action_permission_settings">アプリの権限設定</string>
     <string name="pairing_action_retry_apply">接続と設定を再試行</string>
     <string name="pairing_state_connection_retry">コード認証済み・接続を確認してください</string>
-    <string name="pairing_help_connection_retry">コードは認証済みですが、接続または設定を完了できませんでした。Wi-Fiとワイヤレスデバッグをオンにして「接続と設定を再試行」をタップしてください。コードの再入力は不要です。失敗が続く場合はアプリから診断情報をお送りください。 ホームに「接続ポートを手動入力」が表示された場合は、ポートを入力して接続できます。</string>
+    <string name="pairing_help_connection_retry">コードは認証済みですが、接続または設定を完了できませんでした。Wi-Fiとワイヤレスデバッグをオンにして「接続と設定を再試行」をタップしてください。コードの再入力は不要です。失敗が続く場合はアプリから診断情報をお送りください。</string>
     <string name="action_cancel">キャンセル</string>
     <string name="pairing_default_dev_options_summary">端末のソフトウェア情報でビルド番号を7回タップし、開発者向けオプションを有効にしてください。</string>
     <string name="pairing_default_code_summary">コード画面を開いたまま［コードを入力］をタップしてください。</string>
@@ -185,12 +185,4 @@
     <string name="pairing_checking_code_text">端末に接続しています。しばらくお待ちください。</string>
     <string name="pairing_restore_progress_title">4/4 · シャッター音の設定を元に戻しています</string>
     <string name="pairing_restore_success_title">シャッター音の設定を元に戻しました</string>
-    <string name="port_action">接続ポートを手動入力</string>
-    <string name="port_not_found">コード認証は完了しましたが、接続ポートが見つかりません。再試行するか、ポートを手動で入力してください。</string>
-    <string name="port_failed_title">入力したポートに接続できません</string>
-    <string name="port_failed">ワイヤレスデバッグ画面で現在の接続ポートを確認し、もう一度入力してください。</string>
-    <string name="port_help">ワイヤレスデバッグの最初の画面で「IP アドレスとポート」の最後のコロン（:）の後の数字だけを入力してください。ペア設定コードの画面に表示されるポートとは異なります。</string>
-    <string name="port_label">接続ポート</string>
-    <string name="port_invalid">1～65535 の数字を入力してください。</string>
-    <string name="port_connect">接続</string>
 </resources>

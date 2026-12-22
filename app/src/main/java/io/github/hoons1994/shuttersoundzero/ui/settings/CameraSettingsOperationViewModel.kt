@@ -110,7 +110,7 @@ internal class CameraSettingsOperationViewModel(
         savedStateHandle[PERMISSION_RECOVERY] = null
     }
 
-    fun setCameraMute(mute: Boolean, port: Int? = null) {
+    fun setCameraMute(mute: Boolean) {
         dismissSetupGuide()
         synchronized(this) {
             if (_uiState.value.isReapplyInProgress || _uiState.value.isRestoreInProgress) return
@@ -131,7 +131,7 @@ internal class CameraSettingsOperationViewModel(
             var appliedMutedState: Boolean? = null
             var failure: CameraMuteFailure? = null
             try {
-                val result = changeCameraMute(mute, port)
+                val result = changeCameraMute(mute)
 
                 if (result.isSuccess) {
                     appliedMutedState = mute

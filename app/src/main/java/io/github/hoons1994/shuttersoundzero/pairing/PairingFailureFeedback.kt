@@ -13,11 +13,8 @@ internal data class PairingFailureFeedback(val issue: SetupIssue, val notificati
             is LocalNetworkPermissionRequiredException -> PairingFailureFeedback(
                 SetupIssue.LOCAL_NETWORK_PERMISSION, PairingNotificationState.LOCAL_NETWORK_PERMISSION_REQUIRED
             )
-            is AdbServiceNotFoundException -> PairingFailureFeedback(
-                SetupIssue.ADB_DISCOVERY, PairingNotificationState.CONNECTION_RETRY
-            )
-            is AdbConnectionFailedException -> PairingFailureFeedback(
-                if (error.manual) SetupIssue.MANUAL_PORT else SetupIssue.CAMERA_APPLY, PairingNotificationState.CONNECTION_RETRY
+            is AdbServiceNotFoundException, is AdbConnectionFailedException -> PairingFailureFeedback(
+                SetupIssue.CAMERA_APPLY, PairingNotificationState.CONNECTION_RETRY
             )
             else -> PairingFailureFeedback(SetupIssue.CAMERA_APPLY, PairingNotificationState.CAMERA_APPLY_FAILED)
         }

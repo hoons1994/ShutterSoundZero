@@ -263,7 +263,6 @@
       "interruptedAuthenticatedRestoreOffersRetryEvenWithoutAnError",
       "localNetworkPermissionFailure_opensAppSettings",
       "localNetworkPermissionFailureAfterAuthenticationMarksCodeEntryComplete",
-      "manualPortRequiresAuthenticatedDiscoveryFailureAndRejectsPairingCode",
       "pairingFailure_isShownInlineAtCodeStep",
       "pendingCameraChangeNeverShowsCompletionOrAllowsAnotherAction",
       "pendingRestoreShowsRestoreAsUnfinishedWhileCameraIsMuted",

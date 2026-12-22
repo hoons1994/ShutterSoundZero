@@ -305,22 +305,11 @@ class StandaloneAdbManager(context: Context) {
     }
 
     private suspend fun ensureConnection(requestedPort: Int?, discoveryTimeout: Long) {
-        if (requestedPort != null) {
-            val connected = AdbConnectionResolver.connectManual(requestedPort) { port ->
-                diagnosed(DiagnosticLogger.Stage.ADB_CONNECT_MANUAL) {
-                    LocalNetworkAccess.requireGranted(context)
-                    if (!connectInterruptibly(LOCAL_ADB_HOST, port)) throw IOException("ADB connection incomplete")
-                    true
-                }
-            }
-            rememberConnectedPort(connected)
-            return
-        }
         if (connection?.isConnected == true) return
         val prefs = PreferencesRepository.getInstance(context)
         try {
             val port = AdbConnectionResolver.resolve(
-                candidatePorts = listOfNotNull(lastDiscoveredConnectPort, prefs.lastConnectPort),
+                candidatePorts = listOfNotNull(requestedPort, lastDiscoveredConnectPort, prefs.lastConnectPort),
                 connect = { port ->
                     diagnosed(DiagnosticLogger.Stage.ADB_CONNECT) {
                         if (!connectInterruptibly(LOCAL_ADB_HOST, port)) throw IOException("ADB connection did not complete")

@@ -14,10 +14,10 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 class DiagnosticLoggerTest {
-    @Test fun manualAttemptAndConditionsOmitEndpointAndKeepUnknownState() {
-        val event = DiagnosticLogger.formatEvent(DiagnosticLogger.Stage.ADB_CONNECT_MANUAL,
+    @Test fun discoveryAndConditionsOmitEndpointAndKeepUnknownState() {
+        val event = DiagnosticLogger.formatEvent(DiagnosticLogger.Stage.ADB_CONNECT_DISCOVERY,
             DiagnosticLogger.Outcome.FAILURE, IOException("127.0.0.1:41001"), "time", 125)
-        assertEquals("time | ADB_CONNECT_MANUAL | FAILURE | error=IOException | duration_ms=125", event)
+        assertEquals("time | ADB_CONNECT_DISCOVERY | FAILURE | error=IOException | duration_ms=125", event)
         assertEquals(" | wifi_detected=true | wireless_debugging=unknown",
             DiagnosticLogger.formatConditions(true, null))
     }

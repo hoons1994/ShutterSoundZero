@@ -10,9 +10,6 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.performTextClearance
-import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -30,34 +27,6 @@ import org.junit.Test
 
 /** UI smoke tests for the state-focused home flow. */
 class MainScreenTest {
-    @Test fun manualPortRequiresAuthenticatedDiscoveryFailureAndRejectsPairingCode() {
-        val state = mutableStateOf(MainUiState(
-            pendingSetupRevision = 42L, pendingPairingTarget = false,
-            isDeveloperOptionsEnabled = true, isWirelessDebuggingEnabled = true,
-            setupIssue = SetupIssue.ADB_DISCOVERY
-        ))
-        val submissions = mutableListOf<Pair<Long, Int>>()
-        composeTestRule.setContent {
-            HomeContent(uiState = state.value, onManualPort = { revision, port -> submissions += revision to port })
-        }
-        val action = composeTestRule.onNodeWithText(targetString(R.string.port_action))
-        action.assertDoesNotExist()
-        composeTestRule.runOnIdle { state.value = state.value.copy(pendingPairingAuthenticated = true) }
-        action.performScrollTo().performClick()
-        val field = composeTestRule.onNode(hasSetTextAction())
-        val submit = composeTestRule.onNodeWithText(targetString(R.string.port_connect))
-        field.performTextInput("123456")
-        submit.assertIsNotEnabled()
-        field.performTextClearance()
-        field.performTextInput("40123")
-        submit.assertIsEnabled().performClick()
-        composeTestRule.runOnIdle {
-            assertEquals(listOf(42L to 40123), submissions)
-            state.value = state.value.copy(setupIssue = SetupIssue.CAMERA_APPLY)
-        }
-        action.assertDoesNotExist()
-    }
-
     @Test fun pairingRecoveryAllowsOurSettingsTaskButStopsAfterHome() {
         val activity = composeTestRule.activity
         val visibility = io.github.hoons1994.shuttersoundzero.core.AppVisibility

@@ -20,10 +20,8 @@ internal object AppDependencies {
 
     fun changeCameraMute(context: Context): ChangeCameraMute {
         val app = context.applicationContext
-        val repository = cameraSettings(app)
         return ChangeCameraMute(
-            apply = { repository.setCameraMute(it) },
-            applyAtPort = repository::setCameraMute,
+            apply = cameraSettings(app)::setCameraMute,
             verify = { muted -> CscStateVerifier.waitFor(muted) { CscMuteManager.readCscMutedState(app) } },
             disableWirelessDebugging = { DeveloperOptionsManager.disableWirelessDebugging(app) },
             onApplied = PreferencesRepository.getInstance(app)::recordCameraMuteSuccess

@@ -75,18 +75,15 @@ class PairingForegroundService : Service() {
         private const val EXTRA_PAIRING_CODE = "pairing_code"
         private const val EXTRA_TARGET_MUTED = "target_muted"
         private const val EXTRA_RESET_IDENTITY = "reset_identity"
-        private const val EXTRA_MANUAL_PORT = "manual_port"
         private const val EXTRA_SETUP_REVISION = "setup_revision"
 
         fun start(context: Context, isDevOptionsOff: Boolean, targetMuted: Boolean = true,
-                  resetIdentity: Boolean = false, setupRevision: Long? = null, manualPort: Int? = null): Boolean {
-            if (manualPort != null && (setupRevision == null || manualPort !in 1..65535)) return false
+                  resetIdentity: Boolean = false, setupRevision: Long? = null): Boolean {
             val intent = Intent(context, PairingForegroundService::class.java).apply {
                 action = ACTION_START
                 putExtra(EXTRA_DEV_OPTIONS_OFF, isDevOptionsOff)
                 putExtra(EXTRA_TARGET_MUTED, targetMuted)
                 putExtra(EXTRA_RESET_IDENTITY, resetIdentity)
-                if (manualPort != null) putExtra(EXTRA_MANUAL_PORT, manualPort)
                 if (setupRevision != null) putExtra(EXTRA_SETUP_REVISION, setupRevision)
             }
             return deliverForegroundCommand(context, intent)
@@ -158,12 +155,9 @@ class PairingForegroundService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> {
-                val manualPort = if (intent.hasExtra(EXTRA_MANUAL_PORT)) intent.getIntExtra(EXTRA_MANUAL_PORT, 0) else null
-                val request = if (manualPort != null || intent.hasExtra(EXTRA_SETUP_REVISION)) {
+                val request = if (intent.hasExtra(EXTRA_SETUP_REVISION)) {
                     prefs.pendingPairingSetup()?.takeIf {
-                        it.revision == intent.getLongExtra(EXTRA_SETUP_REVISION, -1) &&
-                            (manualPort == null || (manualPort in 1..65535 && it.authenticated &&
-                                prefs.lastSetupIssue?.allowsManualPort == true))
+                        it.revision == intent.getLongExtra(EXTRA_SETUP_REVISION, -1)
                     }
                 } else {
                     prefs.beginPairingSetup(
@@ -182,8 +176,8 @@ class PairingForegroundService : Service() {
                 when {
                     sameSetup && pairingJob?.isActive == true -> Unit
                     request.resetIdentity -> startPairing(targetMuted)
-                    sameSetup && session.hasPaired -> retryApply(manualPort)
-                    request.authenticated -> startApplyRecovery(targetMuted, manualPort)
+                    sameSetup && session.hasPaired -> retryApply()
+                    request.authenticated -> startApplyRecovery(targetMuted)
                     else -> startPairing(targetMuted)
                 }
             }
@@ -191,7 +185,7 @@ class PairingForegroundService : Service() {
                 val accepted = session.dispatchCode(
                     sessionId = intent.identifier,
                     onPair = { submitPairingCode(intent.getStringExtra(EXTRA_PAIRING_CODE).orEmpty().trim()) },
-                    onRetryApply = { retryApply() }
+                    onRetryApply = ::retryApply
                 )
                 if (!accepted && !session.isActive) stopSelf(startId)
             }
@@ -299,7 +293,7 @@ class PairingForegroundService : Service() {
         refreshPairingSetupNotification()
     }
 
-    private fun startApplyRecovery(targetMuted: Boolean, manualPort: Int?) {
+    private fun startApplyRecovery(targetMuted: Boolean) {
         pairingGeneration.invalidate()
         pairingJob?.cancel()
         pairingJob = null
@@ -307,7 +301,7 @@ class PairingForegroundService : Service() {
         session.begin(paired = true, targetMuted = targetMuted)
         isPairingCompleting = false
         notificationRefresh.reset(readPairingSetupState())
-        retryApply(manualPort)
+        retryApply()
         if (session.isActive) registerSetupObserver()
     }
 
@@ -425,13 +419,13 @@ class PairingForegroundService : Service() {
         launchWorkflow(code)
     }
 
-    private fun retryApply(manualPort: Int? = null) {
+    private fun retryApply() {
         if (!ensureCurrentSetup()) return
         if (pairingJob != null || isPairingCompleting || !session.hasPaired) return
-        launchWorkflow(null, manualPort)
+        launchWorkflow(null)
     }
 
-    private fun launchWorkflow(code: String?, manualPort: Int? = null) {
+    private fun launchWorkflow(code: String?) {
         isPairingCompleting = false
 
         val targetMuted = session.targetMuted
@@ -472,7 +466,7 @@ class PairingForegroundService : Service() {
                     },
                     applyCameraMute = { target ->
                         AppDependencies.cameraSettings(this@PairingForegroundService)
-                            .applyCameraMuteViaAdb(setupRevision = revision, connectPort = manualPort, targetMuted = target)
+                            .applyCameraMuteViaAdb(setupRevision = revision, targetMuted = target)
                     },
                     targetMuted = targetMuted
                 )

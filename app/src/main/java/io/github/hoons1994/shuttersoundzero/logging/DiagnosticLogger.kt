@@ -49,7 +49,6 @@ object DiagnosticLogger {
         ADB_PERMISSION_AND_CSC_APPLY,
         ADB_CONNECT_DISCOVERY,
         ADB_CONNECT,
-        ADB_CONNECT_MANUAL,
         ADB_DISCOVERY_CONDITIONS,
         ADB_APPLY_RETRY,
         CSC_WRITE,

@@ -367,13 +367,6 @@ fun MainScreen(
             uiState = uiState,
             onSettingsClick = { onItemClick(Settings) },
             onSetup = setupAction,
-            onManualPort = { revision, port ->
-                if (!WifiConnectionStatus.isWifiConnected(context) || uiState.isWirelessDebuggingEnabled == false) {
-                    viewModel.showPairingGuide()
-                } else {
-                    viewModel.submitManualPort(revision, port)
-                }
-            },
             codePrompt = codePrompt,
             onReapply = reapplyAction,
             onRefreshCscState = viewModel::refreshState,
@@ -381,8 +374,6 @@ fun MainScreen(
             onOpenWirelessDebugging = {
                 if (WifiConnectionStatus.isWifiConnected(context)) {
                     viewModel.handleSettingsLaunch(SetupSettingsNavigator.openPairingSetupScreen(context))
-                } else if (uiState.pendingPairingAuthenticated) {
-                    viewModel.showPairingGuide()
                 } else {
                     reapplyAction()
                 }
@@ -418,7 +409,6 @@ fun MainScreen(
         CameraMuteFailureDialog(
             failure = failure,
             onDismiss = viewModel::dismissCameraMuteFailure,
-            onManualPort = viewModel::retryCameraAtPort,
             onReconnect = { startSetup(cameraMuteTarget ?: true, false, reconnect = true) },
             onOpenSettings = {
                 if (failure == CameraMuteFailure.LOCAL_NETWORK_PERMISSION) {

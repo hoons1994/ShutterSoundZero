@@ -22,7 +22,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -33,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.github.hoons1994.shuttersoundzero.R
-import io.github.hoons1994.shuttersoundzero.ui.components.ManualPortButton
 import io.github.hoons1994.shuttersoundzero.data.SetupIssue
 import io.github.hoons1994.shuttersoundzero.service.PairingCodePrompt
 
@@ -56,7 +54,6 @@ internal fun HomeContent(
     onRefreshCscState: () -> Unit = {},
     codePrompt: PairingCodePrompt? = null,
     updateAvailable: Boolean = false,
-    onManualPort: (Long, Int) -> Unit = { _, _ -> },
     updateNotice: @Composable () -> Unit = {}
 ) {
     val homeStatus = if (codePrompt != null && !uiState.isCscChangeInProgress) {
@@ -89,14 +86,6 @@ internal fun HomeContent(
         )
 
         if (homeStatus == HomeStatus.SETUP_REQUIRED) {
-            val revision = uiState.pendingSetupRevision
-            if (codePrompt == null && uiState.pendingPairingAuthenticated && revision != null &&
-                uiState.setupIssue?.allowsManualPort == true) {
-                key(revision) {
-                    ManualPortButton({ onManualPort(revision, it) }, onOpenWirelessDebugging,
-                        Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp))
-                }
-            }
             Spacer(modifier = Modifier.height(16.dp))
             SetupProgressCard(uiState, onOpenSoftwareInfo, codePrompt)
         }

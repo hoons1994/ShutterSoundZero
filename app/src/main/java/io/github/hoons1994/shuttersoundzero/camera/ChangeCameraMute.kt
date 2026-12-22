@@ -12,11 +12,10 @@ internal class ChangeCameraMute(
     private val apply: suspend (Boolean) -> Result<Unit>,
     private val verify: suspend (Boolean) -> Boolean,
     private val disableWirelessDebugging: () -> Result<Unit>,
-    private val onApplied: (Boolean) -> Unit = {},
-    private val applyAtPort: suspend (Boolean, Int) -> Result<Unit> = { _, _ -> error("Manual port unavailable") }
+    private val onApplied: (Boolean) -> Unit = {}
 ) {
-    suspend operator fun invoke(muted: Boolean, port: Int? = null): Result<CameraMuteChange> {
-        val applied = if (port == null) apply(muted) else applyAtPort(muted, port)
+    suspend operator fun invoke(muted: Boolean): Result<CameraMuteChange> {
+        val applied = apply(muted)
         currentCoroutineContext().ensureActive()
         applied.exceptionOrNull()?.let { return Result.failure(it) }
         if (!verify(muted)) {
