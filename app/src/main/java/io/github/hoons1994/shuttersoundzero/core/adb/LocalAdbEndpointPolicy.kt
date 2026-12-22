@@ -6,9 +6,10 @@ import java.net.NetworkInterface
 import java.util.Collections
 
 internal object LocalAdbEndpointPolicy {
-    fun isLocalDeviceAddress(candidate: InetAddress): Boolean {
-        return isLocalDeviceAddress(candidate, currentDeviceAddresses())
-    }
+    fun firstLocalAddress(
+        candidates: List<InetAddress>,
+        deviceAddresses: Iterable<InetAddress> = currentDeviceAddresses()
+    ): InetAddress? = candidates.firstOrNull { isLocalDeviceAddress(it, deviceAddresses) }
 
     internal fun isLocalDeviceAddress(
         candidate: InetAddress,

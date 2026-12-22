@@ -22,6 +22,7 @@ internal class PairingWorkflowFeedback(
     private val onFailed: () -> Unit,
     private val onCompleted: (Boolean) -> Unit,
     private val targetMuted: Boolean = true,
+    private val stopCodeDiscovery: () -> Unit = stopPairingDiscovery,
     private val disableWirelessDebugging: () -> Result<Unit> = {
         DeveloperOptionsManager.disableWirelessDebugging(context)
     }
@@ -45,7 +46,7 @@ internal class PairingWorkflowFeedback(
                 )
             }
             PairingEvent.PairingStarted -> {
-                stopPairingDiscovery()
+                stopCodeDiscovery()
                 Log.i(TAG, "Attempting pairing using app-discovered endpoint")
                 DiagnosticLogger.record(
                     context,
@@ -62,6 +63,7 @@ internal class PairingWorkflowFeedback(
                 Log.i(TAG, "Pairing successful; applying camera mute and permissions")
             }
             PairingEvent.ApplyStarted -> {
+                stopPairingDiscovery()
                 PairingNotificationHelper.showProgressNotification(context, targetMuted)
                 DiagnosticLogger.record(
                     context,
@@ -134,6 +136,7 @@ internal class PairingWorkflowFeedback(
                 // Code authentication already succeeded. Keep recovery on the connection/apply step.
             }
             is PairingEvent.PairingFailed -> {
+                stopPairingDiscovery()
                 val localNetworkPermissionMissing =
                     event.error is LocalNetworkPermissionRequiredException
                 val feedback = PairingFailureFeedback.from(event.error)
@@ -155,6 +158,7 @@ internal class PairingWorkflowFeedback(
                 if (!localNetworkPermissionMissing) restartPairingDiscovery()
             }
             is PairingEvent.Failed -> {
+                stopPairingDiscovery()
                 onFailed()
                 val localNetworkPermissionMissing = event.error is LocalNetworkPermissionRequiredException
                 val feedback = PairingFailureFeedback.from(event.error)

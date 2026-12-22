@@ -18,6 +18,19 @@ import javax.net.ssl.SSLHandshakeException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AdbConnectionResolverTest {
+    @Test fun emptyDefaultLookupCanRecoverOnWifiWithoutRepeatingApply() = runTest {
+        val modes = mutableListOf<AdbDiscoveryMode>()
+        val connections = mutableListOf<Int>()
+        val port = AdbConnectionResolver.resolve(emptyList(), { connections += it; true }, { attempt ->
+            val mode = AdbDiscoveryMode.forAttempt(36, attempt)
+            modes += mode
+            if (mode == AdbDiscoveryMode.WIFI) 41000 else null
+        })
+        assertEquals(41000, port)
+        assertEquals(listOf(AdbDiscoveryMode.DEFAULT, AdbDiscoveryMode.WIFI), modes)
+        assertEquals(listOf(41000), connections)
+    }
+
     @Test fun turningOffWifiOrWirelessDebuggingInterruptsLookupAndBackoff() = runTest {
         for (reason in listOf(AdbDiscoveryReason.WIFI_UNAVAILABLE, AdbDiscoveryReason.WIRELESS_DISABLED)) {
             for (waiting in listOf(true, false)) {

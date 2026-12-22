@@ -5,6 +5,7 @@ import io.github.hoons1994.shuttersoundzero.core.DeveloperOptionsManager
 import io.github.hoons1994.shuttersoundzero.core.WifiConnectionStatus
 import io.github.muntashirakon.adb.PairingFailureException
 import io.github.hoons1994.shuttersoundzero.core.adb.AdbServiceNotFoundException
+import io.github.hoons1994.shuttersoundzero.core.adb.AdbDiscoveryMode
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -29,6 +30,7 @@ object DiagnosticLogger {
     enum class Stage {
         PAIRING_DISCOVERY,
         PAIRING_SERVICE_DISCOVERED,
+        CONNECT_DISCOVERY_START,
         CONNECT_SERVICE_DISCOVERED,
         PAIRING_SERVICE_LOST,
         CONNECT_SERVICE_LOST,
@@ -104,12 +106,12 @@ object DiagnosticLogger {
         save(context) { it + line }
     }
 
-    internal fun recordDiscoveryConditions(context: Context) {
+    internal fun recordDiscoveryConditions(context: Context, attempt: Int, mode: AdbDiscoveryMode) {
         val line = formatEvent(Stage.ADB_DISCOVERY_CONDITIONS, Outcome.INFO, null,
             formatTimestamp(System.currentTimeMillis()))
         val conditions = formatConditions(WifiConnectionStatus.isWifiConnected(context),
             DeveloperOptionsManager.readWirelessDebuggingEnabled(context))
-        save(context) { it + (line + conditions) }
+        save(context) { it + (line + conditions + " | attempt=$attempt | mode=${mode.name}") }
     }
 
     internal fun formatConditions(wifi: Boolean, wireless: Boolean?): String =

@@ -458,6 +458,7 @@ class PairingForegroundService : Service() {
                     sessionId = requireNotNull(session.id),
                     targetMuted = targetMuted,
                     stopPairingDiscovery = ::stopPairingDiscovery,
+                    stopCodeDiscovery = adbManager::stopCodeDiscovery,
                     restartPairingDiscovery = ::restartPairingDiscovery,
                     onCompleting = { isPairingCompleting = true },
                     onFailed = { isPairingCompleting = false },

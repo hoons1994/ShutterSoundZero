@@ -22,7 +22,7 @@ internal object AdbConnectionResolver {
     suspend fun resolve(
         candidatePorts: List<Int>,
         connect: suspend (Int) -> Boolean,
-        discover: suspend () -> Int?,
+        discover: suspend (attempt: Int) -> Int?,
         onSearch: suspend (Int) -> Unit = {},
         unavailable: () -> AdbDiscoveryReason? = { null }
     ): Int = coroutineScope {
@@ -50,7 +50,7 @@ internal object AdbConnectionResolver {
     private suspend fun resolveAvailable(
         candidatePorts: List<Int>,
         connect: suspend (Int) -> Boolean,
-        discover: suspend () -> Int?,
+        discover: suspend (attempt: Int) -> Int?,
         onSearch: suspend (Int) -> Unit
     ): Int {
         suspend fun boundedConnect(port: Int) =
@@ -79,7 +79,7 @@ internal object AdbConnectionResolver {
                 return discoverAndConnect(::boundedConnect) {
                     // Preserve the last NSD details if a later callback never arrives.
                     withTimeoutOrNull(SETUP_DISCOVERY_MS + CLEANUP_MARGIN_MS) {
-                        discover() ?: throw AdbServiceNotFoundException()
+                        discover(attempt) ?: throw AdbServiceNotFoundException()
                     } ?: throw (failure as? AdbServiceNotFoundException ?: AdbServiceNotFoundException())
                 }
             } catch (error: AdbServiceNotFoundException) {
