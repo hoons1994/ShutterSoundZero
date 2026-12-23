@@ -65,6 +65,25 @@ public class LocalAdbTlsTest {
             }
         }
     }
+    @Test public void onlyOpenClientSocketsCanValidateLocalServerCertificates() throws Exception {
+        TestTlsKeys keys = new TestTlsKeys();
+        LocalAdbTls tls = keys.client(LocalAdbTls.Identity.COMMAND);
+        LocalAdbTls.EndpointTrustManager trust = new LocalAdbTls.EndpointTrustManager(LocalAdbTls.Identity.COMMAND);
+        X509Certificate[] chain = {keys.certificate};
+        try (ServerSocket server = new ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1"));
+                Socket raw = new Socket("127.0.0.1", server.getLocalPort());
+                Socket peer = server.accept();
+                SSLSocket socket = (SSLSocket) tls.context().getSocketFactory()
+                        .createSocket(raw, "127.0.0.1", server.getLocalPort(), true)) {
+            tls.configure(socket);
+            trust.checkServerTrusted(chain, "RSA", socket);
+            socket.setUseClientMode(false);
+            assertThrows(CertificateException.class, () -> trust.checkServerTrusted(chain, "RSA", socket));
+            socket.setUseClientMode(true);
+            socket.close();
+            assertThrows(CertificateException.class, () -> trust.checkServerTrusted(chain, "RSA", socket));
+        }
+    }
     @Test public void wrongPolicyCannotUseAnotherModesTrustManager() throws Exception {
         TestTlsKeys keys = new TestTlsKeys();
         try (ServerSocket server = new ServerSocket(0);
