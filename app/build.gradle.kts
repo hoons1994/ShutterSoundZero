@@ -26,8 +26,8 @@ android {
         applicationId = "io.github.hoons1994.shuttersoundzero"
         minSdk = 30
         targetSdk = 37
-        versionCode = 184
-        versionName = "1.6.13"
+        versionCode = 185
+        versionName = "1.6.14"
         testInstrumentationRunner = "io.github.hoons1994.shuttersoundzero.testing.DisposableAndroidJUnitRunner"
     }
 

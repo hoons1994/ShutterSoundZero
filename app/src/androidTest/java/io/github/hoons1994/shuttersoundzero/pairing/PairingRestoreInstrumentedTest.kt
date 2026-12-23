@@ -26,7 +26,7 @@ class PairingRestoreInstrumentedTest {
                 var commands = 0
                 val repository = CameraSettingsRepository(context) { _, operation ->
                     runCatching { operation(object : AdbCommandSession {
-                        override suspend fun connect(port: Int?, timeoutMs: Long) {
+                        override suspend fun connect(port: Int?, timeoutMs: Long, onSearch: suspend (Int?) -> Unit) {
                             if (replaceAfter == 0) prefs.beginPairingSetup(false)
                         }
                         override suspend fun execute(command: String): String {
@@ -61,10 +61,65 @@ class PairingRestoreInstrumentedTest {
         }
     }
 
+    @Test fun authenticatedGrantSkipsPermissionCommandAndVerifiedTargetSkipsDiscovery() = runBlocking {
+        withCameraRepository { context, prefs, _ ->
+            shell("pm grant ${context.packageName} android.permission.WRITE_SECURE_SETTINGS")
+            prefs.isPermissionRevokedByUser = false
+            assertTrue(CscMuteManager.hasActiveLinkage(context))
+            var connections = 0
+            val commands = mutableListOf<String>()
+            var revokeOnConnect = false
+            val repository = CameraSettingsRepository(context) { _, operation ->
+                runCatching {
+                    operation(object : AdbCommandSession {
+                        override suspend fun connect(port: Int?, timeoutMs: Long, onSearch: suspend (Int?) -> Unit) {
+                            connections++
+                            if (revokeOnConnect) prefs.isPermissionRevokedByUser = true
+                        }
+                        override suspend fun execute(command: String): String {
+                            commands += command
+                            return shell(command)
+                        }
+                    })
+                }
+            }
+            for (target in listOf(true, false)) {
+                shell("settings put system ${CscMuteManager.CSC_KEY} ${if (target) 1 else 0}")
+                val request = prefs.beginPairingSetup(target)
+                prefs.recordPairingAuthenticated(request.revision)
+                commands.clear()
+                connections = 0
+                repository.applyCameraMuteViaAdb(request.revision, targetMuted = target).getOrThrow()
+                assertEquals(1, connections)
+                assertTrue(commands.single().startsWith("settings --user "))
+                assertEquals(target, CscMuteManager.readCscMutedState(context))
+                assertEquals(target, prefs.shouldMuteOnBoot)
+
+                repository.applyCameraMuteViaAdb(request.revision, targetMuted = target).getOrThrow()
+                repository.setCameraMute(target).getOrThrow()
+                assertEquals(1, connections)
+                assertEquals(1, commands.size)
+            }
+
+            // The previous restore left the device unmuted. A late revocation must not grant again.
+            val next = prefs.beginPairingSetup(true)
+            prefs.recordPairingAuthenticated(next.revision)
+            revokeOnConnect = true
+            commands.clear()
+            val denied = repository.applyCameraMuteViaAdb(next.revision)
+            assertTrue(denied.isFailure)
+            assertTrue(commands.isEmpty())
+            assertTrue(prefs.isPermissionRevokedByUser)
+            assertFalse(prefs.shouldMuteOnBoot)
+            assertEquals(false, CscMuteManager.readCscMutedState(context))
+        }
+    }
+
     @Test fun revokedLinkageStopsQueuedChangesAndChangesWaitingForConnection() = runBlocking {
         withCameraRepository { context, prefs, _ ->
             shell("pm grant ${context.packageName} android.permission.WRITE_SECURE_SETTINGS")
             assertTrue(CscMuteManager.hasWritePermission(context))
+            shell("settings put system ${CscMuteManager.CSC_KEY} 0")
             for (revokeBeforeConnect in listOf(true, false)) {
                 prefs.isPermissionRevokedByUser = revokeBeforeConnect
                 prefs.shouldMuteOnBoot = true
@@ -73,7 +128,7 @@ class PairingRestoreInstrumentedTest {
                 var writes = 0
                 val repository = CameraSettingsRepository(context) { _, operation ->
                     runCatching { operation(object : AdbCommandSession {
-                        override suspend fun connect(port: Int?, timeoutMs: Long) {
+                        override suspend fun connect(port: Int?, timeoutMs: Long, onSearch: suspend (Int?) -> Unit) {
                             connections++
                             prefs.isPermissionRevokedByUser = true
                         }
@@ -166,7 +221,7 @@ class PairingRestoreInstrumentedTest {
         try {
             val repository = CameraSettingsRepository(context) { _, operation ->
                 runCatching { operation(object : AdbCommandSession {
-                    override suspend fun connect(port: Int?, timeoutMs: Long) = Unit
+                    override suspend fun connect(port: Int?, timeoutMs: Long, onSearch: suspend (Int?) -> Unit) = Unit
                     override suspend fun execute(command: String): String = shell(command)
                 }) }
             }

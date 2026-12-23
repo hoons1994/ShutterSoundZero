@@ -1,9 +1,10 @@
-<resources>
-    <string name="guide_developer_title">1/4 · 開発者向けオプションを有効にする</string>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- n/4 denotes setup progress, not a fraction. Keep the stage numbers readable. -->
+    <string name="guide_developer_title" tools:ignore="TypographyFractions">1/4 · 開発者向けオプションを有効にする</string>
     <string name="guide_developer_body">1. ［端末情報を開く］をタップし、［ソフトウェア情報］を選びます。\n2. ［ビルド番号］を続けて7回タップします。認証を求められたら画面ロックを解除します。\n3. 開発者向けオプションが有効になったらアプリに戻ります。</string>
     <string name="guide_wireless_title">2/4 · ワイヤレスデバッグをオンにする</string>
     <string name="guide_wireless_body">1. 下の［ワイヤレスデバッグをオンにする］を押します。\n2. 開発者向けオプションで［ワイヤレスデバッグ］を有効にし、確認が出たら［許可］を押します。\n3. このアプリに戻ると次の手順が表示されます。</string>
-    <string name="guide_pairing_title">3/4 · ペア設定コードの確認と入力</string>
+    <string name="guide_pairing_title" tools:ignore="TypographyFractions">3/4 · ペア設定コードの確認と入力</string>
     <string name="guide_pairing_body">［%1$s］をタップし、通知に従ってペア設定コードの画面を開きます。通知に［%2$s］が表示されたら6桁のコードを入力してください。\n\n通知が消えた場合はホームで［%3$s］をタップしてください。</string>
     <string name="guide_apply_title">4/4 · カメラの消音設定を再適用</string>
     <string name="guide_apply_body">［%1$s］をタップすると既存の接続を使って設定します。接続が失効した場合のみ新しいペア設定コードが必要です。</string>
@@ -22,6 +23,7 @@
     <string name="recovery_no_reinstall">アプリの再インストールは不要です。</string>
     <string name="failure_connection_title">端末に再接続してください</string>
     <string name="failure_connection_body">以前のペア設定が期限切れになったか、解除された可能性があります。新しいコードで接続してください。</string>
+    <string name="camera_operation_busy">カメラの設定を変更しています。完了後にもう一度お試しください。</string>
     <string name="failure_apply_title">カメラ設定を変更できません</string>
     <string name="failure_apply_body">設定の適用または確認ができませんでした。再試行しても問題が続く場合は、設定 → お問い合わせ・サポート → ［不具合を報告］で診断レポートを確認してください。</string>
     <string name="tile_recover">アプリのホーム画面で復旧手順を確認してください。</string>
@@ -77,10 +79,6 @@
     <string name="wifi_setup_message">Wi-Fi設定でネットワークに接続してから、このアプリに戻ってください。続きの手順を表示します。</string>
     <string name="wifi_open">Wi-Fi設定を開く</string>
     <string name="wireless_enable_title">ワイヤレスデバッグをオンにしてください</string>
-    <string name="wireless_during_change">ワイヤレスデバッグが必要なのは、カメラ設定を変更するときだけです。\n\n</string>
-    <string name="wireless_resume_apply">ワイヤレスデバッグをオンにしてアプリに戻ると、再適用を続けます。完了後、可能であればアプリがワイヤレスデバッグをオフにします。</string>
-    <string name="wireless_resume_restore">ワイヤレスデバッグをオンにしてアプリに戻ると、復元を続けます。完了後、可能であればアプリがワイヤレスデバッグをオフにします。</string>
-    <string name="wireless_retry_from_home">ワイヤレスデバッグをオンにしてアプリに戻り、［カメラの消音設定を再適用］をタップしてください。完了後、可能であればアプリがワイヤレスデバッグをオフにします。</string>
     <string name="wireless_enable">ワイヤレスデバッグをオンにする</string>
     <string name="action_later">後で</string>
     <string name="wireless_disable_title">ワイヤレスデバッグをオフにしてください</string>
@@ -101,10 +99,14 @@
     <string name="setup_use_code">コード画面を開いたまま通知を展開し、［コードを入力］をタップしてください。</string>
     <string name="setup_apply_camera">カメラの消音設定を適用</string>
     <string name="setup_apply_automatic">接続後に自動で適用します。</string>
-    <string name="setup_code_accepted">コードの認証は完了しています。ワイヤレスデバッグをオンにして、接続と設定を再試行してください。</string>
+    <string name="connection_search_progress">接続先を検索中（%1$d/%2$d）</string>
+    <string name="cancel_connection_search">検索をキャンセル</string>
+    <string name="connection_search_step">接続先を検索しています。</string>
+    <string name="cancel_search_failed">検索をキャンセルできませんでした。もう一度お試しください。</string>
+    <string name="setup_code_accepted">コード認証は完了しています。Wi-Fi とワイヤレスデバッグを確認して、接続と設定を再試行してください。</string>
     <string name="reconnect_mute_hint">新しいペア設定コードで端末に接続し、カメラの消音設定を適用します。</string>
     <string name="reconnect_restore_hint">新しいペア設定コードで接続し、シャッター音の設定を元に戻します。</string>
-    <string name="pairing_port_lost">3/4 · ペア設定コードの画面を開き直してください</string>
+    <string name="pairing_port_lost" tools:ignore="TypographyFractions">3/4 · ペア設定コードの画面を開き直してください</string>
     <string name="pairing_port_lost_help">［ペア設定コードによるデバイスのペア設定］を開き直し、この通知を展開してください。</string>
     <string name="setup_popup_question">コード入力ボタンが見つかりませんか？</string>
     <string name="setup_popup_detail">ペア設定コードの画面を開くと通知に［コードを入力］が表示されます。ポップアップが出ないときは、画面の上から下にスワイプしてShutterSoundZeroの通知を展開してください。</string>
@@ -213,8 +215,6 @@
     <string name="settings_about">アプリ情報</string>
     <string name="settings_developer">開発者</string>
     <string name="settings_licenses">オープンソースライセンス</string>
-    <string name="wireless_reapply_help">ワイヤレスデバッグを一時的にオンにし、アプリに戻って［カメラの消音設定を再適用］をタップしてください。</string>
-    <string name="wireless_restore_help">シャッター音の設定を元に戻す間だけ必要です。\n\nオンにしてアプリに戻り、「シャッター音の設定を元に戻す」をもう一度タップしてください。</string>
     <string name="restore_confirm">シャッター音の設定を元に戻しますか？</string>
     <string name="restore_confirm_body">元の設定ではバイブやサイレントモードでもシャッター音が鳴ることがあります。</string>
     <string name="restore_busy">復元中…</string>

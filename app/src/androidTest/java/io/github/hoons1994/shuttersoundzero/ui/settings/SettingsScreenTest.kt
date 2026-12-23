@@ -158,6 +158,41 @@ class SettingsScreenTest {
         composeTestRule.onNodeWithText(targetString(R.string.report_error)).assertDoesNotExist()
     }
 
+    @Test fun cancellingConnectionSearchDoesNotApplyOrReportFailure() {
+        val activity = composeTestRule.activity
+        val factory = viewModelFactory {
+            initializer {
+                CameraSettingsOperationViewModel(
+                    activity.application,
+                    ChangeCameraMute(
+                        apply = { _, progress ->
+                            progress(2)
+                            kotlinx.coroutines.awaitCancellation()
+                        },
+                        verify = { error("Must not verify") },
+                        disableWirelessDebugging = { error("Must not clean up") }
+                    ),
+                    SavedStateHandle()
+                )
+            }
+        }
+        val model = composeTestRule.runOnUiThread {
+            ViewModelProvider(activity, factory)[CameraSettingsOperationViewModel::class.java]
+        }
+        showSettings()
+        for (target in listOf(false, true)) {
+            composeTestRule.runOnIdle { model.setCameraMute(target) }
+            composeTestRule.onNodeWithText(activity.getString(R.string.connection_search_progress, 2, 5)).assertExists()
+            composeTestRule.onNodeWithText(targetString(R.string.cancel_connection_search)).performClick()
+            composeTestRule.waitUntil(timeoutMillis = 5_000) {
+                !model.uiState.value.isRestoreInProgress && !model.uiState.value.isReapplyInProgress
+            }
+            assertNull(model.cameraSearch.search.value)
+            assertNull(model.uiState.value.resultMessage)
+            assertNull(model.uiState.value.failure)
+        }
+    }
+
     @Test fun restoreConfirmationRechecksPermissionBeforeApplying() {
         val activity = composeTestRule.activity
         val context = object : ContextWrapper(activity) {
@@ -170,7 +205,7 @@ class SettingsScreenTest {
             initializer {
                 CameraSettingsOperationViewModel(
                     activity.application,
-                    ChangeCameraMute({ calls++; Result.success(Unit) }, { true }, { Result.success(Unit) }),
+                    ChangeCameraMute({ _, _ -> calls++; Result.success(Unit) }, { true }, { Result.success(Unit) }),
                     SavedStateHandle(), localNetworkGranted = { true }, wirelessDebuggingState = { true }
                 )
             }
@@ -213,7 +248,7 @@ class SettingsScreenTest {
             initializer {
                 CameraSettingsOperationViewModel(
                     activity.application,
-                    ChangeCameraMute({ Result.failure(LocalNetworkPermissionRequiredException()) },
+                    ChangeCameraMute({ _, _ -> Result.failure(LocalNetworkPermissionRequiredException()) },
                         { error("Must not verify") }, { error("Must not clean up") }),
                     SavedStateHandle()
                 )
@@ -246,7 +281,7 @@ class SettingsScreenTest {
             initializer {
                 CameraSettingsOperationViewModel(
                     activity.application,
-                    ChangeCameraMute({ Result.success(Unit) }, { true }, { Result.success(Unit) }),
+                    ChangeCameraMute({ _, _ -> Result.success(Unit) }, { true }, { Result.success(Unit) }),
                     SavedStateHandle()
                 )
             }

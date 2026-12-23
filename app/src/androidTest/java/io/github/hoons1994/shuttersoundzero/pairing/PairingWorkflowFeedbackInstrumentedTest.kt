@@ -56,6 +56,28 @@ class PairingWorkflowFeedbackInstrumentedTest {
         disableWirelessDebugging = cleanup
     )
 
+    @Test fun pairingKeepsConnectDiscoveryUntilApplyAndStopsItOnFailure() {
+        val calls = mutableListOf<String>()
+        val feedback = PairingWorkflowFeedback(
+            context = context,
+            sessionId = "discovery-test",
+            stopCodeDiscovery = { calls += "code" },
+            stopPairingDiscovery = { calls += "all" },
+            restartPairingDiscovery = { calls += "restart" },
+            onCompleting = {}, onFailed = {}, onCompleted = {}
+        )
+        feedback.handle(PairingEvent.PairingStarted)
+        feedback.handle(PairingEvent.PairingSucceeded)
+        assertEquals(listOf("code"), calls)
+        feedback.handle(PairingEvent.ApplyStarted)
+        assertEquals(listOf("code", "all"), calls)
+
+        calls.clear()
+        feedback.handle(PairingEvent.PairingStarted)
+        feedback.handle(PairingEvent.PairingFailed(IOException()))
+        assertEquals(listOf("code", "all", "restart"), calls)
+    }
+
     @Test fun cleanupExceptionKeepsInitialPairingAndAppliedTargetSuccessful() = runBlocking {
         for (target in listOf(true, false)) {
             completing = false

@@ -7,7 +7,7 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android%2011+-green.svg)](https://developer.android.com)
 [![Samsung Galaxy](https://img.shields.io/badge/Device-Samsung%20Galaxy-0c7cd5.svg)](https://www.samsung.com)
-[![Version](https://img.shields.io/badge/Version-1.6.13-orange.svg)](https://github.com/hoons1994/ShutterSoundZero/releases/latest)
+[![Version](https://img.shields.io/badge/Version-1.6.14-orange.svg)](https://github.com/hoons1994/ShutterSoundZero/releases/latest)
 
 <div align="center">
   <img src="ShutterSoundZero_Infographic.png" alt="ShutterSoundZero 안내 인포그래픽" width="720" />
@@ -21,7 +21,7 @@ ShutterSoundZero는 삼성 갤럭시의 순정 시스템(CSC) 설정을 이용�
 
 접근성 서비스를 이용해 화면이나 카메라 실행을 상시 감시하지 않습니다. 최초 1회 로컬 무선 ADB로 `WRITE_SECURE_SETTINGS` 권한을 연동한 뒤, 필요할 때만 무선 디버깅을 켜서 실제 CSC 값을 변경합니다.
 
-**v1.6.13**에서는 홈과 알림에서 같은 4단계로 기기 연결을 안내합니다. 새 버전이 나오면 홈 상단과 알림에서 확인할 수 있습니다. [v1.6.13 릴리스 노트](.github/release-notes/v1.6.13.md)
+**v1.6.14**에서는 페어링 후 연결 정보를 최대 5회 자동으로 검색합니다. 홈과 알림에서 검색 횟수를 확인하거나 검색을 취소할 수 있습니다. [v1.6.14 릴리스 노트](.github/release-notes/v1.6.14.md)
 
 ## 📱 다운로드
 
@@ -97,7 +97,8 @@ Android 17 이상에서는 무선 ADB의 로컬 mDNS/TCP 연결을 위해 로컬
 - **[무음 설정이 꺼져 있습니다]가 표시될 때** Wi-Fi에 연결하고 [무음 설정 다시 적용]을 눌러 무선 디버깅 안내를 따르세요.
 - **[기본 설정으로 복원됨]이 표시될 때** 셔터음을 직접 복원한 상태입니다. 무음을 원할 때만 [무음 설정 다시 적용]을 누르세요.
 - **기기 연결이 필요할 때** 처음에는 [설정 시작]을, 기존 연결이 끊겼을 때는 [다시 페어링하기]를 누르세요. 중단한 설정은 [설정 이어하기]로 계속할 수 있습니다.
-- **코드 인증 후 작업이 중단됐을 때** Wi-Fi와 무선 디버깅을 켜고 [연결·설정 재시도]를 누르세요. 코드를 다시 입력할 필요가 없습니다.
+- **코드 인증 후 4단계에서 멈췄을 때** 홈이나 알림에서 검색 횟수를 확인하세요. 앱은 연결 정보를 최대 5회 찾습니다. 검색을 중단하려면 [검색 취소]를 누르세요. 인증이 유지된 상태라면 Wi-Fi와 무선 디버깅을 확인한 뒤 [연결·설정 재시도]를 누르면 됩니다. 코드를 다시 입력할 필요가 없습니다.
+- **다른 작업이 진행 중이라고 표시될 때** 먼저 시작한 작업만 계속됩니다. 끝난 뒤 홈에서 상태를 확인하고 필요할 때만 다시 시도하세요.
 - **업데이트 후 무선 디버깅이 차단될 때** 휴대전화의 보안 및 개인정보 보호 설정을 확인하세요. 보안 위험 자동 차단을 일시적으로 껐다면 작업을 마친 뒤 무선 디버깅을 끄고 자동 차단을 다시 켜세요.
 - **계속 연결되지 않을 때** Wi-Fi에 연결되어 있는지, 무선 디버깅을 허용했는지 확인하세요. 연결 준비에 시간이 걸리면 앱이 자동으로 다시 시도합니다. 인증이 거부되면 재시도를 멈춥니다. 기존 페어링이 만료됐다면 연결 오류 창에서 [다시 페어링하기]를 누르세요. 창을 닫았다면 앱 설정에서 [다시 페어링하기]를 선택하세요.
 - **원래 셔터음으로 복원할 때** 설정 → 카메라 설정 → [촬영음을 기본 설정으로 복원]을 선택하세요. 복원 중 로컬 네트워크 권한을 다시 허용했다면 앱으로 돌아와 [기본 설정으로 복원]을 눌러 확인하세요. 작업 대기 중 기기 연결을 해제하면 설정 변경을 중단합니다.
@@ -159,7 +160,7 @@ settings --user <user-id> put system csc_pref_camera_forced_shuttersound_key 1
 pm grant --user <user-id> <package-name> android.permission.WRITE_SECURE_SETTINGS
 ```
 
-앱은 변경 후 실제 CSC 값을 다시 읽어 UI 상태와 기기 상태가 일치하는지 확인합니다.
+인증이 끝난 요청에 기존 연동 권한이 남아 있으면 권한 부여 단계를 건너뜁니다. 실제 CSC 값까지 요청과 일치하면 연결 검색과 쓰기도 생략합니다. 값이 다르거나 확인되지 않으면 로컬 ADB로 변경한 뒤 실제 값을 다시 읽어 확인합니다.
 
 ## 🔐 개인정보 및 보안
 

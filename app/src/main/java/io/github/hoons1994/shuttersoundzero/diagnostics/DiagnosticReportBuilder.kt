@@ -77,12 +77,7 @@ object DiagnosticReportBuilder {
             context.packageManager.getPackageInfo(context.packageName, 0)
         }
         val versionName = (packageInfo.versionName ?: strings.getString(R.string.diag_unknown)).take(128)
-        val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            packageInfo.longVersionCode
-        } else {
-            @Suppress("DEPRECATION")
-            packageInfo.versionCode.toLong()
-        }
+        val versionCode = packageInfo.longVersionCode
         val prefs = PreferencesRepository.getInstance(context)
         val events = readEvents(context).getOrNull()?.let(::selectEvents)
         val generatedAt = now()

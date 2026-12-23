@@ -86,7 +86,7 @@ class MainPermissionRecoveryInstrumentedTest {
             viewModel = MainScreenViewModel(
                 application,
                 ChangeCameraMute(
-                    apply = { appliedTargets += it; Result.success(Unit) },
+                    apply = { it, _ -> appliedTargets += it; Result.success(Unit) },
                     verify = { true },
                     disableWirelessDebugging = { Result.success(Unit) }
                 ),

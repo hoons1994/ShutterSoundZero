@@ -1,8 +1,11 @@
 package io.github.hoons1994.shuttersoundzero.logging
 
 import android.content.Context
+import io.github.hoons1994.shuttersoundzero.core.DeveloperOptionsManager
+import io.github.hoons1994.shuttersoundzero.core.WifiConnectionStatus
 import io.github.muntashirakon.adb.PairingFailureException
 import io.github.hoons1994.shuttersoundzero.core.adb.AdbServiceNotFoundException
+import io.github.hoons1994.shuttersoundzero.core.adb.AdbDiscoveryMode
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -27,6 +30,7 @@ object DiagnosticLogger {
     enum class Stage {
         PAIRING_DISCOVERY,
         PAIRING_SERVICE_DISCOVERED,
+        CONNECT_DISCOVERY_START,
         CONNECT_SERVICE_DISCOVERED,
         PAIRING_SERVICE_LOST,
         CONNECT_SERVICE_LOST,
@@ -45,8 +49,13 @@ object DiagnosticLogger {
         PAIRING_CODE_AUTHENTICATION,
         PAIRING_PEER_INFO,
         ADB_PERMISSION_AND_CSC_APPLY,
+        CAMERA_REQUEST_BUSY,
+        ADB_PERMISSION_REUSED,
+        CSC_ALREADY_APPLIED,
         ADB_CONNECT_DISCOVERY,
         ADB_CONNECT,
+        ADB_DISCOVERY_CONDITIONS,
+        ADB_APPLY_RETRY,
         CSC_WRITE,
         CSC_VERIFY,
         CSC_REAPPLY,
@@ -100,6 +109,17 @@ object DiagnosticLogger {
         save(context) { it + line }
     }
 
+    internal fun recordDiscoveryConditions(context: Context, attempt: Int, mode: AdbDiscoveryMode) {
+        val line = formatEvent(Stage.ADB_DISCOVERY_CONDITIONS, Outcome.INFO, null,
+            formatTimestamp(System.currentTimeMillis()))
+        val conditions = formatConditions(WifiConnectionStatus.isWifiConnected(context),
+            DeveloperOptionsManager.readWirelessDebuggingEnabled(context))
+        save(context) { it + (line + conditions + " | attempt=$attempt | mode=${mode.name}") }
+    }
+
+    internal fun formatConditions(wifi: Boolean, wireless: Boolean?): String =
+        " | wifi_detected=$wifi | wireless_debugging=${wireless ?: "unknown"}"
+
     /** Repeated sightings update the original event instead of evicting useful failures. */
     fun recordDiscovery(context: Context, stage: Stage, repeats: Int) {
         require(stage == Stage.PAIRING_SERVICE_DISCOVERED || stage == Stage.CONNECT_SERVICE_DISCOVERED)
@@ -139,6 +159,8 @@ object DiagnosticLogger {
                 append(" | reason=")
                 append(error.reason.name)
                 error.nsdErrorCode?.let { append(" | nsd_error=$it") }
+                error.nsdStarted?.let { append(" | nsd_started=$it") }
+                error.serviceSeen?.let { append(" | service_seen=$it") }
             }
             if (durationMillis != null) {
                 append(" | duration_ms=")

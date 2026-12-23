@@ -93,11 +93,11 @@ internal object CameraMuteTileAction {
                 }
                 showMessage(appContext, message)
             } else {
-                Log.w(TAG, "Tile camera setting change failed")
-                showMessage(
-                    appContext,
-                    appContext.withAppLanguage().getString(CameraMuteFailure.from(result.exceptionOrNull()).messageRes) + appContext.withAppLanguage().getString(R.string.tile_recover)
-                )
+                val failure = CameraMuteFailure.from(result.exceptionOrNull())
+                if (failure != CameraMuteFailure.BUSY) Log.w(TAG, "Tile camera setting change failed")
+                val strings = appContext.withAppLanguage()
+                val recovery = if (failure == CameraMuteFailure.BUSY) "" else strings.getString(R.string.tile_recover)
+                showMessage(appContext, strings.getString(failure.messageRes) + recovery)
             }
         } finally {
             requestTileRefresh()

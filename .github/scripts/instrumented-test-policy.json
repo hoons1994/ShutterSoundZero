@@ -36,6 +36,7 @@
       "bothSettingsLaunchFailuresAreReported",
       "failedSettingsLaunchDoesNotStartPairingOrDiscardSavedRecoveryState",
       "fallbackSettingsLaunchDropsThePackageAndKeepsTheAction",
+      "busyOperationPreservesAuthenticatedRequestAndDoesNotOpenSettings",
       "homeApplyRetryPreservesSavedEndpointAndDoesNotAskForAnotherCode",
       "notificationSettingsFallsBackToAppDetailsAndReportsBothFailures",
       "permissionSettingsTargetsOnlyThisAppAndReportsUnavailableSettings",
@@ -85,6 +86,7 @@
   },
   "io.github.hoons1994.shuttersoundzero.pairing.PairingRestoreInstrumentedTest": {
     "methods": [
+      "authenticatedGrantSkipsPermissionCommandAndVerifiedTargetSkipsDiscovery",
       "authenticatedRestoreSurvivesRecreationAndPermissionFailureWithoutAnotherCode",
       "revokedLinkageStopsQueuedChangesAndChangesWaitingForConnection",
       "rePairingRestoresCscAndDisablesMuteOnBoot",
@@ -97,6 +99,7 @@
       "applyPermissionFailureShowsSettingsAndApplyRetryWithoutCodeInput",
       "cancellationIsPropagatedAndDoesNotLeaveCompletionBlocked",
       "cleanupExceptionKeepsInitialPairingAndAppliedTargetSuccessful",
+      "pairingKeepsConnectDiscoveryUntilApplyAndStopsItOnFailure",
       "cleanupFailureResultAlsoKeepsTheVerifiedPairingSuccess",
       "failedCompletionResetsTheFlagBeforeTheErrorIsPropagated",
       "failureTransitionClearsTheCompletingFlagForRetry"
@@ -312,6 +315,7 @@
   },
   "io.github.hoons1994.shuttersoundzero.ui.settings.SettingsScreenTest": {
     "methods": [
+      "cancellingConnectionSearchDoesNotApplyOrReportFailure",
       "detailedPopupSetting_isAvailableFromDeviceSettings",
       "developerLinks_areAvailableFromHelpSection",
       "deviceReportEntry_isNotAvailable",

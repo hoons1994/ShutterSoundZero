@@ -7,6 +7,7 @@ import io.github.hoons1994.shuttersoundzero.R
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.core.net.toUri
 
 /** Builds a draft only. The caller opens the email application after explicit user action. */
 internal object DiagnosticEmail {
@@ -29,12 +30,8 @@ internal object DiagnosticEmail {
             val config = Configuration().apply { setLocales(LocaleList.forLanguageTags(report.languageTags)) }
             context.createConfigurationContext(config).resources
         }
-        return Intent(
-            Intent.ACTION_SENDTO,
-            Uri.parse(
-                "mailto:${Uri.encode(DiagnosticReportBuilder.SUPPORT_EMAIL)}" +
-                    "?subject=${Uri.encode(report.subject)}&body=${Uri.encode(body(report, description, strings::getString))}"
-            )
-        )
+        val mailto = "mailto:${Uri.encode(DiagnosticReportBuilder.SUPPORT_EMAIL)}" +
+            "?subject=${Uri.encode(report.subject)}&body=${Uri.encode(body(report, description, strings::getString))}"
+        return Intent(Intent.ACTION_SENDTO, mailto.toUri())
     }
 }

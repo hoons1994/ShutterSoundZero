@@ -41,6 +41,7 @@ internal val ScreenPadding = 20.dp
 @Composable
 internal fun HomeContent(
     uiState: MainUiState,
+    modifier: Modifier = Modifier,
     onSettingsClick: () -> Unit = {},
     onSetup: () -> Unit = {},
     onReapply: () -> Unit = {},
@@ -48,12 +49,12 @@ internal fun HomeContent(
     onOpenSoftwareInfo: () -> Unit = {},
     onOpenAppSettings: () -> Unit = {},
     onSystemVolumeChange: (Int) -> Int? = { null },
-    modifier: Modifier = Modifier,
     onOpenSoundSettings: () -> Unit = {},
     onOpenWirelessDebugging: () -> Unit = {},
     onRefreshCscState: () -> Unit = {},
     codePrompt: PairingCodePrompt? = null,
     updateAvailable: Boolean = false,
+    onCancelSearch: (String) -> Unit = {},
     updateNotice: @Composable () -> Unit = {}
 ) {
     val homeStatus = if (codePrompt != null && !uiState.isCscChangeInProgress) {
@@ -75,6 +76,7 @@ internal fun HomeContent(
             uiState = uiState,
             codePrompt = codePrompt,
             onOpenWirelessDebugging = onOpenWirelessDebugging,
+            onCancelSearch = onCancelSearch,
             onResumeSetup = if (permissionRequired) onSetup else null,
             onPrimaryAction = when (homeStatus) {
                 HomeStatus.APPLYING -> null

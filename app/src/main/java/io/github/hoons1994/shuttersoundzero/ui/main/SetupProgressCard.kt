@@ -156,6 +156,7 @@ internal fun SetupProgressCard(
                 title = stringResource(if (targetMuted) R.string.setup_apply_camera else R.string.settings_restore),
                 subtitle = stringResource(when {
                     outcome == StepVisualState.ERROR -> R.string.setup_resume_step
+                    codePrompt?.search != null -> R.string.connection_search_step
                     applying -> R.string.home_wait_apply
                     else -> R.string.setup_apply_automatic
                 }),

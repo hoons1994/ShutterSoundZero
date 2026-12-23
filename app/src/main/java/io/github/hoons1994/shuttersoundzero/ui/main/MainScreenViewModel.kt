@@ -11,9 +11,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import io.github.hoons1994.shuttersoundzero.camera.CameraSettingsRepository
 import io.github.hoons1994.shuttersoundzero.camera.ChangeCameraMute
+import io.github.hoons1994.shuttersoundzero.ui.components.CameraSearchController
 import io.github.hoons1994.shuttersoundzero.AppDependencies
 import io.github.hoons1994.shuttersoundzero.R
 import io.github.hoons1994.shuttersoundzero.core.CscMuteManager
+import io.github.hoons1994.shuttersoundzero.core.coordination.CameraMuteOperationGate
 import io.github.hoons1994.shuttersoundzero.core.DeveloperOptionsManager
 import io.github.hoons1994.shuttersoundzero.core.SetupSettingsNavigator
 import io.github.hoons1994.shuttersoundzero.core.WifiConnectionStatus
@@ -52,6 +54,7 @@ class MainScreenViewModel internal constructor(
     private val adbManager = StandaloneAdbManager.getInstance(application)
     private val audioManager = application.getSystemService(AudioManager::class.java)
 
+    internal val cameraSearch = CameraSearchController()
     private val _uiState = MutableStateFlow(createInitialState())
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
     val pairingGuideRevision = savedStateHandle.getStateFlow<Long?>(PAIRING_GUIDE_REVISION, null)
@@ -252,8 +255,15 @@ class MainScreenViewModel internal constructor(
         false
     }
 
+    internal fun canStartCameraRequest(): Boolean {
+        if (!CameraMuteOperationGate.isRequestActive) return true
+        _uiState.update { it.copy(infoMessage = null, errorMessage = R.string.camera_operation_busy) }
+        return false
+    }
+
     fun startNotificationPairing(context: Context, targetMuted: Boolean = prefs.pendingPairingTarget ?: true,
                                  resetIdentity: Boolean = false) {
+        if (!canStartCameraRequest()) return
         cancelAfterPermissionSettings()
         val pending = prefs.pendingPairingSetup()
         val request = if (pending?.targetMuted == targetMuted && (!resetIdentity || pending.resetIdentity)) {
@@ -396,7 +406,7 @@ class MainScreenViewModel internal constructor(
 
         viewModelScope.launch {
             try {
-                val adbResult = changeCameraMute(enableMute)
+                val adbResult = cameraSearch.run(changeCameraMute, enableMute)
                 if (adbResult.isSuccess) {
                     val wirelessCleanup = adbResult.getOrThrow().wirelessCleanup
                     _uiState.update {
@@ -523,6 +533,7 @@ class MainScreenViewModel internal constructor(
     }
 
     fun resetPermission() {
+        if (!canStartCameraRequest()) return
         val app = getApplication<Application>()
         if (!LocalNetworkAccess.isGranted(app)) {
             _uiState.update {

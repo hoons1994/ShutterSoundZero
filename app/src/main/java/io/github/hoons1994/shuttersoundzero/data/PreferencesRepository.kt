@@ -83,7 +83,8 @@ class PreferencesRepository(context: Context) {
     }
 
     // Persist the claim before displaying it, so a new Activity/process cannot claim it again.
-    @SuppressLint("ApplySharedPref")
+    // The KTX edit block discards the commit result required here.
+    @SuppressLint("ApplySharedPref", "UseKtx")
     internal fun claimDonationPrompt(): Boolean = synchronized(DONATION_PROMPT_LOCK) {
         if (prefs.getString(KEY_DONATION_PROMPT_STATE, null) != DONATION_PROMPT_PENDING) false
         else prefs.edit().putString(KEY_DONATION_PROMPT_STATE, DONATION_PROMPT_SHOWN).commit()
@@ -269,7 +270,8 @@ class PreferencesRepository(context: Context) {
     }
 
     /** Called on IO before starting apply, so a killed process can recover the same request. */
-    @SuppressLint("ApplySharedPref")
+    // The KTX edit block discards the commit result required here.
+    @SuppressLint("ApplySharedPref", "UseKtx")
     internal fun recordPairingAuthenticated(revision: Long) = withCurrentPairingSetup(revision) {
         if (pendingPairingTarget == null || prefs.getBoolean(KEY_PAIRING_RESET_IDENTITY, false)) {
             throw CancellationException("No current setup eligible for apply")

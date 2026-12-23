@@ -3,6 +3,7 @@ package io.github.hoons1994.shuttersoundzero.pairing
 import io.github.hoons1994.shuttersoundzero.service.OperationGeneration
 import io.github.hoons1994.shuttersoundzero.core.adb.AdbConnectionFailedException
 import io.github.hoons1994.shuttersoundzero.core.adb.AdbServiceNotFoundException
+import io.github.hoons1994.shuttersoundzero.core.adb.AdbConnectionResolver
 import javax.net.ssl.SSLHandshakeException
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -25,13 +26,13 @@ class PairingWorkflowTest {
         var calls = 0
         val workflow = PairingWorkflow({ 37123 }, { _, _ -> Result.success(Unit) }, { target ->
             targets += target
-            if (++calls <= 2) Result.failure(AdbServiceNotFoundException()) else Result.success(Unit)
+            if (++calls == 1) Result.failure(AdbServiceNotFoundException()) else Result.success(Unit)
         }, targetMuted = false)
         val events = mutableListOf<PairingEvent>()
         workflow.run("123456", events::add)
         assertTrue(events.last() is PairingEvent.ApplyFailed)
         workflow.retryApply(events::add)
-        assertEquals(listOf(false, false, false), targets)
+        assertEquals(listOf(false, false), targets)
         assertEquals(PairingEvent.ApplySucceeded, events.last())
     }
 
@@ -53,15 +54,17 @@ class PairingWorkflowTest {
             delay(12_000)
             Result.success(Unit)
         }, {
-            attempts++
-            delay(7_000)
-            if (attempts == 1) Result.failure(AdbServiceNotFoundException()) else Result.success(Unit)
+            AdbConnectionResolver.resolve(emptyList(), { true }, {
+                attempts++
+                delay(7_000)
+                if (attempts == 1) null else 41000
+            })
+            Result.success(Unit)
         }).run("123456", events::add)
         assertEquals(1, paired)
         assertEquals(2, attempts)
-        assertEquals(26_800L, currentTime)
+        assertEquals(28_300L, currentTime)
         assertEquals(PairingEvent.ApplySucceeded, events.last())
-        assertFalse(events.contains(PairingEvent.TimedOut))
     }
 
     @Test fun rejectedIdentityStopsBothInitialAndManualApplyWithoutAutomaticRetry() = runTest {
@@ -79,7 +82,6 @@ class PairingWorkflowTest {
             workflow.retryApply(events::add)
             assertEquals(2, attempts)
             assertEquals(PairingEvent.ApplyFailed(failure), events.last())
-            assertFalse(events.contains(PairingEvent.ApplyRetrying))
         }
     }
 
@@ -87,11 +89,11 @@ class PairingWorkflowTest {
         var attempts = 0
         val events = mutableListOf<PairingEvent>()
         PairingWorkflow({ null }, { _, _ -> error("Already paired") }, {
-            if (++attempts == 1) Result.failure(AdbConnectionFailedException(IOException()))
-            else Result.success(Unit)
+            AdbConnectionResolver.resolve(emptyList(), { ++attempts == 2 }, { 41000 })
+            Result.success(Unit)
         }).retryApply(events::add)
         assertEquals(2, attempts)
-        assertEquals(listOf(PairingEvent.ApplyStarted, PairingEvent.ApplyRetrying, PairingEvent.ApplySucceeded), events)
+        assertEquals(listOf(PairingEvent.ApplyStarted, PairingEvent.ApplySucceeded), events)
     }
 
     @Test fun discoveryFailureRetriesApplyWithoutPairingAgain() = runTest {
@@ -99,12 +101,11 @@ class PairingWorkflowTest {
         var applies = 0
         val events = mutableListOf<PairingEvent>()
         PairingWorkflow({ 37123 }, { _, _ -> pairs++; Result.success(Unit) }, {
-            applies++
-            if (applies == 1) Result.failure(AdbServiceNotFoundException()) else Result.success(Unit)
+            AdbConnectionResolver.resolve(emptyList(), { true }, { if (++applies == 1) null else 41000 })
+            Result.success(Unit)
         }).run("123456", events::add)
         assertEquals(1, pairs)
         assertEquals(2, applies)
-        assertTrue(events.contains(PairingEvent.ApplyRetrying))
         assertEquals(PairingEvent.ApplySucceeded, events.last())
     }
 
@@ -116,7 +117,7 @@ class PairingWorkflowTest {
             applies++
             Result.failure(failure)
         }).retryApply(events::add)
-        assertEquals(2, applies)
+        assertEquals(1, applies)
         assertEquals(PairingEvent.ApplyFailed(failure), events.last())
         assertFalse(events.contains(PairingEvent.PairingStarted))
     }
@@ -125,8 +126,8 @@ class PairingWorkflowTest {
         var applies = 0
         val job = launch {
             PairingWorkflow({ null }, { _, _ -> error("must not pair") }, {
-                applies++
-                Result.failure(AdbServiceNotFoundException())
+                AdbConnectionResolver.resolve(emptyList(), { true }, { applies++; null })
+                Result.success(Unit)
             }).retryApply { }
         }
         runCurrent()
@@ -210,21 +211,35 @@ class PairingWorkflowTest {
         assertFalse(events.contains(PairingEvent.ApplySucceeded))
     }
 
-    @Test fun totalTimeoutDuringApplyDoesNotEmitSuccess() = runTest {
+    @Test fun retryReportsFiveRealSearchesAndKeepsTheLastFailure() = runTest {
         val events = mutableListOf<PairingEvent>()
-        PairingWorkflow({ 37123 }, { _, _ -> Result.success(Unit) },
-            { awaitCancellation() }).run("123456", events::add)
-        assertEquals(40_000L, currentTime)
-        assertEquals(PairingEvent.TimedOut, events.last())
-        assertFalse(events.contains(PairingEvent.ApplySucceeded))
+        val searches = mutableListOf<Int>()
+        val failure = AdbServiceNotFoundException()
+        PairingWorkflow({ error("no pairing") }, { _, _ -> error("no pairing") }, {
+            try {
+                AdbConnectionResolver.resolve(emptyList(), { error("no endpoint") },
+                    discover = { delay(7_000); throw failure }, onSearch = { searches += it })
+                error("No endpoint expected")
+            } catch (error: AdbServiceNotFoundException) {
+                Result.failure(error)
+            }
+        }).retryApply(events::add)
+        assertEquals(listOf(1, 2, 3, 4, 5), searches)
+        assertEquals(43_000L, currentTime)
+        assertEquals(PairingEvent.ApplyFailed(failure), events.last())
     }
 
-    @Test fun manualApplyRetryStillTimesOutWithoutRepeatingCodeAuthentication() = runTest {
+    @Test fun neitherSetupNorRetryCutsOffAnActiveOperation() = runTest {
         val events = mutableListOf<PairingEvent>()
-        PairingWorkflow({ error("must not discover pairing") }, { _, _ -> error("must not pair") },
-            { awaitCancellation() }).retryApply(events::add)
-        assertEquals(25_000L, currentTime)
-        assertEquals(listOf(PairingEvent.ApplyStarted, PairingEvent.TimedOut), events)
+        var pairs = 0
+        val workflow = PairingWorkflow({ 37123 }, { _, _ -> pairs++; Result.success(Unit) },
+            { delay(85_000); Result.success(Unit) })
+        workflow.run("123456", events::add)
+        assertEquals(PairingEvent.ApplySucceeded, events.last())
+        events.clear()
+        workflow.retryApply(events::add)
+        assertEquals(1, pairs)
+        assertEquals(listOf(PairingEvent.ApplyStarted, PairingEvent.ApplySucceeded), events)
     }
 
     @Test fun serviceCancellationDoesNotReportFailureOrTimeout() = runTest {

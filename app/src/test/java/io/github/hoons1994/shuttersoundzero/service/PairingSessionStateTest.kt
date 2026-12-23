@@ -6,6 +6,25 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PairingSessionStateTest {
+    @Test fun lateCancelCannotStopCameraWritesOrANewSearch() {
+        val session = PairingSessionState()
+        session.begin(paired = true, targetMuted = false, revision = 3)
+        session.setSubmitting(true, 3)
+        val first = requireNotNull(session.updateSearch(1))
+        assertTrue(session.ownsSearch(first.id))
+        assertEquals(first.id, session.updateSearch(2)?.id)
+        session.updateSearch(null)
+        assertFalse(session.ownsSearch(first.id))
+        session.setSubmitting(false)
+        session.setSubmitting(true, 3)
+        val next = requireNotNull(session.updateSearch(1))
+        assertFalse(session.ownsSearch(first.id))
+        assertTrue(session.ownsSearch(next.id))
+        assertFalse(session.targetMuted)
+        session.end()
+        assertFalse(session.ownsSearch(next.id))
+    }
+
     @Test fun rejectedForegroundPromotionInvalidatesOnlyTheLiveSession() {
         for (paired in listOf(false, true)) {
             val prompts = MutableStateFlow<PairingCodePrompt?>(null)

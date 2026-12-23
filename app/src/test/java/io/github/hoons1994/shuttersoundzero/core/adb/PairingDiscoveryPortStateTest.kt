@@ -7,6 +7,22 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PairingDiscoveryPortStateTest {
+    @Test fun connectResultDuringCodeAuthenticationIsRetainedUntilApply() {
+        val ports = PairingDiscoveryPortState()
+        val session = ports.begin()
+        ports.onPairingPort(session, 37123) {}
+        ports.stopCodes()
+        assertNull(ports.pairingPort)
+        assertFalse(ports.onPairingPort(session, 38123) { error("late pairing result") })
+        assertTrue(ports.onConnectPort(session, 41000) {})
+        ports.stop()
+        assertEquals(41000, ports.connectPort)
+        assertFalse(ports.onConnectPort(session, 41111) { error("late connection result") })
+        val next = ports.begin()
+        assertTrue(ports.onPairingPort(next, 37123) {})
+        assertNull(ports.connectPort)
+    }
+
     @Test fun losingSelectedNetworkKeepsTheOtherResolvedEndpointAvailable() {
         val ports = PairingDiscoveryPortState()
         val session = ports.begin()

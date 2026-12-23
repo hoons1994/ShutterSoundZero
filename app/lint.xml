@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <lint>
+    <!-- AppLanguage handles API 30–32 locally and migrates the user's choice on upgrade. -->
+    <issue id="UnusedAttribute">
+        <ignore regexp="^Attribute `?localeConfig`? is only used in API level 33 and higher [(]current min is 30[)]$" />
+    </issue>
     <!-- ADB Wi-Fi bootstraps trust with SPAKE2 and the paired host public key. -->
     <issue id="TrustAllX509TrustManager">
         <ignore regexp=".*libadb-android-3\.1\.1.*" />

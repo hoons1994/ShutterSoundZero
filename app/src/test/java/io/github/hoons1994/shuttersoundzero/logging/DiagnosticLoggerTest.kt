@@ -14,6 +14,23 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 class DiagnosticLoggerTest {
+    @Test fun missingRegistrationAndMissingServiceHaveSeparateDiagnostics() {
+        val trace = io.github.hoons1994.shuttersoundzero.core.adb.AdbDiscoveryTrace()
+        fun line() = DiagnosticLogger.formatEvent(DiagnosticLogger.Stage.ADB_CONNECT_DISCOVERY,
+            DiagnosticLogger.Outcome.FAILURE, trace.failure(), "time")
+        assertTrue(line().contains("reason=START_TIMEOUT | nsd_started=false | service_seen=false"))
+        trace.started()
+        assertTrue(line().contains("reason=NO_SERVICE | nsd_started=true | service_seen=false"))
+    }
+
+    @Test fun discoveryAndConditionsOmitEndpointAndKeepUnknownState() {
+        val event = DiagnosticLogger.formatEvent(DiagnosticLogger.Stage.ADB_CONNECT_DISCOVERY,
+            DiagnosticLogger.Outcome.FAILURE, IOException("127.0.0.1:41001"), "time", 125)
+        assertEquals("time | ADB_CONNECT_DISCOVERY | FAILURE | error=IOException | duration_ms=125", event)
+        assertEquals(" | wifi_detected=true | wireless_debugging=unknown",
+            DiagnosticLogger.formatConditions(true, null))
+    }
+
     @Test fun discoveryFailureRecordsOnlyFixedReasonAndNumericNsdCode() {
         val failure = io.github.hoons1994.shuttersoundzero.core.adb.AdbServiceNotFoundException(
             IOException("192.168.1.5 secret-service-name 123456"),
