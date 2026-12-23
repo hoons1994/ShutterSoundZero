@@ -7,7 +7,7 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android%2011+-green.svg)](https://developer.android.com)
 [![Samsung Galaxy](https://img.shields.io/badge/Device-Samsung%20Galaxy-0c7cd5.svg)](https://www.samsung.com)
-[![Version](https://img.shields.io/badge/Version-1.6.13-orange.svg)](https://github.com/hoons1994/ShutterSoundZero/releases/latest)
+[![Version](https://img.shields.io/badge/Version-1.6.14-orange.svg)](https://github.com/hoons1994/ShutterSoundZero/releases/latest)
 
 <div align="center">
   <img src="ShutterSoundZero_Infographic.png" alt="ShutterSoundZero 안내 인포그래픽" width="720" />
@@ -21,7 +21,7 @@ ShutterSoundZero는 삼성 갤럭시의 순정 시스템(CSC) 설정을 이용�
 
 접근성 서비스를 이용해 화면이나 카메라 실행을 상시 감시하지 않습니다. 최초 1회 로컬 무선 ADB로 `WRITE_SECURE_SETTINGS` 권한을 연동한 뒤, 필요할 때만 무선 디버깅을 켜서 실제 CSC 값을 변경합니다.
 
-**v1.6.13**에서는 홈과 알림에서 같은 4단계로 기기 연결을 안내합니다. 새 버전이 나오면 홈 상단과 알림에서 확인할 수 있습니다. [v1.6.13 릴리스 노트](.github/release-notes/v1.6.13.md)
+**v1.6.14**에서는 페어링 후 연결 정보를 최대 5회 자동으로 검색합니다. 홈과 알림에서 검색 횟수를 확인하거나 검색을 취소할 수 있습니다. [v1.6.14 릴리스 노트](.github/release-notes/v1.6.14.md)
 
 ## 📱 다운로드
 

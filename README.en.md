@@ -2,7 +2,7 @@
 
 [한국어](README.md) · [日本語](README.ja.md)
 
-This guide covers **v1.6.13**. The home screen and pairing notification now follow the same four steps. New releases appear at the top of the home screen and in update notifications. [Release notes](https://github.com/hoons1994/ShutterSoundZero/releases/tag/v1.6.13)
+This guide covers **v1.6.14**. After pairing, the app searches for a connection up to five times. You can check the attempt number or cancel the search from the home screen or notification. [Release notes](https://github.com/hoons1994/ShutterSoundZero/releases/tag/v1.6.14)
 
 ShutterSoundZero changes the Galaxy camera setting (CSC) that forces the shutter sound to play. On phones that honor this setting, the camera can follow the phone’s sound mode. Take a photo with the default camera to check the result. Camera apps, firmware, sound mode, and system volume can all affect what you hear.
 
