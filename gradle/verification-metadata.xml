@@ -197,6 +197,20 @@
             <sha256 value="71341cd4c4d8d3b50c890852bacd373d9ce319b5f9c05aa2bd7a5b5610f33d6b" origin="Google Maven; PGP and published SHA-256 verified"/>
          </artifact>
       </component>
+      <component group="androidx.core" name="core" version="1.20.0">
+         <artifact name="core-1.20.0.aar">
+            <pgp value="0E225917414670F4442C250DFD533C07C264648F"/>
+            <sha256 value="b1444c654bc768db71461ec5a9e7665911cf17e3c6818ca4a225057a497f27a7" origin="Google Maven; PGP and published SHA-256 verified"/>
+         </artifact>
+         <artifact name="core-1.20.0.module">
+            <pgp value="0E225917414670F4442C250DFD533C07C264648F"/>
+            <sha256 value="12249dfbc6c866469b554e62ea446b089cec678f8a7f7bd1e202891cf2e6c8af" origin="Google Maven; PGP and published SHA-256 verified"/>
+         </artifact>
+         <artifact name="core-1.20.0.pom">
+            <pgp value="0E225917414670F4442C250DFD533C07C264648F"/>
+            <sha256 value="40ea41d18447f53584d9cef62b7ad1e7331563e4703cf61009a104277e270b34" origin="Google Maven; PGP and published SHA-256 verified"/>
+         </artifact>
+      </component>
       <component group="androidx.core" name="core-ktx" version="1.19.1">
          <artifact name="core-ktx-1.19.1.aar">
             <pgp value="0E225917414670F4442C250DFD533C07C264648F"/>
@@ -209,6 +223,20 @@
          <artifact name="core-ktx-1.19.1.pom">
             <pgp value="0E225917414670F4442C250DFD533C07C264648F"/>
             <sha256 value="df7efd0c621fa87d23e02b4354fc40e82935ae3b746b5aa246cc74a84472a3ba" origin="Google Maven; PGP and published SHA-256 verified"/>
+         </artifact>
+      </component>
+      <component group="androidx.core" name="core-ktx" version="1.20.0">
+         <artifact name="core-ktx-1.20.0.aar">
+            <pgp value="0E225917414670F4442C250DFD533C07C264648F"/>
+            <sha256 value="9b37dab1d25a6bf1e300740bde8772ecfda2d45fdfbc72382b1e0317b4b57b8d" origin="Google Maven; PGP and published SHA-256 verified"/>
+         </artifact>
+         <artifact name="core-ktx-1.20.0.module">
+            <pgp value="0E225917414670F4442C250DFD533C07C264648F"/>
+            <sha256 value="0b58009ad88f74b662a3e0dc970f0816c194e36075b202271ca0aa1c523e3308" origin="Google Maven; PGP and published SHA-256 verified"/>
+         </artifact>
+         <artifact name="core-ktx-1.20.0.pom">
+            <pgp value="0E225917414670F4442C250DFD533C07C264648F"/>
+            <sha256 value="0c4681a78031650c0f6efbd6a9cee01902c537e3a98f41c606a9f250bc600992" origin="Google Maven; PGP and published SHA-256 verified"/>
          </artifact>
       </component>
       <component group="androidx.customview" name="customview-poolingcontainer" version="1.0.0">
@@ -455,6 +483,16 @@
          </artifact>
          <artifact name="json-20260814.pom">
             <sha256 value="61937e25d261f93d16e8d9f5ccdb1b700780ec1ccb4876444654736628c62095" origin="Maven Central" reason="Verified with the existing JSON-java signing key"/>
+            <pgp value="FB35C8D02B4724DADA23DE0AFD116C1969FCCFF3"/>
+         </artifact>
+      </component>
+      <component group="org.json" name="json" version="20261213">
+         <artifact name="json-20261213.jar">
+            <sha256 value="a7c05b8479650a14f0cd84efc117682b942d911306960c078f4c4d2cfec31a5c" origin="Maven Central" reason="Verified with the existing JSON-java signing key"/>
+            <pgp value="FB35C8D02B4724DADA23DE0AFD116C1969FCCFF3"/>
+         </artifact>
+         <artifact name="json-20261213.pom">
+            <sha256 value="c3fdb55e4d3dc75c67772dadd6b8c4366e42d7ffb456eba8f0e3beb23a5fb71e" origin="Maven Central" reason="Verified with the existing JSON-java signing key"/>
             <pgp value="FB35C8D02B4724DADA23DE0AFD116C1969FCCFF3"/>
          </artifact>
       </component>
