@@ -11,7 +11,6 @@ import io.github.hoons1994.shuttersoundzero.R
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import io.github.hoons1994.shuttersoundzero.logging.DiagnosticLogger
 import io.github.hoons1994.shuttersoundzero.diagnostics.DiagnosticReportBuilder
 import io.github.hoons1994.shuttersoundzero.diagnostics.DiagnosticEmail
@@ -323,7 +323,7 @@ private fun OpenChatSupportRow(onClick: () -> Unit) {
 
 private fun openDeveloperOpenChat(context: Context) {
     try {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DEVELOPER_OPEN_CHAT_URL)))
+        context.startActivity(Intent(Intent.ACTION_VIEW, DEVELOPER_OPEN_CHAT_URL.toUri()))
     } catch (_: ActivityNotFoundException) {
         Toast.makeText(
             context,

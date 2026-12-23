@@ -1,9 +1,10 @@
-<resources>
-    <string name="guide_developer_title">1/4 · Enable Developer options</string>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- n/4 denotes setup progress, not a fraction. Keep the stage numbers readable. -->
+    <string name="guide_developer_title" tools:ignore="TypographyFractions">1/4 · Enable Developer options</string>
     <string name="guide_developer_body">1. Tap [Open About phone], then [Software information].\n2. Tap [Build number] seven times in a row. Unlock your phone if asked.\n3. Return to the app once Developer options are on.</string>
     <string name="guide_wireless_title">2/4 · Enable wireless debugging</string>
     <string name="guide_wireless_body">1. Tap [Enable wireless debugging] below.\n2. Turn on [Wireless debugging] in Developer options and tap [Allow] if asked.\n3. Return to this app for the next step.</string>
-    <string name="guide_pairing_title">3/4 · Get and enter a pairing code</string>
+    <string name="guide_pairing_title" tools:ignore="TypographyFractions">3/4 · Get and enter a pairing code</string>
     <string name="guide_pairing_body">Tap [%1$s] and follow the notification to open the pairing code window. When [%2$s] appears, enter the six-digit pairing code.\n\nIf the notification disappears, tap [%3$s] on the home screen.</string>
     <string name="guide_apply_title">4/4 · Reapply camera mute</string>
     <string name="guide_apply_body">Tap [%1$s] to use the existing connection. A new pairing code is only needed if the connection has expired.</string>
@@ -78,10 +79,6 @@
     <string name="wifi_setup_message">Connect to a network in Wi-Fi settings, then return to this app to continue setup.</string>
     <string name="wifi_open">Open Wi-Fi settings</string>
     <string name="wireless_enable_title">Turn on wireless debugging</string>
-    <string name="wireless_during_change">Wireless debugging is needed only while the app changes the camera setting.\n\n</string>
-    <string name="wireless_resume_apply">Turn on wireless debugging and return to the app to continue reapplying the setting. The app will try to turn wireless debugging off when finished.</string>
-    <string name="wireless_resume_restore">Turn on wireless debugging and return to the app to continue restoring the default setting. The app will try to turn wireless debugging off when finished.</string>
-    <string name="wireless_retry_from_home">Turn on wireless debugging, return to the app and tap [Reapply camera mute]. The app will try to turn wireless debugging off when finished.</string>
     <string name="wireless_enable">Enable wireless debugging</string>
     <string name="action_later">Later</string>
     <string name="wireless_disable_title">Turn off wireless debugging</string>
@@ -109,7 +106,7 @@
     <string name="setup_code_accepted">Your code was accepted. Check Wi-Fi and wireless debugging, then retry the connection and setup.</string>
     <string name="reconnect_mute_hint">Connect with a new pairing code and apply camera mute.</string>
     <string name="reconnect_restore_hint">Connect with a new pairing code and restore the default shutter sound.</string>
-    <string name="pairing_port_lost">3/4 · Reopen the pairing code window</string>
+    <string name="pairing_port_lost" tools:ignore="TypographyFractions">3/4 · Reopen the pairing code window</string>
     <string name="pairing_port_lost_help">Reopen [Pair device with pairing code] and expand this notification.</string>
     <string name="setup_popup_question">Cannot find Enter code?</string>
     <string name="setup_popup_detail">Open the pairing code window and wait for [Enter code] to appear. If there is no pop-up, swipe down and expand the ShutterSoundZero notification.</string>
@@ -156,7 +153,7 @@
     <string name="report_instructions">Describe what you did before the problem and review the report. The email includes a summary of recent errors (up to %1$d) and recent diagnostic events (up to %2$d). Before sending, check for [Privacy] at the end of the report.</string>
     <string name="report_privacy">Your description is sent as written. Leave out pairing codes and personal information.</string>
     <string name="report_description">What did you do before the problem?</string>
-    <string name="report_description_count">%1$d / %2$d characters</string>
+    <string name="report_description_count">Characters: %1$d / %2$d</string>
     <string name="report_description_full">Character limit reached.</string>
     <string name="report_example">For example, I lost the connection when reapplying mute after an update.</string>
     <string name="report_preview">Diagnostic report included in the email</string>
@@ -218,8 +215,6 @@
     <string name="settings_about">About</string>
     <string name="settings_developer">Developer</string>
     <string name="settings_licenses">Open-source licenses</string>
-    <string name="wireless_reapply_help">Turn on wireless debugging temporarily, return to the app and tap [Reapply camera mute].</string>
-    <string name="wireless_restore_help">Wireless debugging is needed only while restoring the default shutter sound.\n\nTurn it on, return to the app, and tap Restore default shutter sound again.</string>
     <string name="restore_confirm">Restore the default shutter sound?</string>
     <string name="restore_confirm_body">With the default setting, the shutter sound may play even in Vibrate or Mute mode.</string>
     <string name="restore_busy">Restoring…</string>

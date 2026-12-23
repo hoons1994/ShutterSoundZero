@@ -41,6 +41,7 @@ internal val ScreenPadding = 20.dp
 @Composable
 internal fun HomeContent(
     uiState: MainUiState,
+    modifier: Modifier = Modifier,
     onSettingsClick: () -> Unit = {},
     onSetup: () -> Unit = {},
     onReapply: () -> Unit = {},
@@ -48,7 +49,6 @@ internal fun HomeContent(
     onOpenSoftwareInfo: () -> Unit = {},
     onOpenAppSettings: () -> Unit = {},
     onSystemVolumeChange: (Int) -> Int? = { null },
-    modifier: Modifier = Modifier,
     onOpenSoundSettings: () -> Unit = {},
     onOpenWirelessDebugging: () -> Unit = {},
     onRefreshCscState: () -> Unit = {},

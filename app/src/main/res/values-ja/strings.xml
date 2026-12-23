@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_appearance_title">アプリの表示</string>
     <string name="app_theme_title">テーマ</string>
     <string name="app_theme_description">「システム設定に合わせる」を選ぶと、端末と同じテーマで表示します。</string>
@@ -51,13 +51,10 @@
     <string name="tile_action_permission_link_revoked">権限の連携が解除されています。アプリを開いて再度連携してください。</string>
     <string name="tile_action_local_network_required">Android 17で接続するにはローカルネットワークへのアクセスが必要です。アプリを開いて許可してください。</string>
     <string name="tile_action_enable_wireless_debugging">ワイヤレスデバッグを一時的にオンにし、もう一度タイルをタップしてください。</string>
-    <string name="tile_action_mute_applied">カメラに設定を適用しました。実際の撮影音を確認してください。</string>
-    <string name="tile_action_restore_applied">シャッター音の設定を初期状態に戻しました。</string>
     <string name="tile_action_mute_applied_wireless_disabled">カメラに設定を適用し、ワイヤレスデバッグをオフにしました。実際の撮影音を確認してください。</string>
     <string name="tile_action_restore_applied_wireless_disabled">シャッター音の設定を初期状態に戻し、ワイヤレスデバッグをオフにしました。</string>
     <string name="tile_action_mute_applied_disable_wireless_manually">カメラに設定を適用しました。撮影音を確認し、ワイヤレスデバッグを手動でオフにしてください。</string>
     <string name="tile_action_restore_applied_disable_wireless_manually">シャッター音の設定を初期状態に戻しました。ワイヤレスデバッグを手動でオフにしてください。</string>
-    <string name="tile_action_apply_failed">変更後のカメラ設定を確認できませんでした。ワイヤレスデバッグをオンにして、もう一度お試しください。</string>
     <string name="pairing_channel_name">端末接続のご案内</string>
     <string name="pairing_channel_description">端末のペア設定からカメラ設定の適用までをご案内します。</string>
     <string name="pairing_code_input_hint">6桁のペア設定コード</string>
@@ -73,15 +70,16 @@
     <string name="pairing_default_dev_options_detail">端末情報からソフトウェア情報を開き、ビルド番号を7回タップして開発者向けオプションを有効にしてください。</string>
     <string name="pairing_default_code_detail">接続先が見つかりました。下の「コードを入力」から、画面に表示された6桁のコードを入力してください。</string>
     <string name="pairing_default_open_pairing_detail">ワイヤレスデバッグの設定でペア設定コードを表示し、通知の「コードを入力」をタップしてください。</string>
-    <string name="pairing_title_setup_ready">1/4 · 開発者向けオプションをオンにしてください</string>
+    <!-- n/4 denotes setup progress, not a fraction. Keep the stage numbers readable. -->
+    <string name="pairing_title_setup_ready" tools:ignore="TypographyFractions">1/4 · 開発者向けオプションをオンにしてください</string>
     <string name="pairing_title_code_entry">ペア設定コードの確認と入力</string>
     <string name="pairing_title_setup_in_progress">端末接続のご案内</string>
     <string name="pairing_state_developer_options_ready">2/4 · ワイヤレスデバッグをオンにしてください</string>
     <string name="pairing_first_start">カメラの消音設定を始めます</string>
     <string name="pairing_reconnect_start">端末に再接続します</string>
-    <string name="pairing_reconnect_code">3/4 · 新しいペア設定コードを取得してください</string>
+    <string name="pairing_reconnect_code" tools:ignore="TypographyFractions">3/4 · 新しいペア設定コードを取得してください</string>
     <string name="pairing_reconnect_success">カメラの消音設定を再適用しました</string>
-    <string name="pairing_state_wireless_debugging_ready">3/4 · ペア設定コードを取得してください</string>
+    <string name="pairing_state_wireless_debugging_ready" tools:ignore="TypographyFractions">3/4 · ペア設定コードを取得してください</string>
     <string name="pairing_state_local_network_permission_required">ローカルネットワークへのアクセスが必要です</string>
     <string name="pairing_state_discovery_start_failed">ペア設定の接続先が見つかりませんでした</string>
     <string name="pairing_state_invalid_code">6桁のペア設定コードを正しく入力してください。</string>
@@ -104,8 +102,6 @@
     <string name="pairing_help_timeout">Wi-Fiとワイヤレスデバッグを確認し、ペア設定画面を開き直して新しいコードでお試しください。</string>
     <string name="pairing_help_camera_apply">ワイヤレスデバッグをオンにしたまま「接続と設定を再試行」をタップしてください。失敗が続く場合はアプリから診断情報をお送りください。</string>
     <string name="pairing_state_next_step">開発者向けオプションでワイヤレスデバッグをオンにして接続を許可してください。</string>
-    <string name="pairing_code_entry_detail">「コードを入力」をタップし、画面に表示された6桁のコードを入力してください。</string>
-    <string name="pairing_continue_setup_detail">ホーム画面の案内に従って接続を続けてください。</string>
     <string name="pairing_progress_title">4/4 · カメラの消音設定を適用中</string>
     <string name="pairing_progress_text">カメラの設定を適用しています。しばらくお待ちください。</string>
     <string name="pairing_success_title">カメラの消音設定を適用しました</string>
@@ -180,8 +176,8 @@
     <string name="pairing_restore_code_available">通知から6桁のペア設定コードを入力してください</string>
     <string name="pairing_restore_notification_failed">コード入力の通知を表示できませんでした。もう一度お試しください。</string>
     <string name="pairing_restore_notification_hint">ワイヤレスデバッグで［ペア設定コードによるデバイスのペア設定］を選び、画面を開いたままにしてください。画面が見つかると通知に［コードを入力］が表示されます。</string>
-    <string name="pairing_notification_code_title">3/4 · 6桁のペア設定コードを入力してください</string>
-    <string name="pairing_checking_code_title">3/4 · ペア設定コードを確認中</string>
+    <string name="pairing_notification_code_title" tools:ignore="TypographyFractions">3/4 · 6桁のペア設定コードを入力してください</string>
+    <string name="pairing_checking_code_title" tools:ignore="TypographyFractions">3/4 · ペア設定コードを確認中</string>
     <string name="pairing_checking_code_text">端末に接続しています。しばらくお待ちください。</string>
     <string name="pairing_restore_progress_title">4/4 · シャッター音の設定を元に戻しています</string>
     <string name="pairing_restore_success_title">シャッター音の設定を元に戻しました</string>

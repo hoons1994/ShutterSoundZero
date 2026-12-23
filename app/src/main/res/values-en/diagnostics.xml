@@ -23,8 +23,8 @@
     <string name="diag_wireless">Wireless debugging: %1$s</string>
     <string name="diag_network">Local network access: %1$s</string>
     <string name="diag_port">Last ADB connection port: %1$s</string>
-    <string name="diag_capacity">Event limits: retain up to %1$d recent events; include up to the last %2$d</string>
-    <string name="diag_included">Included: last %2$d of %1$d retained events (event times are UTC)</string>
+    <string name="diag_capacity">Event limits (saved / included): %1$d / %2$d</string>
+    <string name="diag_included">Saved events: %1$d. This report includes the latest %2$d (UTC).</string>
     <string name="diag_subject">ShutterSoundZero issue report - v%1$s / %2$s</string>
     <string name="diag_saved">Saved</string>
     <string name="diag_not_saved">Not saved</string>

@@ -26,8 +26,8 @@ import androidx.compose.ui.unit.sp
 fun AppLockScreen(
     onUnlockClick: () -> Unit,
     onExitClick: () -> Unit,
-    errorMessage: String? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    errorMessage: String? = null
 ) {
     Column(
         modifier = modifier

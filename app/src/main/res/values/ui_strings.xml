@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="recovery_reconnect">다시 페어링하기</string>
     <string name="failure_permission_title">앱 권한을 확인해 주세요</string>
     <string name="failure_permission_body">카메라 설정을 바꾸려면 로컬 네트워크 권한이 필요합니다. [앱 권한 설정]에서 [근처 기기]를 허용해 주세요. 기기에 따라 [로컬 네트워크]로 표시될 수 있습니다.</string>
@@ -65,10 +65,6 @@
     <string name="wifi_setup_message">Wi-Fi 설정에서 네트워크에 연결한 뒤 이 앱으로 돌아오세요. 다음 단계를 안내합니다.</string>
     <string name="wifi_open">Wi-Fi 설정 열기</string>
     <string name="wireless_enable_title">무선 디버깅을 켜 주세요</string>
-    <string name="wireless_during_change">카메라 설정을 바꾸는 동안에만 무선 디버깅이 필요합니다.\n\n</string>
-    <string name="wireless_resume_apply">무선 디버깅을 켠 뒤 앱으로 돌아오면 다시 적용을 계속합니다. 완료 후에는 앱이 다시 끄려고 시도합니다.</string>
-    <string name="wireless_resume_restore">무선 디버깅을 켠 뒤 앱으로 돌아오면 촬영음 복원을 계속합니다. 완료 후에는 앱이 다시 끄려고 시도합니다.</string>
-    <string name="wireless_retry_from_home">무선 디버깅을 켠 뒤 앱으로 돌아와 [무음 설정 다시 적용]을 눌러 주세요. 완료 후에는 앱이 다시 끄려고 시도합니다.</string>
     <string name="wireless_enable">무선 디버깅 켜기</string>
     <string name="action_later">나중에</string>
     <string name="wireless_disable_title">무선 디버깅을 꺼 주세요</string>
@@ -83,11 +79,12 @@
     <string name="setup_allow_network">앱 권한에서 [근처 기기] 또는 [로컬 네트워크]를 허용한 뒤 앱으로 돌아오세요.</string>
     <string name="setup_permissions_open">앱 권한 설정 열기</string>
     <string name="setup_enable_developer">개발자 옵션 켜기</string>
-    <string name="guide_developer_title">1/4 · 개발자 옵션 켜기</string>
+    <!-- n/4 denotes setup progress, not a fraction. Keep the stage numbers readable. -->
+    <string name="guide_developer_title" tools:ignore="TypographyFractions">1/4 · 개발자 옵션 켜기</string>
     <string name="guide_developer_body">1. [휴대전화 정보 열기]를 누르고 [소프트웨어 정보]를 선택하세요.\n2. [빌드번호]를 연속으로 7번 누르세요. 화면 잠금 인증을 요청하면 인증해 주세요.\n3. 개발자 옵션이 켜지면 앱으로 돌아오세요.</string>
     <string name="guide_wireless_title">2/4 · 무선 디버깅 켜기</string>
     <string name="guide_wireless_body">1. [무선 디버깅 켜기]를 누르세요.\n2. 개발자 옵션에서 [무선 디버깅]을 켜고 [허용]을 누르세요.\n3. 앱으로 돌아와 다음 단계를 진행하세요.</string>
-    <string name="guide_pairing_title">3/4 · 페어링 코드 확인 및 입력</string>
+    <string name="guide_pairing_title" tools:ignore="TypographyFractions">3/4 · 페어링 코드 확인 및 입력</string>
     <string name="guide_pairing_body">[%1$s]을 누른 뒤 알림에 따라 페어링 코드 창을 여세요. 알림에 [%2$s]이 나타나면 6자리 페어링 코드를 입력해 주세요.\n\n알림이 사라졌다면 홈에서 [%3$s]를 눌러 주세요.</string>
     <string name="guide_apply_title">4/4 · 무음 설정 다시 적용</string>
     <string name="guide_apply_body">[%1$s]을 눌러 주세요. 기존 연결이 만료된 경우에만 새 페어링 코드가 필요합니다.</string>
@@ -109,7 +106,7 @@
     <string name="setup_code_accepted">코드 인증은 끝났습니다. Wi-Fi와 무선 디버깅을 확인한 뒤 연결과 설정을 다시 시도해 주세요.</string>
     <string name="reconnect_mute_hint">새 페어링 코드로 기기에 연결하고 무음 설정을 적용합니다.</string>
     <string name="reconnect_restore_hint">새 페어링 코드로 기기에 연결하고 촬영음을 기본 설정으로 복원합니다.</string>
-    <string name="pairing_port_lost">3/4 · 페어링 코드 창을 다시 열어 주세요</string>
+    <string name="pairing_port_lost" tools:ignore="TypographyFractions">3/4 · 페어링 코드 창을 다시 열어 주세요</string>
     <string name="pairing_port_lost_help">[페어링 코드로 기기 페어링]을 다시 열고 이 알림을 펼쳐 주세요.</string>
     <string name="setup_popup_question">코드 입력 버튼이 안 보이나요?</string>
     <string name="setup_popup_detail">페어링 코드 창을 열면 알림에 [코드 입력]이 나타납니다. 팝업이 뜨지 않으면 알림창을 내려 ShutterSoundZero 알림을 펼쳐 주세요.</string>
@@ -218,8 +215,6 @@
     <string name="settings_about">앱 정보</string>
     <string name="settings_developer">개발자</string>
     <string name="settings_licenses">오픈소스 라이선스</string>
-    <string name="wireless_reapply_help">카메라 무음 설정을 다시 적용하는 동안에만 필요합니다.\n\n무선 디버깅을 켠 뒤 앱으로 돌아와 [무음 설정 다시 적용]을 다시 눌러 주세요.</string>
-    <string name="wireless_restore_help">촬영음을 기본 설정으로 복원하는 동안에만 필요합니다.\n\n무선 디버깅을 켠 뒤 앱으로 돌아와 [촬영음을 기본 설정으로 복원]을 다시 눌러 주세요.</string>
     <string name="restore_confirm">촬영음을 기본 설정으로 복원할까요?</string>
     <string name="restore_confirm_body">기본 설정에서는 진동·무음 모드에서도 촬영음이 날 수 있습니다.</string>
     <string name="restore_busy">복원 중…</string>
