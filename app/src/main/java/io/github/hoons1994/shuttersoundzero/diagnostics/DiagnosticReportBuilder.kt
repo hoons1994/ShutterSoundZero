@@ -1,5 +1,7 @@
 package io.github.hoons1994.shuttersoundzero.diagnostics
 
+import android.os.LocaleList
+import io.github.hoons1994.shuttersoundzero.data.AppLanguage
 import android.content.res.Configuration
 import io.github.hoons1994.shuttersoundzero.data.withAppLanguage
 import io.github.hoons1994.shuttersoundzero.R
@@ -27,7 +29,9 @@ object DiagnosticReportBuilder {
     data class Report(
         val subject: String,
         val diagnosticText: String,
-        val languageTags: String = ""
+        val languageTags: String = "",
+        // Only the app-language report carries an alternate rendering of the same readings.
+        val korean: Report? = null
     )
 
     internal data class EventSelection(
@@ -66,7 +70,6 @@ object DiagnosticReportBuilder {
         now: () -> ZonedDateTime = { ZonedDateTime.now() }
     ): Report = withContext(Dispatchers.IO) {
         val locales = context.withAppLanguage().resources.configuration.locales
-        val strings = context.createConfigurationContext(Configuration().apply { setLocales(locales) }).resources
         val packageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             context.packageManager.getPackageInfo(
                 context.packageName,
@@ -76,68 +79,91 @@ object DiagnosticReportBuilder {
             @Suppress("DEPRECATION")
             context.packageManager.getPackageInfo(context.packageName, 0)
         }
-        val versionName = (packageInfo.versionName ?: strings.getString(R.string.diag_unknown)).take(128)
         val versionCode = packageInfo.longVersionCode
         val prefs = PreferencesRepository.getInstance(context)
         val events = readEvents(context).getOrNull()?.let(::selectEvents)
         val generatedAt = now()
         val model = Build.MODEL.take(128)
 
-        fun yesNo(value: Boolean?) = strings.getString(diagnosticBooleanResource(value))
+        // Snapshot mutable state once. Changing the preview language must not refresh the log or device state.
+        val oneUi = detectOneUiVersion()
+        val writePermission = CscMuteManager.hasWritePermission(context)
+        val cscMuted = CscMuteManager.readCscMutedState(context)
+        val developerOptions = DeveloperOptionsManager.isDeveloperOptionsEnabled(context)
+        val wirelessDebugging = DeveloperOptionsManager.readWirelessDebuggingEnabled(context)
+        val networkAccess = LocalNetworkAccess.isGranted(context)
+        val hasPort = prefs.lastConnectPort in 1..65535
+        val audio = AudioDiagnosticSnapshot.read(context)
 
-        val diagnosticText = buildString {
-            appendLine(strings.getString(R.string.diag_title))
-            appendLine()
-            appendLine(strings.getString(R.string.diag_generated, generatedAt.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME), generatedAt.zone.id))
-            appendLine(strings.getString(R.string.diag_current_hint))
-            appendLine(strings.getString(R.string.diag_history_hint))
-            appendLine()
-            appendLine(strings.getString(R.string.diag_device_section))
-            appendLine(strings.getString(R.string.diag_version, versionName, versionCode))
-            appendLine(strings.getString(R.string.diag_device, Build.MANUFACTURER.take(128), model))
-            appendLine("Android: ${Build.VERSION.RELEASE.take(128)} (SDK ${Build.VERSION.SDK_INT})")
-            appendLine("One UI: ${detectOneUiVersion() ?: strings.getString(R.string.diag_unknown)}")
-            appendLine(strings.getString(R.string.diag_patch, Build.VERSION.SECURITY_PATCH.ifBlank { strings.getString(R.string.diag_unknown) }.take(128)))
-            appendLine(strings.getString(R.string.diag_build, Build.DISPLAY.take(128)))
-            appendLine()
-            appendLine(strings.getString(R.string.diag_error_summary))
-            when {
-                events == null -> appendLine(strings.getString(R.string.diag_errors_unavailable))
-                events.errors.isEmpty() -> appendLine(strings.getString(R.string.diag_no_errors))
-                else -> events.errors.forEach { appendLine("- $it") }
-            }
-            appendLine()
-            appendLine(strings.getString(R.string.diag_state_section))
-            appendLine("WRITE_SECURE_SETTINGS: ${yesNo(CscMuteManager.hasWritePermission(context))}")
-            appendLine(strings.getString(R.string.diag_csc, yesNo(CscMuteManager.readCscMutedState(context))))
-            appendLine(strings.getString(R.string.diag_shutter))
-            appendLine(strings.getString(R.string.diag_developer, yesNo(DeveloperOptionsManager.isDeveloperOptionsEnabled(context))))
-            appendLine(strings.getString(R.string.diag_wireless, yesNo(DeveloperOptionsManager.readWirelessDebuggingEnabled(context))))
-            appendLine(strings.getString(R.string.diag_network, yesNo(LocalNetworkAccess.isGranted(context))))
-            appendLine(strings.getString(R.string.diag_port, strings.getString(if (prefs.lastConnectPort in 1..65535) R.string.diag_saved else R.string.diag_not_saved)))
-            appendLine()
-            appendLine(AudioDiagnosticSnapshot.read(context).format(strings::getString))
-            appendLine()
-            appendLine(strings.getString(R.string.diag_events))
-            appendLine(strings.getString(R.string.diag_capacity, DiagnosticLogger.MAX_EVENTS, MAX_EMAIL_EVENTS))
-            if (events == null) {
-                appendLine(strings.getString(R.string.diag_read_failed))
-            } else if (events.details.isEmpty()) {
-                appendLine(strings.getString(R.string.diag_empty))
-            } else {
-                appendLine(strings.getString(R.string.diag_included, events.retainedCount, events.details.size))
-                events.details.forEach(::appendLine)
-            }
-            appendLine()
-            appendLine(strings.getString(R.string.diag_privacy))
-            appendLine(strings.getString(R.string.diag_privacy_detail))
-        }.trimEnd()
+        fun render(languages: LocaleList, korean: Report? = null): Report {
+            val config = Configuration().apply { setLocales(languages) }
+            val strings = context.createConfigurationContext(config).resources
+            val unknown = strings.getString(R.string.diag_unknown)
+            val versionName = (packageInfo.versionName ?: unknown).take(128)
+            val securityPatch = Build.VERSION.SECURITY_PATCH.ifBlank { unknown }.take(128)
+            fun yesNo(value: Boolean?) = strings.getString(diagnosticBooleanResource(value))
 
-        Report(
-            subject = strings.getString(R.string.diag_subject, versionName, model),
-            diagnosticText = diagnosticText,
-            languageTags = locales.toLanguageTags()
-        )
+            val diagnosticText = buildString {
+                appendLine(strings.getString(R.string.diag_title))
+                appendLine()
+                appendLine(strings.getString(R.string.diag_generated, generatedAt.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME), generatedAt.zone.id))
+                appendLine(strings.getString(R.string.diag_current_hint))
+                appendLine(strings.getString(R.string.diag_history_hint))
+                appendLine()
+                appendLine(strings.getString(R.string.diag_device_section))
+                appendLine(strings.getString(R.string.diag_version, versionName, versionCode))
+                appendLine(strings.getString(R.string.diag_device, Build.MANUFACTURER.take(128), model))
+                appendLine("Android: ${Build.VERSION.RELEASE.take(128)} (SDK ${Build.VERSION.SDK_INT})")
+                appendLine("One UI: ${oneUi ?: strings.getString(R.string.diag_unknown)}")
+                appendLine(strings.getString(R.string.diag_patch, securityPatch))
+                appendLine(strings.getString(R.string.diag_build, Build.DISPLAY.take(128)))
+                appendLine()
+                appendLine(strings.getString(R.string.diag_error_summary))
+                when {
+                    events == null -> appendLine(strings.getString(R.string.diag_errors_unavailable))
+                    events.errors.isEmpty() -> appendLine(strings.getString(R.string.diag_no_errors))
+                    else -> events.errors.forEach { appendLine("- $it") }
+                }
+                appendLine()
+                appendLine(strings.getString(R.string.diag_state_section))
+                appendLine("WRITE_SECURE_SETTINGS: ${yesNo(writePermission)}")
+                appendLine(strings.getString(R.string.diag_csc, yesNo(cscMuted)))
+                appendLine(strings.getString(R.string.diag_shutter))
+                appendLine(strings.getString(R.string.diag_developer, yesNo(developerOptions)))
+                appendLine(strings.getString(R.string.diag_wireless, yesNo(wirelessDebugging)))
+                appendLine(strings.getString(R.string.diag_network, yesNo(networkAccess)))
+                appendLine(strings.getString(R.string.diag_port, strings.getString(if (hasPort) R.string.diag_saved else R.string.diag_not_saved)))
+                appendLine()
+                appendLine(audio.format(strings::getString))
+                appendLine()
+                appendLine(strings.getString(R.string.diag_events))
+                appendLine(strings.getString(R.string.diag_capacity, DiagnosticLogger.MAX_EVENTS, MAX_EMAIL_EVENTS))
+                if (events == null) {
+                    appendLine(strings.getString(R.string.diag_read_failed))
+                } else if (events.details.isEmpty()) {
+                    appendLine(strings.getString(R.string.diag_empty))
+                } else {
+                    appendLine(strings.getString(R.string.diag_included, events.retainedCount, events.details.size))
+                    events.details.forEach(::appendLine)
+                }
+                appendLine()
+                appendLine(strings.getString(R.string.diag_privacy))
+                appendLine(strings.getString(R.string.diag_privacy_detail))
+            }.trimEnd()
+
+            return Report(
+                subject = strings.getString(R.string.diag_subject, versionName, model),
+                diagnosticText = diagnosticText,
+                languageTags = languages.toLanguageTags(),
+                korean = korean
+            )
+        }
+
+        val korean = when (locales[0]?.language) {
+            AppLanguage.English.tag, AppLanguage.Japanese.tag -> render(LocaleList.forLanguageTags(AppLanguage.Korean.tag))
+            else -> null
+        }
+        render(locales, korean)
     }
 
     /**

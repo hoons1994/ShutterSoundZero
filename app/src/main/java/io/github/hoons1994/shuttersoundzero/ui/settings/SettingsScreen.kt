@@ -122,9 +122,8 @@ fun SettingsScreen(
     var showCameraRoutine by rememberSaveable { mutableStateOf(false) }
     var showLanguagePicker by rememberSaveable { mutableStateOf(false) }
 
-    var showRestoreConfirm by remember { mutableStateOf(false) }
     val guideTarget by cameraSettingsViewModel.guideTarget.collectAsState()
-    val reapplyDeveloperConfirmed by cameraSettingsViewModel.reapplyDeveloperConfirmed.collectAsState()
+    val developerConfirmedTarget by cameraSettingsViewModel.developerConfirmedTarget.collectAsState()
     val showReapplyWirelessDebuggingHelp = guideTarget == true
     val showRestoreWirelessDebuggingHelp = guideTarget == false
     val cameraState = rememberCameraSettingsState(remember(cameraSettingsViewModel) {
@@ -134,11 +133,11 @@ fun SettingsScreen(
     var cameraMuteFailure by rememberSaveable { mutableStateOf<CameraMuteFailure?>(null) }
     var failedCameraMuteTarget by rememberSaveable { mutableStateOf(true) }
     var deniedLocalNetworkAction by rememberSaveable { mutableStateOf<CameraAction?>(null) }
-    val recoveryRestoreConfirm = permissionRecovery == SettingsPermissionRecovery.CONFIRM_RESTORE
+    val showRestoreConfirm = permissionRecovery == SettingsPermissionRecovery.CONFIRM_RESTORE ||
+        operationState.isRestoreInProgress
 
     LaunchedEffect(operationState.completionId) {
         if (operationState.completionId > 0 && operationState.resultMessage != null) {
-            showRestoreConfirm = false
             if (operationState.appliedMutedState != null || operationState.failure != null) {
                 cameraState.isCscMuted = CscMuteManager.readCscMutedState(context)
             }
@@ -149,57 +148,6 @@ fun SettingsScreen(
         }
     }
 
-    fun currentSetupStep(
-        developerConfirmedByUser: Boolean = false,
-        wirelessConfirmedByUser: Boolean = true
-    ): SetupGuideStep {
-        cameraState.refresh()
-        return resolveSetupGuideStep(
-            developerOptionsEnabled = cameraState.developerOptionsEnabled,
-            wirelessDebuggingEnabled = cameraState.wirelessDebuggingEnabled,
-            wifiConnected = WifiConnectionStatus.isWifiConnected(context),
-            wirelessConfirmedByUser = wirelessConfirmedByUser,
-            developerConfirmedByUser = developerConfirmedByUser
-        )
-    }
-
-    fun runReapply(
-        developerConfirmedByUser: Boolean = false,
-        wirelessConfirmedByUser: Boolean = true
-    ) {
-        if (operationState.isReapplyInProgress) return
-        if (!CscMuteManager.hasActiveLinkage(context)) {
-            cameraSettingsViewModel.dismissSetupGuide()
-            restoreResultMessage = R.string.require_first_setup
-            return
-        }
-        if (currentSetupStep(developerConfirmedByUser, wirelessConfirmedByUser) != SetupGuideStep.CONNECT_OR_APPLY) {
-            if (cameraSettingsViewModel.guideTarget.value != true) cameraSettingsViewModel.showSetupGuide(true)
-        } else if (!cameraSettingsViewModel.isLocalNetworkGranted(context)) {
-            cameraSettingsViewModel.dismissSetupGuide()
-            deniedLocalNetworkAction = CameraAction.REAPPLY
-        } else {
-            cameraSettingsViewModel.setCameraMute(true)
-        }
-    }
-
-    val resumeCameraAction: (CameraAction) -> Unit = { action ->
-        if (!CscMuteManager.hasActiveLinkage(context)) {
-            restoreResultMessage = R.string.require_first_setup
-        } else if (currentSetupStep() != SetupGuideStep.CONNECT_OR_APPLY) {
-            cameraSettingsViewModel.showSetupGuide(action == CameraAction.REAPPLY)
-        } else if (!cameraSettingsViewModel.isLocalNetworkGranted(context)) {
-            deniedLocalNetworkAction = action
-        } else when (action) {
-            CameraAction.REAPPLY -> runReapply()
-            CameraAction.RESTORE -> cameraSettingsViewModel.requireRestoreConfirmation()
-        }
-    }
-
-    LaunchedEffect(permissionRecovery) {
-        cameraSettingsViewModel.takeReadyPermissionAction()?.let(resumeCameraAction)
-    }
-
     val permissionSettingsLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) {
@@ -208,8 +156,11 @@ fun SettingsScreen(
         }
     }
 
-    fun openCameraPermissionSettings(action: CameraAction) {
-        cameraSettingsViewModel.preparePermissionRecovery(action)
+    fun openCameraPermissionSettings(
+        action: CameraAction,
+        confirmedTarget: Boolean? = cameraSettingsViewModel.developerConfirmedTarget.value
+    ) {
+        cameraSettingsViewModel.preparePermissionRecovery(action, confirmedTarget)
         try {
             permissionSettingsLauncher.launch(SetupSettingsNavigator.appPermissionSettingsIntent(context))
         } catch (_: Exception) {
@@ -237,12 +188,53 @@ fun SettingsScreen(
         }
     }
 
+    fun continueCameraAction(
+        action: CameraAction,
+        wirelessConfirmedByUser: Boolean = true,
+        afterPermission: Boolean = false,
+        restoreConfirmed: Boolean = false
+    ) {
+        if (operationState.isReapplyInProgress || operationState.isRestoreInProgress) return
+        if (!CscMuteManager.hasActiveLinkage(context)) {
+            cameraSettingsViewModel.cancelPermissionRecovery()
+            cameraSettingsViewModel.dismissSetupGuide()
+            restoreResultMessage = R.string.require_first_setup
+            return
+        }
+        cameraState.refresh()
+        val targetMuted = action == CameraAction.REAPPLY
+        val developerConfirmed = cameraSettingsViewModel.developerConfirmedTarget.value == targetMuted
+        val step = resolveSetupGuideStep(
+            developerOptionsEnabled = cameraState.developerOptionsEnabled,
+            wirelessDebuggingEnabled = cameraState.wirelessDebuggingEnabled,
+            wifiConnected = WifiConnectionStatus.isWifiConnected(context),
+            wirelessConfirmedByUser = wirelessConfirmedByUser,
+            developerConfirmedByUser = developerConfirmed
+        )
+        if (step != SetupGuideStep.CONNECT_OR_APPLY) {
+            cameraSettingsViewModel.showSetupGuide(targetMuted, developerConfirmed)
+        } else if (!cameraSettingsViewModel.isLocalNetworkGranted(context)) {
+            if (afterPermission) deniedLocalNetworkAction = action else requestLocalNetworkPermission(action)
+        } else if (!targetMuted && !restoreConfirmed) {
+            cameraSettingsViewModel.requireRestoreConfirmation()
+        } else {
+            cameraSettingsViewModel.cancelPermissionRecovery()
+            cameraSettingsViewModel.setCameraMute(targetMuted)
+        }
+    }
+
+    LaunchedEffect(permissionRecovery) {
+        cameraSettingsViewModel.takeReadyPermissionAction()?.let {
+            continueCameraAction(it, afterPermission = true)
+        }
+    }
+
     DeveloperDonationPromptHost(
         prefs = prefs,
         enabled = !operationState.isReapplyInProgress && !operationState.isRestoreInProgress &&
             operationState.resultMessage == null && restoreResultMessage == null && cameraMuteFailure == null &&
             permissionRecovery == null && deniedLocalNetworkAction == null &&
-            !showRestoreConfirm && !recoveryRestoreConfirm && !showReapplyWirelessDebuggingHelp && !showRestoreWirelessDebuggingHelp &&
+            !showRestoreConfirm && !showReapplyWirelessDebuggingHelp && !showRestoreWirelessDebuggingHelp &&
             !showDeveloperOptionsConfirm && !showDeveloperOptionsFallback && developerOptionsResultMessage == null &&
             !showLicenseDialog && !showCameraRoutine && !showLanguagePicker && !isLockSetupInProgress && lockErrorMessage == null
     )
@@ -302,15 +294,7 @@ fun SettingsScreen(
                             subtitle = stringResource(R.string.settings_force_off),
                             onClick = {
                                 cameraSettingsViewModel.cancelPermissionRecovery()
-                                if (!CscMuteManager.hasActiveLinkage(context)) {
-                                    restoreResultMessage = R.string.require_first_setup
-                                } else if (currentSetupStep() != SetupGuideStep.CONNECT_OR_APPLY) {
-                                    cameraSettingsViewModel.showSetupGuide(false)
-                                } else if (!cameraSettingsViewModel.isLocalNetworkGranted(context)) {
-                                    requestLocalNetworkPermission(CameraAction.RESTORE)
-                                } else {
-                                    showRestoreConfirm = true
-                                }
+                                continueCameraAction(CameraAction.RESTORE)
                             }
                         )
                     } else {
@@ -515,21 +499,14 @@ fun SettingsScreen(
                     handleSettingsLaunch(SetupSettingsNavigator.openWirelessDebuggingOrDevOptions(context))
                 },
                 onContinue = { wirelessConfirmedByUser ->
-                    if (!cameraSettingsViewModel.isLocalNetworkGranted(context)) {
-                        cameraSettingsViewModel.dismissSetupGuide()
-                        requestLocalNetworkPermission(if (targetMuted) CameraAction.REAPPLY else CameraAction.RESTORE)
-                    } else if (targetMuted) {
-                        runReapply(cameraSettingsViewModel.reapplyDeveloperConfirmed.value, wirelessConfirmedByUser)
-                    } else {
-                        cameraSettingsViewModel.dismissSetupGuide()
-                        showRestoreConfirm = true
-                    }
+                    continueCameraAction(
+                        if (targetMuted) CameraAction.REAPPLY else CameraAction.RESTORE,
+                        wirelessConfirmedByUser
+                    )
                 },
-                onDismiss = {
-                    cameraSettingsViewModel.dismissSetupGuide()
-                },
-                developerConfirmedByUser = targetMuted && reapplyDeveloperConfirmed,
-                onConfirmDeveloperOptions = if (targetMuted) cameraSettingsViewModel::confirmReapplyDeveloperOptions else null
+                onDismiss = cameraSettingsViewModel::dismissSetupGuide,
+                developerConfirmedByUser = developerConfirmedTarget == targetMuted,
+                onConfirmDeveloperOptions = cameraSettingsViewModel::confirmDeveloperOptions
             )
         }
 
@@ -537,13 +514,12 @@ fun SettingsScreen(
         searching?.let { search ->
             CameraSearchDialog(search) { cameraSettingsViewModel.cameraSearch.cancel(search) }
         }
-        if ((showRestoreConfirm || recoveryRestoreConfirm) && searching == null) {
+        if (showRestoreConfirm && searching == null) {
             AlertDialog(
                 shape = AppDialogShape,
                 containerColor = MaterialTheme.colorScheme.surface,
                 onDismissRequest = {
                     if (!operationState.isRestoreInProgress) {
-                        showRestoreConfirm = false
                         cameraSettingsViewModel.cancelPermissionRecovery()
                     }
                 },
@@ -557,27 +533,7 @@ fun SettingsScreen(
                     TextButton(
                         enabled = !operationState.isRestoreInProgress,
                         onClick = {
-                            if (operationState.isRestoreInProgress) return@TextButton
-                            if (!CscMuteManager.hasActiveLinkage(context)) {
-                                showRestoreConfirm = false
-                                cameraSettingsViewModel.cancelPermissionRecovery()
-                                restoreResultMessage = R.string.require_first_setup
-                                return@TextButton
-                            }
-                            if (currentSetupStep() != SetupGuideStep.CONNECT_OR_APPLY) {
-                                showRestoreConfirm = false
-                                cameraSettingsViewModel.cancelPermissionRecovery()
-                                cameraSettingsViewModel.showSetupGuide(false)
-                                return@TextButton
-                            }
-                            if (!cameraSettingsViewModel.isLocalNetworkGranted(context)) {
-                                showRestoreConfirm = false
-                                requestLocalNetworkPermission(CameraAction.RESTORE)
-                                return@TextButton
-                            }
-                            showRestoreConfirm = true
-                            cameraSettingsViewModel.cancelPermissionRecovery()
-                            cameraSettingsViewModel.setCameraMute(false)
+                            continueCameraAction(CameraAction.RESTORE, restoreConfirmed = true)
                         }
                     ) {
                         Text(if (operationState.isRestoreInProgress) stringResource(R.string.restore_busy) else stringResource(R.string.restore_action))
@@ -586,10 +542,7 @@ fun SettingsScreen(
                 dismissButton = {
                     TextButton(
                         enabled = !operationState.isRestoreInProgress,
-                        onClick = {
-                            showRestoreConfirm = false
-                            cameraSettingsViewModel.cancelPermissionRecovery()
-                        }
+                        onClick = cameraSettingsViewModel::cancelPermissionRecovery
                     ) {
                         Text(stringResource(R.string.action_cancel))
                     }
@@ -613,11 +566,16 @@ fun SettingsScreen(
         }
 
         deniedLocalNetworkAction?.let { action ->
+            // The dialog calls onDismiss before onOpenSettings. Keep this request's confirmation for that retry.
+            val confirmedTarget = developerConfirmedTarget
             CameraMuteFailureDialog(
                 failure = CameraMuteFailure.LOCAL_NETWORK_PERMISSION,
-                onDismiss = { deniedLocalNetworkAction = null },
+                onDismiss = {
+                    deniedLocalNetworkAction = null
+                    cameraSettingsViewModel.cancelPermissionRecovery()
+                },
                 onReconnect = {},
-                onOpenSettings = { openCameraPermissionSettings(action) }
+                onOpenSettings = { openCameraPermissionSettings(action, confirmedTarget) }
             )
         }
 

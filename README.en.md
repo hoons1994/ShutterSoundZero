@@ -53,6 +53,8 @@ To restore the original behavior, choose **Settings → Camera settings → Rest
 3. Tap **Open email** to put your description and the report in the email body. No attachment is needed.
 4. Check for **[Privacy]** at the end of the draft. If the text was cut short, copy the full report from the preview and replace the incomplete report in the draft. Review the draft and tap Send in your email app.
 
+With the app in English or Japanese, you can switch the report and email labels to Korean in the preview. Your description and technical logs stay as written. You can save the diagnostics alone as a UTF-8 .txt file. Saving is optional.
+
 The phone keeps up to 200 diagnostic events. The report summarizes up to five of the most recent failures and timeouts across that history, newest first. It also includes details for up to 50 recent events. You can add a description of up to 2,000 characters. To clear all stored events, tap **Delete diagnostic log**, then **Delete all**. Your description and app settings are kept.
 
 ## If you dismiss the pairing notification
@@ -72,3 +74,9 @@ When the app opens, it checks GitHub for the latest stable release. If a newer v
 **Settings → Notifications and status checks → App update notifications** is on by default. The app checks about every 24 hours when connected, even when closed. Power saving can delay checks. Each new stable version triggers one notification linking to its GitHub release. Blocking notifications or this channel skips background checks. Turning this switch off leaves the home notice and manual checks available.
 
 Closing the card at the top of Home hides it for that version only. The blue dot stays on the Settings icon. Open **Settings → About → App updates** to see the installed version and update status. An automatic check failure does not show an error pop-up on the home screen; retry from Settings or open GitHub Releases directly. The app does not download or install APKs. You choose when to download and install an update.
+
+## Testing alongside the release app
+
+Run `./gradlew :app:assembleDebugSideBySide` (Windows: `.\gradlew.bat :app:assembleDebugSideBySide`). The APK in `app/build/outputs/apk/debugSideBySide/` uses the debug signing key and the package ID `io.github.hoons1994.shuttersoundzero.debug`. Look for **ShutterSoundZero Debug** and the **SSZ Debug** tile. The ordinary `debug` build shares the release package ID and cannot be installed alongside it.
+
+The separate app has its own permissions, data and ADB keys. It uses `ShutterSoundZero-Debug` for new pairings. Both apps affect the same camera shutter and volume settings for the Android user. Developer options and wireless debugging are device-wide, so disabling wireless debugging in one app can interrupt the other.

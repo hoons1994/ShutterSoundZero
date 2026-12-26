@@ -1,5 +1,15 @@
 package io.github.hoons1994.shuttersoundzero.ui.settings
 
+import android.app.Activity
+import android.net.Uri
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.ui.test.assertIsSelected
+import androidx.core.app.ActivityOptionsCompat
+import androidx.core.content.FileProvider
+import java.io.File
 import io.github.hoons1994.shuttersoundzero.testing.targetString
 import io.github.hoons1994.shuttersoundzero.R
 import androidx.activity.ComponentActivity
@@ -353,4 +363,98 @@ class SettingsHelpSectionInstrumentedTest {
         }
         composeTestRule.onNodeWithText(targetString(R.string.report_send)).assertDoesNotExist()
     }
+
+    @Test fun documentPickerSavesTheDisplayedTextAfterCancelAndRecreation() {
+        val activity = composeTestRule.activity
+        val text = buildString {
+            appendLine("첫 기록 日本語 😀")
+            repeat(98) { appendLine("합성 기록 $it · テスト 😀 " + "한글".repeat(120)) }
+            appendLine("마지막 기록")
+            append(targetString(R.string.diag_privacy_detail))
+        }
+        val registry = object : ActivityResultRegistry() {
+            var request = 0
+            override fun <I, O> onLaunch(
+                requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?
+            ) {
+                val intent = contract.createIntent(activity, input)
+                assertEquals(Intent.ACTION_CREATE_DOCUMENT, intent.action)
+                assertEquals("text/plain", intent.type)
+                assertEquals("SSZ-diagnostic-report.txt", intent.getStringExtra(Intent.EXTRA_TITLE))
+                request = requestCode
+            }
+        }
+        val owner = object : ActivityResultRegistryOwner { override val activityResultRegistry = registry }
+        val restore = StateRestorationTester(composeTestRule)
+        var builds = 0
+        var logDeletions = 0
+        restore.setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    SettingsHelpSection(buildDiagnosticReport = {
+                        builds++
+                        DiagnosticReportBuilder.Report(
+                            "合成レポート", "端末：テスト", "ja",
+                            korean = DiagnosticReportBuilder.Report("합성 신고", text, "ko")
+                        )
+                    }, clearDiagnosticLog = {
+                        logDeletions++
+                        Result.success(true)
+                    })
+                }
+            }
+        }
+        openReport()
+        waitForText("端末：テスト")
+        val appLanguage = composeTestRule.onNodeWithText(targetString(R.string.report_language_app))
+        val korean = composeTestRule.onNodeWithText(targetString(R.string.report_language_korean))
+        appLanguage.assertIsSelected()
+        korean.performScrollTo().performClick().assertIsSelected()
+        waitForText(text)
+        composeTestRule.onNodeWithText("端末：テスト").assertDoesNotExist()
+        composeTestRule.onNode(hasSetTextAction()).performTextInput("설명 😀")
+        fun choose() = composeTestRule.onNodeWithText(targetString(R.string.report_save_txt))
+            .performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { click -> check(click()) }
+        choose()
+        composeTestRule.runOnIdle { registry.dispatchResult(registry.request, Activity.RESULT_CANCELED, null) }
+        composeTestRule.onNodeWithText(targetString(R.string.report_file_saved)).assertDoesNotExist()
+        composeTestRule.onNode(hasSetTextAction()).assertTextContains("설명 😀")
+        choose()
+        composeTestRule.runOnIdle {
+            val unavailable = Uri.parse("content://ssz-test.invalid/unavailable/report.txt")
+            registry.dispatchResult(registry.request, Activity.RESULT_OK, Intent().setData(unavailable))
+        }
+        waitForText(targetString(R.string.report_save_failed))
+        composeTestRule.onNodeWithText(targetString(R.string.report_file_saved)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(text).assertExists()
+        composeTestRule.onNode(hasSetTextAction()).assertTextContains("설명 😀")
+        choose()
+        restore.emulateSavedInstanceStateRestore()
+        korean.assertIsSelected().assertIsNotEnabled()
+        val sharedCache = File(activity.cacheDir, "routine-templates")
+        check(sharedCache.isDirectory || sharedCache.mkdirs())
+        val file = File.createTempFile("ssz-synthetic-", ".txt", sharedCache)
+        try {
+            file.writeBytes(ByteArray(text.toByteArray(Charsets.UTF_8).size + 100))
+            val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.routine-template", file)
+            composeTestRule.runOnIdle {
+                registry.dispatchResult(registry.request, Activity.RESULT_OK, Intent().setData(uri))
+            }
+            waitForText(targetString(R.string.report_file_saved))
+            composeTestRule.onNodeWithText(text).assertExists()
+            org.junit.Assert.assertArrayEquals(text.toByteArray(Charsets.UTF_8), file.readBytes())
+            appLanguage.performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { click -> check(click()) }
+            appLanguage.assertIsSelected()
+            waitForText("端末：テスト")
+            composeTestRule.onNodeWithText(targetString(R.string.report_file_saved)).assertDoesNotExist()
+            composeTestRule.onNode(hasSetTextAction()).assertTextContains("설명 😀")
+            composeTestRule.runOnIdle {
+                assertEquals(1, builds)
+                assertEquals(0, logDeletions)
+            }
+        } finally {
+            file.delete()
+        }
+    }
+
 }

@@ -95,6 +95,7 @@ class MainPermissionRecoveryInstrumentedTest {
                 localNetworkGranted = { permissionGranted },
                 wirelessDebuggingState = { wirelessEnabled },
                 developerOptionsState = { developerEnabled },
+                wifiConnected = { true },
                 savedStateHandle = SavedStateHandle()
             )
         }
@@ -511,6 +512,56 @@ class MainPermissionRecoveryInstrumentedTest {
             viewModel.showCameraGuide(true)
         }
         composeTestRule.onNodeWithText(targetString(R.string.guide_developer_title)).assertExists()
+    }
+
+    @Test fun manualPairingConfirmationCannotStartASupersedingSetup() {
+        composeTestRule.runOnIdle {
+            developerEnabled = false
+            wirelessEnabled = null
+            permissionGranted = true
+            val original = prefs.beginPairingSetup(false)
+            viewModel.refreshState()
+            viewModel.showPairingGuide()
+            assertFalse(viewModel.continuePairingGuide(original.revision, true, false))
+            assertTrue(viewModel.continuePairingGuide(original.revision, true, true))
+            viewModel.startNotificationPairing(context)
+            val intent = requireNotNull(context.lastServiceIntent)
+            assertTrue(intent.getBooleanExtra("developer_confirmed", false))
+            assertEquals(original.revision, intent.getLongExtra("setup_revision", -1))
+            assertFalse(intent.getBooleanExtra("target_muted", true))
+            assertEquals(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, context.settingsIntents.single().action)
+
+            val next = prefs.beginPairingSetup(true)
+            viewModel.startNotificationPairing(context)
+            assertEquals(next.revision, viewModel.pairingGuideRevision.value)
+            assertFalse(viewModel.continuePairingGuide(original.revision, true, true))
+            assertTrue(viewModel.continuePairingGuide(next.revision, true, true))
+            wirelessEnabled = false
+            viewModel.startNotificationPairing(context)
+            assertEquals(1, context.serviceStarts)
+            assertEquals(next.revision, viewModel.pairingGuideRevision.value)
+        }
+    }
+
+    @Test fun manuallyConfirmedRestoreSurvivesPermissionRepairAndIsConsumedOnce() {
+        composeTestRule.runOnIdle {
+            developerEnabled = false
+            wirelessEnabled = null
+            viewModel.refreshState()
+            viewModel.showCameraGuide(false)
+        }
+        composeTestRule.onNodeWithText(targetString(R.string.guide_developer_confirmed)).performScrollTo().performClick()
+        composeTestRule.onNodeWithText(targetString(R.string.guide_wireless_confirmed)).performScrollTo().performClick()
+        confirmGuide(R.string.restore_action)
+        openPermissionSettings()
+        permissionGranted = true
+        returnFromPermissionSettings()
+        composeTestRule.runOnIdle {
+            viewModel.resumeAfterPermissionSettings(context)
+            assertEquals(listOf(false), appliedTargets)
+            assertEquals(null, viewModel.developerConfirmedTarget.value)
+            assertEquals(0, context.serviceStarts)
+        }
     }
 
     @Test fun returningWithWirelessStillOffCanRetryTheSameGoalOnce() {

@@ -156,6 +156,14 @@
     <string name="report_description_count">%1$d / %2$d文字</string>
     <string name="report_description_full">文字数の上限に達しました。</string>
     <string name="report_example">例）更新後に消音設定を再適用したら接続が切れました。</string>
+    <string name="report_language">レポートとメール案内の言語</string>
+    <string name="report_language_app">アプリの言語</string>
+    <string name="report_language_korean">韓国語</string>
+    <string name="report_language_hint">入力した説明とログは原文のままです。言語を変更したら、.txtファイルを保存し直してください。</string>
+    <string name="report_save_txt">診断レポートを保存（.txt）</string>
+    <string name="report_writing">診断レポートを保存中…</string>
+    <string name="report_file_saved">診断レポートを保存しました。</string>
+    <string name="report_save_failed">ファイルを保存できませんでした。保存先を確認してもう一度お試しください。</string>
     <string name="report_preview">メールに含める診断レポート</string>
     <string name="report_reload_failed">診断情報を再読み込みできませんでした。</string>
     <string name="report_logs_deleted">診断ログを削除しました。</string>

@@ -1,3 +1,4 @@
+import com.android.build.api.variant.HostTestBuilder
 import java.io.FileInputStream
 import java.util.Properties
 
@@ -56,6 +57,12 @@ android {
         debug {
             versionNameSuffix = "-debug"
         }
+        create("debugSideBySide") {
+            // Keep the normal debug ID unchanged for existing tests. Only this build can coexist with release.
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".debug"
+            matchingFallbacks += "debug"
+        }
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("release")
@@ -92,6 +99,10 @@ android {
 }
 
 androidComponents {
+    beforeVariants(selector().withBuildType("debugSideBySide")) { variant ->
+        variant.hostTests.getValue(HostTestBuilder.UNIT_TEST_TYPE).enable = true
+    }
+
     onVariants { variant ->
         variant.outputs.forEach { output ->
             output.outputFileName.set(

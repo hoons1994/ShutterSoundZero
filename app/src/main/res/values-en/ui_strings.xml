@@ -156,6 +156,14 @@
     <string name="report_description_count">Characters: %1$d / %2$d</string>
     <string name="report_description_full">Character limit reached.</string>
     <string name="report_example">For example, I lost the connection when reapplying mute after an update.</string>
+    <string name="report_language">Report and email language</string>
+    <string name="report_language_app">App language</string>
+    <string name="report_language_korean">Korean</string>
+    <string name="report_language_hint">Your description and log entries stay as written. If you change the language, save the .txt file again.</string>
+    <string name="report_save_txt">Save diagnostic report (.txt)</string>
+    <string name="report_writing">Saving the report…</string>
+    <string name="report_file_saved">Diagnostic report saved.</string>
+    <string name="report_save_failed">Could not save the file. Check the destination and try again.</string>
     <string name="report_preview">Diagnostic report included in the email</string>
     <string name="report_reload_failed">Could not reload the diagnostics.</string>
     <string name="report_logs_deleted">Diagnostic log deleted.</string>

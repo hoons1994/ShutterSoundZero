@@ -50,7 +50,7 @@ internal fun MainNavigation(
   val settingsGuideTarget by cameraSettingsViewModel.guideTarget.collectAsState()
   val diagnostics = diagnosticPreviewViewModel()
   val initialEntries = remember {
-    if (diagnostics.report != null || cameraSettingsViewModel.guideTarget.value != null ||
+    if (diagnostics.report != null || diagnostics.isPreparingReport || cameraSettingsViewModel.guideTarget.value != null ||
       shouldRestoreSettings(cameraSettingsViewModel.permissionRecovery.value)) {
       arrayOf<NavKey>(Main, Settings)
     } else arrayOf<NavKey>(Main)

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="side_by_side_name" translatable="false">ShutterSoundZero Debug</string>
+    <string name="side_by_side_tile" translatable="false">SSZ Debug</string>
+    <string name="adb_device_name" translatable="false">ShutterSoundZero-Debug</string>
+    <string name="app_name">@string/side_by_side_name</string>
+    <string name="tile_name">@string/side_by_side_tile</string>
+</resources>
