@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
+import io.github.hoons1994.shuttersoundzero.R
 import io.github.hoons1994.shuttersoundzero.testing.localizedTestContext
 import java.util.Locale
 import io.github.hoons1994.shuttersoundzero.logging.DiagnosticLogger
@@ -19,8 +20,8 @@ class DiagnosticReportInstrumentedTest {
     private val context = localizedTestContext(Locale.KOREAN)
     private val time = ZonedDateTime.parse("2026-11-01T21:30:15+09:00[Asia/Seoul]")
 
-    @Test fun localizedDraftsPreserveReviewedEventsTimestampAndDescription() = runBlocking {
-        val events = (0..204).map { "$it | ADB_CONNECT | SUCCESS | &=+" }
+    @Test fun localizedDraftsPreserveSubjectDescriptionAndAttachmentReminder() = runBlocking {
+        val events = (0..204).map { "$it | ADB_CONNECT | SUCCESS | &=+ 日本語 😀  " }
         val description = "  한글・日本語 & + ? # %\nSecond line  "
         for ((locale, heading) in listOf(
             Locale.KOREAN to "ShutterSoundZero 오류 진단 정보",
@@ -28,27 +29,50 @@ class DiagnosticReportInstrumentedTest {
             Locale.ENGLISH to "ShutterSoundZero diagnostic report"
         )) {
             val localized = localizedTestContext(locale)
-            val report = DiagnosticReportBuilder.build(localized, { Result.success(events) }, { time })
+            var reads = 0
+            var timestamps = 0
+            val report = DiagnosticReportBuilder.build(
+                localized,
+                readEvents = { reads++; Result.success(events) },
+                now = { timestamps++; time }
+            )
+            assertEquals(1, reads)
+            assertEquals(1, timestamps)
             assertEquals(heading, report.diagnosticText.lineSequence().first())
             assertTrue(report.diagnosticText.contains("2026-11-01T21:30:15+09:00 [Asia/Seoul]"))
             assertTrue(report.diagnosticText.contains("WRITE_SECURE_SETTINGS:"))
             assertEquals(events.takeLast(100), report.diagnosticText.lines().filter { "| ADB_CONNECT |" in it })
 
-            val draft = DiagnosticEmail.intent(localized, report, description)
-            assertEquals(Intent.ACTION_SENDTO, draft.action)
-            val uri = requireNotNull(draft.data)
-            assertEquals("mailto", uri.scheme)
-            val address = uri.encodedSchemeSpecificPart.substringBefore('?')
-            assertEquals(DiagnosticReportBuilder.SUPPORT_EMAIL, Uri.decode(address))
-            val fields = uri.encodedSchemeSpecificPart.substringAfter('?').split('&').associate {
-                Uri.decode(it.substringBefore('=')) to Uri.decode(it.substringAfter('='))
+            if (locale == Locale.KOREAN) {
+                assertNull(report.korean)
+            } else {
+                val korean = requireNotNull(report.korean)
+                assertEquals("ko", korean.languageTags)
+                assertTrue(korean.subject.startsWith("ShutterSoundZero 오류 신고 - v"))
+                assertTrue(korean.diagnosticText.startsWith(context.getString(R.string.diag_title)))
+                assertTrue(korean.diagnosticText.contains(context.getString(R.string.diag_included, 200, 100)))
+                assertTrue(korean.diagnosticText.contains("2026-11-01T21:30:15+09:00 [Asia/Seoul]"))
+                assertEquals(events.takeLast(100), korean.diagnosticText.lines().filter { "| ADB_CONNECT |" in it })
+                assertEquals(heading, localized.getString(R.string.diag_title))
             }
-            assertEquals(setOf("subject", "body"), fields.keys)
-            assertEquals(report.subject, fields["subject"])
-            assertTrue(fields.getValue("body").endsWith("$description\n\n${report.diagnosticText}\n"))
-            val otherLocale = if (locale == Locale.ENGLISH) Locale.JAPANESE else Locale.ENGLISH
-            val afterSwitch = DiagnosticEmail.intent(localizedTestContext(otherLocale), report, description)
-            assertEquals("An open draft must keep its original language", draft.data, afterSwitch.data)
+            for (selected in listOfNotNull(report, report.korean)) {
+                val expected = if (selected === report) localized else context
+                val draft = DiagnosticEmail.intent(localized, selected, description)
+                assertEquals(Intent.ACTION_SENDTO, draft.action)
+                val uri = requireNotNull(draft.data)
+                assertEquals("mailto", uri.scheme)
+                val address = uri.encodedSchemeSpecificPart.substringBefore('?')
+                assertEquals(DiagnosticReportBuilder.SUPPORT_EMAIL, Uri.decode(address))
+                val fields = uri.encodedSchemeSpecificPart.substringAfter('?').split('&').associate {
+                    Uri.decode(it.substringBefore('=')) to Uri.decode(it.substringAfter('='))
+                }
+                assertEquals(setOf("subject", "body"), fields.keys)
+                assertEquals(selected.subject, fields["subject"])
+                assertEquals("$description\n\n" + expected.getString(R.string.diag_attach_txt), fields["body"])
+                val otherLocale = if (locale == Locale.ENGLISH) Locale.JAPANESE else Locale.ENGLISH
+                val afterSwitch = DiagnosticEmail.intent(localizedTestContext(otherLocale), selected, description)
+                assertEquals("An open draft must keep its original language", draft.data, afterSwitch.data)
+            }
         }
     }
 
@@ -96,12 +120,18 @@ class DiagnosticReportInstrumentedTest {
         }
     }
 
-    @Test fun largestReportAndUnicodeDescriptionSurviveMailtoEncodingWithoutChangingSnapshot() = runBlocking {
+    @Test fun largePreviewStaysOutOfMailtoWhileUnicodeDescriptionSurvivesEncoding() = runBlocking {
         val events = (0..249).map { "$it | " + "가&+?#%=😀".repeat(100) }
-        val report = DiagnosticReportBuilder.build(context, { Result.success(events) }, { time })
-        assertTrue(report.diagnosticText.length <= DiagnosticReportBuilder.MAX_DIAGNOSTIC_CHARS)
+        val japanese = localizedTestContext(Locale.JAPANESE)
+        val appReport = DiagnosticReportBuilder.build(japanese, { Result.success(events) }, { time })
+        val report = requireNotNull(appReport.korean)
+        val expectedEvents = DiagnosticLogger.trimForStorage(events).takeLast(DiagnosticReportBuilder.MAX_EMAIL_EVENTS)
+        for (variant in listOf(appReport, report)) {
+            assertTrue(variant.diagnosticText.length <= DiagnosticReportBuilder.MAX_DIAGNOSTIC_CHARS)
+            assertEquals(expectedEvents, variant.diagnosticText.lines().filter { " | " in it })
+        }
         val description = "  한글 & + ? # % = 😀\n다음 줄  "
-        val intent = DiagnosticEmail.intent(context, report, description)
+        val intent = DiagnosticEmail.intent(japanese, report, description)
         assertEquals(Intent.ACTION_SENDTO, intent.action)
         assertEquals("mailto", intent.data!!.scheme)
         val parts = intent.data!!.encodedSchemeSpecificPart.substringAfter('?').split('&').associate {
@@ -110,8 +140,8 @@ class DiagnosticReportInstrumentedTest {
         }
         assertEquals(setOf("subject", "body"), parts.keys)
         assertEquals(report.subject, parts["subject"])
-        assertEquals(DiagnosticEmail.body(report, description, context::getString), parts["body"])
+        assertEquals("$description\n\n" + context.getString(R.string.diag_attach_txt), parts["body"])
         assertFalse(intent.hasExtra(Intent.EXTRA_STREAM))
-        assertTrue(parts.getValue("body").endsWith(report.diagnosticText + "\n"))
+        assertFalse(parts.getValue("body").contains(report.diagnosticText.lineSequence().first()))
     }
 }

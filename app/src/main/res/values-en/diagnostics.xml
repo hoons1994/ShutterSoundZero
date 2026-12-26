@@ -35,7 +35,5 @@
     <string name="diag_stream">System stream muted: %1$s</string>
     <string name="diag_fixed">Volume fixed: %1$s</string>
     <string name="diag_dnd">Do not disturb: %1$s</string>
-    <string name="diag_intro">I encountered a problem using ShutterSoundZero. Here is my diagnostic report.</string>
-    <string name="diag_description">[User description]</string>
-    <string name="diag_none">No description provided</string>
+    <string name="diag_attach_txt">Please attach the diagnostic report (.txt) you saved.</string>
 </resources>
