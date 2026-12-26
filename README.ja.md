@@ -54,3 +54,9 @@ ShutterSoundZeroは、Galaxyの標準カメラで**シャッター音を強制�
 アプリの起動時にGitHubの最新正式版を確認し、新しいバージョンがあればホームに案内を表示します。案内からそのバージョンのリリースページを開けます。同じ起動中に画面を切り替えるたびに自動確認を繰り返すことや、アプリを閉じている間の定期確認はありません。
 
 設定のアプリ更新項目から手動でも確認できます。自動確認に失敗してもホームにエラーのポップアップは表示しません。設定から再度確認するか、GitHub Releasesを直接開いてください。アプリ内でAPKをダウンロード・インストールすることはなく、更新は利用者が行います。
+
+## 正式版と併用するデバッグビルド
+
+`./gradlew :app:assembleDebugSideBySide` を実行します。Windows では `.\gradlew.bat :app:assembleDebugSideBySide` を使います。`app/build/outputs/apk/debugSideBySide/` に生成される APK はデバッグ署名で、パッケージ ID は `io.github.hoons1994.shuttersoundzero.debug` です。アプリ名は **ShutterSoundZero Debug**、クイック設定のタイル名は **SSZ Debug** です。通常の `debug` は正式版と同じパッケージ ID を使うため、正式版と同時にインストールできません。
+
+権限、アプリデータ、ADB キーはアプリごとに管理されます。新規ペアリング時の名前は `ShutterSoundZero-Debug` です。同じ Android ユーザーのシャッター音とシステム音量は両方のアプリで共有されます。開発者向けオプションとワイヤレスデバッグは端末全体の設定です。一方のアプリでワイヤレスデバッグをオフにすると、もう一方の接続も切れることがあります。

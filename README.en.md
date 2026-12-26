@@ -55,3 +55,9 @@ Android or One UI may suppress repeated heads-up pop-ups. Check the notification
 When the app opens, it checks GitHub for the latest stable release. If a newer version is available, a notice on the home screen links to that release. Navigating between screens in the same session does not repeat the automatic check, and the app does not periodically check while closed.
 
 You can also check manually under **App updates** in Settings. An automatic check failure does not show an error pop-up on the home screen; retry from Settings or open GitHub Releases directly. The app does not download or install APKs. You choose when to download and install an update.
+
+## Testing alongside the release app
+
+Run `./gradlew :app:assembleDebugSideBySide` (Windows: `.\gradlew.bat :app:assembleDebugSideBySide`). The APK in `app/build/outputs/apk/debugSideBySide/` uses the debug signing key and the package ID `io.github.hoons1994.shuttersoundzero.debug`. Look for **ShutterSoundZero Debug** and the **SSZ Debug** tile. The ordinary `debug` build shares the release package ID and cannot be installed alongside it.
+
+The separate app has its own permissions, data and ADB keys. It uses `ShutterSoundZero-Debug` for new pairings. Both apps affect the same camera shutter and volume settings for the Android user. Developer options and wireless debugging are device-wide, so disabling wireless debugging in one app can interrupt the other.

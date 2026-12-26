@@ -164,6 +164,20 @@ pm grant --user <user-id> <package-name> android.permission.WRITE_SECURE_SETTING
 
 촬영 가능 여부와 셔터음 관련 규정은 국가·지역·장소에 따라 다를 수 있습니다. 불법 촬영, 사생활 침해 또는 촬영이 금지된 장소에서의 사용을 위한 앱이 아닙니다. 사용자는 해당 지역의 법률과 시설 규정을 확인하고 준수해야 합니다.
 
+## 정식 앱과 함께 쓰는 디버그 빌드
+
+정식 앱을 유지하면서 테스트하려면 `./gradlew :app:assembleDebugSideBySide`를 실행하세요. Windows에서는 `.\gradlew.bat :app:assembleDebugSideBySide`를 사용합니다. APK는 `app/build/outputs/apk/debugSideBySide/`에 생성됩니다.
+
+| 변형 | 패키지 ID | 구분 |
+| --- | --- | --- |
+| `release` | `io.github.hoons1994.shuttersoundzero` | 정식 서명 |
+| `debug` | `io.github.hoons1994.shuttersoundzero` | 디버그 서명. 정식 앱과 동시에 설치할 수 없습니다. |
+| `debugSideBySide` | `io.github.hoons1994.shuttersoundzero.debug` | 디버그 서명. 앱 이름은 **ShutterSoundZero Debug**, 빠른 설정 타일은 **SSZ Debug**입니다. |
+
+별도 앱은 권한, 앱 데이터, ADB 키를 따로 관리합니다. 새로 페어링할 때 보내는 이름은 `ShutterSoundZero-Debug`입니다. 같은 Android 사용자에서 카메라 셔터음 설정과 시스템 음량은 공유되며, 개발자 옵션과 무선 디버깅도 기기 전체에 영향을 줍니다. 한 앱에서 설정을 복원하거나 무선 디버깅을 끄면 다른 앱의 동작도 달라질 수 있습니다.
+
+별도 변형의 권한 명령과 인증 대상은 기기 없이 `./gradlew :app:testDebugSideBySideUnitTest --tests "*AdbShellCommandsTest" --tests "*AdbShellIdentityTest"`로 검사할 수 있습니다.
+
 ## 📄 라이선스
 
 이 프로젝트는 GNU General Public License v3.0으로 배포됩니다. 자세한 내용은 [LICENSE](LICENSE)을 확인해 주세요.

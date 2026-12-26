@@ -6,6 +6,7 @@
     <string name="app_theme_light">라이트 모드</string>
     <string name="app_theme_dark">다크 모드</string>
     <string name="app_name">셔터사운드 제로</string>
+    <string name="adb_device_name" translatable="false">ShutterSoundZero</string>
     <string name="tile_name">셔터사운드 제로</string>
     <string name="tile_muted">셔터사운드 제로 켜짐</string>
     <string name="tile_unmuted">셔터사운드 제로 꺼짐</string>

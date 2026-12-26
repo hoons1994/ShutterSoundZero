@@ -6,6 +6,19 @@ import org.junit.Test
 
 class AdbShellCommandsTest {
     @Test
+    fun `side by side grants and revocations keep the package suffix and Android user`() {
+        val packageName = "io.github.hoons1994.shuttersoundzero.debug"
+        assertEquals(
+            "pm grant --user 10 $packageName android.permission.WRITE_SECURE_SETTINGS",
+            AdbShellCommands.grantWriteSecureSettings(packageName, 10)
+        )
+        assertEquals(
+            "pm revoke --user 10 $packageName android.permission.WRITE_SECURE_SETTINGS",
+            AdbShellCommands.revokeWriteSecureSettings(packageName, 10)
+        )
+    }
+
+    @Test
     fun `grant targets the app Android user`() {
         assertEquals(
             "pm grant --user 10 io.github.hoons1994.shuttersoundzero android.permission.WRITE_SECURE_SETTINGS",
