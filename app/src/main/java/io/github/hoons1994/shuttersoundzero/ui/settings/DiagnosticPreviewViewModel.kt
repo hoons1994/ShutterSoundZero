@@ -77,7 +77,8 @@ internal class DiagnosticPreviewViewModel(private val state: SavedStateHandle) :
     }
 
     fun showReport(value: Report?) {
-        if (saveState == ReportSaveState.WRITING) return
+        // A deletion in another Activity can invalidate the preview while its TXT is being written.
+        if (saveState == ReportSaveState.WRITING && report != null) return
         previewRevision++
         reportRevision = logRevision
         val restoreKorean = (isPreparingReport && savedChoice.value == true) || (isClearing && useKorean)
@@ -99,14 +100,17 @@ internal class DiagnosticPreviewViewModel(private val state: SavedStateHandle) :
     }
 
     suspend fun loadReport(build: suspend () -> Report) {
-        val request = ++previewRevision
+        loadReport(++previewRevision, build)
+    }
+
+    private suspend fun loadReport(request: Long, build: suspend () -> Report) {
         val revision = logRevision
         val loaded = build()
         if (previewRevision == request) showReport(loaded.takeIf { revision == logRevision })
     }
 
     fun leaveSettings() {
-        if (saveState == ReportSaveState.WRITING) return
+        if (saveState == ReportSaveState.WRITING && report != null) return
         showReport(null)
         updateDescription("")
     }
@@ -133,6 +137,7 @@ internal class DiagnosticPreviewViewModel(private val state: SavedStateHandle) :
             return
         }
         saveState = ReportSaveState.WRITING
+        val writeKey = pickerKey
         viewModelScope.launch {
             try {
                 withContext(io) {
@@ -142,12 +147,12 @@ internal class DiagnosticPreviewViewModel(private val state: SavedStateHandle) :
                     val stream = open() ?: throw IOException("No output stream")
                     stream.use { it.write(bytes) }
                 }
-                saveState = ReportSaveState.SAVED
+                if (pickerKey == writeKey) saveState = ReportSaveState.SAVED
             } catch (error: CancellationException) {
-                saveState = ReportSaveState.IDLE
+                if (pickerKey == writeKey) saveState = ReportSaveState.IDLE
                 throw error
             } catch (_: Exception) {
-                saveState = ReportSaveState.FAILED
+                if (pickerKey == writeKey) saveState = ReportSaveState.FAILED
             }
         }
     }
@@ -175,7 +180,8 @@ internal class DiagnosticPreviewViewModel(private val state: SavedStateHandle) :
                         removed
                     }
                 } ?: return@launch
-                if (previewRevision == revision) loadReport(rebuild)
+                // Deletion and reload share one request, including the failure path below.
+                if (previewRevision == revision) loadReport(revision, rebuild)
                 notify(if (deleted) R.string.report_logs_deleted else R.string.report_no_logs)
             } catch (error: CancellationException) {
                 if (previewRevision == revision) showReport(null)

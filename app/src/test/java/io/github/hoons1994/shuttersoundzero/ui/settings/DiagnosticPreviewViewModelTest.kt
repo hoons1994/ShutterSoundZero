@@ -50,6 +50,40 @@ class DiagnosticPreviewViewModelTest {
         assertSame(fresh, deleting.report)
     }
 
+    @Test fun failedReloadAfterDeletionDoesNotReopenThePreviewOnRecreation() = runTest(dispatcher) {
+        val state = SavedStateHandle()
+        val model = DiagnosticPreviewViewModel(state)
+        model.showReport(Report("Issue", "old", "en", Report("신고", "이전", "ko")))
+        model.selectKorean(true)
+        model.updateDescription("draft")
+        model.clearLog({ Result.success(true) }, { throw IOException() }, {})
+        runCurrent()
+        assertNull(model.report)
+        val restored = DiagnosticPreviewViewModel(state)
+        assertFalse(restored.isPreparingReport)
+        assertEquals("draft", restored.description.value)
+    }
+
+    @Test fun invalidatedWriteCannotBlockOrMarkANewPreviewAsSaved() = runTest(dispatcher) {
+        val model = preview()
+        val output = ByteArrayOutputStream()
+        val key = model.pickerKey
+        model.chooseDocument(key) {}
+        model.finishDocument(key, dispatcher) { output }
+        preview().clearLog({ Result.success(true) }, { Report("cleared", "empty") }, {})
+        assertNull(model.report)
+        assertEquals(ReportSaveState.WRITING, model.saveState)
+
+        val fresh = Report("new", "new events")
+        model.requestReport()
+        model.loadReport { fresh }
+        runCurrent()
+        assertFalse(model.isPreparingReport)
+        assertSame(fresh, model.report)
+        assertEquals(ReportSaveState.IDLE, model.saveState)
+        assertEquals(before.diagnosticText, output.toString("UTF-8"))
+    }
+
     @Test fun leavingSettingsDiscardsLateReportAndDescription() = runTest(dispatcher) {
         val model = preview()
         val pending = CompletableDeferred<Report>()
