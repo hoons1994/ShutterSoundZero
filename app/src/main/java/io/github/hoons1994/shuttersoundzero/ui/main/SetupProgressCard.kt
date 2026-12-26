@@ -46,13 +46,19 @@ internal enum class StepVisualState {
 internal fun SetupProgressCard(
     uiState: MainUiState,
     onOpenSoftwareInfo: () -> Unit,
-    onOpenAppSettings: () -> Unit
+    onOpenAppSettings: () -> Unit,
+    pairingGuideConfirmed: Boolean
 ) {
     val context = LocalContext.current
     val issue = uiState.setupIssue
-    val developerOptionsComplete = uiState.isDeveloperOptionsEnabled
-    val wirelessComplete = developerOptionsComplete && uiState.isWirelessDebuggingEnabled != null &&
-        (uiState.isWirelessDebuggingEnabled == true || (issue != null && issue != SetupIssue.LOCAL_NETWORK_PERMISSION))
+    // Show progress for this request without changing the device settings reported by MainUiState.
+    val confirmed = pairingGuideConfirmed && uiState.pendingPairingTarget != null &&
+        uiState.isWirelessDebuggingEnabled != false
+    val developerOptionsComplete = uiState.isDeveloperOptionsEnabled || confirmed
+    val wirelessComplete = confirmed || (
+        developerOptionsComplete && uiState.isWirelessDebuggingEnabled != null &&
+            (uiState.isWirelessDebuggingEnabled == true || (issue != null && issue != SetupIssue.LOCAL_NETWORK_PERMISSION))
+        )
     val pairingComplete = uiState.pendingPairingAuthenticated ||
         (uiState.pendingPairingTarget == null && uiState.hasCscPermission) || issue == SetupIssue.CAMERA_APPLY
     val targetMuted = uiState.pendingPairingTarget ?: true
@@ -62,8 +68,8 @@ internal fun SetupProgressCard(
 
     val step1State = if (developerOptionsComplete) StepVisualState.COMPLETE else StepVisualState.CURRENT
     val step2State = when {
-        developerOptionsComplete && uiState.isWirelessDebuggingEnabled == null -> StepVisualState.ERROR
         wirelessComplete -> StepVisualState.COMPLETE
+        developerOptionsComplete && uiState.isWirelessDebuggingEnabled == null -> StepVisualState.ERROR
         developerOptionsComplete -> StepVisualState.CURRENT
         else -> StepVisualState.PENDING
     }
@@ -153,7 +159,7 @@ internal fun SetupProgressCard(
             )
             SetupStepRow(
                 number = 2,
-                title = if (uiState.isWirelessDebuggingEnabled == null) {
+                title = if (uiState.isWirelessDebuggingEnabled == null && !confirmed) {
                     stringResource(R.string.wireless_debugging_state_unknown_title)
                 } else stringResource(R.string.wireless_enable),
                 subtitle = if (uiState.isWirelessDebuggingEnabled == null) {

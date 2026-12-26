@@ -87,14 +87,14 @@
     <string name="pairing_state_identity_failed">接続用の認証情報を準備できませんでした</string>
     <string name="pairing_state_tls_failed">安全な接続を確立できませんでした</string>
     <string name="pairing_state_authentication_failed">ペア設定コードを認証できませんでした</string>
-    <string name="pairing_help_identity">端末の日時を確認して「初期設定を開始」をもう一度タップしてください。認証情報のエラーが続く場合は、アプリの設定で「接続情報をリセット」を選び、新しいコードで接続してください。解決しない場合はアプリから診断情報をお送りください。</string>
+    <string name="pairing_help_identity">端末の日時を確認してアプリに戻り、ホーム画面の案内に沿って再試行してください。認証情報のエラーが続く場合は、アプリの設定で「接続情報をリセット」を選び、新しいコードで接続してください。解決しない場合はアプリから診断情報をお送りください。</string>
     <string name="pairing_help_tls">端末の日時を確認し、ワイヤレスデバッグを一度オフにしてからオンに戻してください。それでも接続できない場合はアプリから診断情報をお送りください。</string>
     <string name="pairing_help_authentication">ペア設定画面を開き直して、新しい6桁のコードを入力してください。コードを送るまで画面は閉じないでください。</string>
     <string name="pairing_state_timeout">端末からの応答がタイムアウトしました</string>
     <string name="pairing_state_error">端末の接続中に問題が発生しました</string>
     <string name="pairing_help_local_network">アプリの権限設定で付近のデバイスへのアクセスを許可し、アプリに戻って初期設定を続けてください。機種によってはローカルネットワークの権限として表示されます。</string>
     <string name="pairing_help_discovery">接続先を検索しています。Wi-Fiとワイヤレスデバッグを確認し、ペア設定コードの画面を開いてください。接続先が見つかったら、通知の「コードを入力」から現在の6桁のコードを再入力してください。</string>
-    <string name="pairing_help_discovery_restart">Wi-Fiとワイヤレスデバッグを確認してください。通知をタップしてアプリに戻り、「初期設定を開始」をもう一度タップしてください。</string>
+    <string name="pairing_help_discovery_restart">Wi-Fiとワイヤレスデバッグを確認してください。通知をタップしてアプリに戻り、ホーム画面の案内に沿って再試行してください。</string>
     <string name="pairing_help_invalid_code">画面の6桁の数字を確認し、新しいコードが表示されたらそのコードを入力してください。</string>
     <string name="pairing_help_connection">ペア設定画面が閉じたか、接続情報が変わった可能性があります。画面を開き直し、新しい6桁のコードでお試しください。</string>
     <string name="pairing_help_timeout">Wi-Fiとワイヤレスデバッグを確認し、ペア設定画面を開き直して新しいコードでお試しください。</string>

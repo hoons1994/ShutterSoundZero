@@ -52,12 +52,20 @@ internal class CameraSettingsOperationViewModel(
     val uiState = _uiState.asStateFlow()
     val permissionRecovery = savedStateHandle.getStateFlow<SettingsPermissionRecovery?>(PERMISSION_RECOVERY, null)
     val guideTarget = savedStateHandle.getStateFlow<Boolean?>(GUIDE_TARGET, null)
+    val developerConfirmedTarget = savedStateHandle.getStateFlow<Boolean?>(DEVELOPER_CONFIRMED_TARGET, null)
 
-    fun showSetupGuide(targetMuted: Boolean) {
+    fun showSetupGuide(targetMuted: Boolean, developerConfirmed: Boolean = false) {
+        savedStateHandle[PERMISSION_RECOVERY] = null
+        savedStateHandle[DEVELOPER_CONFIRMED_TARGET] = targetMuted.takeIf { developerConfirmed }
         savedStateHandle[GUIDE_TARGET] = targetMuted
     }
 
+    fun confirmDeveloperOptions() {
+        guideTarget.value?.let { savedStateHandle[DEVELOPER_CONFIRMED_TARGET] = it }
+    }
+
     fun dismissSetupGuide() {
+        savedStateHandle[DEVELOPER_CONFIRMED_TARGET] = null
         savedStateHandle[GUIDE_TARGET] = null
     }
 
@@ -65,7 +73,13 @@ internal class CameraSettingsOperationViewModel(
 
     fun isWirelessDebuggingEnabled(context: Context) = wirelessDebuggingState(context)
 
-    fun preparePermissionRecovery(action: CameraAction) {
+    fun preparePermissionRecovery(
+        action: CameraAction,
+        confirmedTarget: Boolean? = developerConfirmedTarget.value
+    ) {
+        // Hide the guide without discarding a confirmation for this specific action.
+        savedStateHandle[GUIDE_TARGET] = null
+        savedStateHandle[DEVELOPER_CONFIRMED_TARGET] = confirmedTarget?.takeIf { it == (action == CameraAction.REAPPLY) }
         savedStateHandle[PERMISSION_RECOVERY] = when (action) {
             CameraAction.REAPPLY -> SettingsPermissionRecovery.WAITING_REAPPLY
             CameraAction.RESTORE -> SettingsPermissionRecovery.WAITING_RESTORE
@@ -90,15 +104,17 @@ internal class CameraSettingsOperationViewModel(
             else -> return null
         }
         // Consume before starting an operation so multiple resume callbacks cannot repeat it.
-        cancelPermissionRecovery()
+        savedStateHandle[PERMISSION_RECOVERY] = null
         return action
     }
 
     fun requireRestoreConfirmation() {
+        savedStateHandle[GUIDE_TARGET] = null
         savedStateHandle[PERMISSION_RECOVERY] = SettingsPermissionRecovery.CONFIRM_RESTORE
     }
 
     fun cancelPermissionRecovery() {
+        savedStateHandle[DEVELOPER_CONFIRMED_TARGET] = null
         // Assign null rather than removing the key: existing StateFlow collectors stay attached.
         savedStateHandle[PERMISSION_RECOVERY] = null
     }
@@ -167,6 +183,7 @@ internal class CameraSettingsOperationViewModel(
 
     private companion object {
         const val GUIDE_TARGET = "settingsSetupGuideTarget"
+        const val DEVELOPER_CONFIRMED_TARGET = "settingsDeveloperConfirmedTarget"
         const val PERMISSION_RECOVERY = "settingsPermissionRecovery"
     }
 }

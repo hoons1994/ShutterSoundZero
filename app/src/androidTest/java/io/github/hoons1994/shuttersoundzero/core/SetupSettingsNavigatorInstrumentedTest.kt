@@ -7,9 +7,12 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.hoons1994.shuttersoundzero.AppDependencies
 import io.github.hoons1994.shuttersoundzero.R
 import io.github.hoons1994.shuttersoundzero.data.PreferencesRepository
 import io.github.hoons1994.shuttersoundzero.data.SetupIssue
@@ -20,6 +23,12 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class SetupSettingsNavigatorInstrumentedTest {
+    private fun readyViewModel() = MainScreenViewModel(
+        application, AppDependencies.changeCameraMute(application), AppDependencies.cameraSettings(application),
+        developerOptionsState = { true }, wirelessDebuggingState = { true }, wifiConnected = { true },
+        savedStateHandle = androidx.lifecycle.SavedStateHandle()
+    )
+
     @Test fun homeApplyRetryPreservesSavedEndpointAndDoesNotAskForAnotherCode() {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             val prefs = PreferencesRepository.getInstance(application)
@@ -27,7 +36,7 @@ class SetupSettingsNavigatorInstrumentedTest {
             val savedIssue = prefs.lastSetupIssue
             val request = prefs.beginPairingSetup(true)
             try {
-                val viewModel = MainScreenViewModel(application, androidx.lifecycle.SavedStateHandle())
+                val viewModel = readyViewModel()
                 prefs.recordPairingAuthenticated(request.revision)
                 prefs.lastConnectPort = 43210
                 prefs.lastSetupIssue = SetupIssue.CAMERA_APPLY
@@ -57,6 +66,21 @@ class SetupSettingsNavigatorInstrumentedTest {
     }
 
     private val application: Application get() = ApplicationProvider.getApplicationContext()
+
+    @Test fun wifiSettingsUsesTheActivityTaskAndReportsLaunchFailure() {
+        ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val context = RecordingContext(activity, failures = 0)
+                assertTrue(SetupSettingsNavigator.openWifiSettings(context).isSuccess)
+                val intent = context.attempts.single()
+                assertEquals(Settings.ACTION_WIFI_SETTINGS, intent.action)
+                assertEquals(0, intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        }
+        val context = RecordingContext(application, failures = 1)
+        assertTrue(SetupSettingsNavigator.openWifiSettings(context).isFailure)
+        assertTrue(context.attempts.single().flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+    }
 
     @Test fun primarySettingsLaunchKeepsItsIntentAndDoesNotRetry() {
         val context = RecordingContext(application, failures = 0)
@@ -98,7 +122,7 @@ class SetupSettingsNavigatorInstrumentedTest {
             val request = prefs.beginPairingSetup(true)
             try {
                 val context = RecordingContext(application, failures)
-                val viewModel = MainScreenViewModel(application, androidx.lifecycle.SavedStateHandle())
+                val viewModel = readyViewModel()
                 prefs.lastConnectPort = 43210
                 prefs.lastSetupIssue = SetupIssue.PAIRING_DISCOVERY
                 viewModel.startNotificationPairing(context)

@@ -21,8 +21,8 @@ Tap the update notification, Reapply on the home screen, or the reapply action i
 ## Initial setup
 
 1. Connect to Wi-Fi and open the app. On Android 13 or later, allow notifications so you can enter the pairing code. On Android 17 or later, allow local network access when prompted.
-2. Tap **Start initial setup**. If Developer options are off, follow the dialog: open About phone → Software information and tap Build number seven times. Complete the screen lock check if asked, then return to the app.
-3. Follow the next dialog to enable Wireless debugging, then return to the app. Tap **Start connection guide** and open the option to pair using a code. Leave the six-digit code visible.
+2. Tap **Start initial setup**. If Developer options are off, follow the dialog: open About phone → Software information and tap Build number seven times. Complete the screen lock check if asked, then return to the app. If this step repeats, check that Developer options are on in your phone settings, then tap **Developer options are already on**.
+3. If prompted, tap **Open Wi-Fi settings**, connect to Wi-Fi and return to the app. Enable Wireless debugging and return to the app. If **Wireless debugging is on · Next** appears, check that debugging is on before tapping it. Tap **Start connection guide** and open the option to pair using a code. Leave the six-digit code visible.
 4. In the ShutterSoundZero notification, tap **Enter code** and enter the six digits. If the code changes, use the new one. After connecting, the app obtains permission to change the setting, disables forced shutter sound, and tries to turn wireless debugging off. If debugging stays on, turn it off yourself.
 
 ## Reapply or restore the camera setting
@@ -33,9 +33,9 @@ If a software update resets the camera setting, choose **Settings → Camera set
 
 ## Troubleshooting
 
-- **No code entry notification:** Allow app notifications and check the **Initial setup** notification channel, then tap **Continue pairing** on the home screen while waiting for a code. If the code is hard to enter from brief pop-ups, try detailed pop-ups for ShutterSoundZero.
+- **No code entry notification:** Allow app notifications and check the **Initial setup** notification channel, then tap **Continue pairing** on the home screen while waiting for a code. Keep the code window open, swipe down and expand the ShutterSoundZero notification to enter the code. If **Open notification settings** appears below step 3 on the home screen, tap it to check the settings.
 - **Wireless debugging is blocked:** Check Wi-Fi and the security settings on your phone. If you temporarily disable Auto Blocker, turn wireless debugging off and re-enable Auto Blocker when finished.
-- **The code was accepted but setup failed:** Keep Wi-Fi and wireless debugging on and tap **Retry connection and setup**. If an old pairing has expired, use **Reconnect with a six-digit code** in the connection error dialog.
+- **The code was accepted but setup failed:** Keep Wi-Fi and wireless debugging on and tap **Retry connection and setup**. If an old pairing has expired, choose **Reconnect with a six-digit code** in the connection error dialog or under **Settings → Camera settings**.
 - **Credential errors keep returning:** Check your phone’s date and time first. If reconnecting does not help, **Reset connection credentials** creates a new ADB key when you start pairing. You will need a new six-digit code.
 - **The shutter still sounds:** Check the phone’s sound mode and system volume, then try the default camera. In Sound mode, zero system volume can also make the shutter inaudible.
 - **Send a report:** In Settings, open **Still having trouble?** Describe what happened and review **Diagnostics to send**. **Send by email** opens a draft containing your description and that report. Review it in your email app before sending. Leave pairing codes and personal information out of your description.

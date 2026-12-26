@@ -7,8 +7,10 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.Lifecycle
 import io.github.hoons1994.shuttersoundzero.R
 import io.github.hoons1994.shuttersoundzero.testing.targetString
+import java.util.concurrent.atomic.AtomicBoolean
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -18,12 +20,15 @@ class SetupGuideDialogTest {
 
     @Test fun reapplyingAfterAnUpdateGuidesEachStepWithoutReinstallingOrPairingAgain() {
         val developer = mutableStateOf(false)
+        val wifi = AtomicBoolean(false)
         val wireless = mutableStateOf<Boolean?>(false)
         var phoneInfoOpens = 0
+        var wifiOpens = 0
         var wirelessOpens = 0
         var applies = 0
         rule.setContent {
             SetupGuideDialog(developer.value, wireless.value, pairingRequired = false, targetMuted = true,
+                wifiConnected = rememberGuideWifiConnected { wifi.get() }, onOpenWifiSettings = { wifiOpens++ },
                 onOpenSoftwareInfo = { phoneInfoOpens++ }, onOpenWirelessDebugging = { wirelessOpens++ },
                 onContinue = { applies++ }, onDismiss = {})
         }
@@ -34,9 +39,26 @@ class SetupGuideDialogTest {
             assertEquals(0, applies)
             developer.value = true
         }
+        rule.onNodeWithText(targetString(R.string.wifi_open)).performClick()
+        val scenario = rule.activityRule.scenario
+        scenario.moveToState(Lifecycle.State.STARTED)
+        scenario.moveToState(Lifecycle.State.RESUMED)
+        rule.onNodeWithText(targetString(R.string.wifi_needed)).assertIsDisplayed()
+        rule.onNodeWithText(targetString(R.string.action_later)).assertIsDisplayed()
+        rule.onNodeWithText(targetString(R.string.wireless_enable)).assertDoesNotExist()
+        rule.runOnIdle {
+            assertEquals(1, wifiOpens)
+            assertEquals(0, wirelessOpens)
+            assertEquals(0, applies)
+        }
+        rule.onNodeWithText(targetString(R.string.wifi_open)).performClick()
+        scenario.moveToState(Lifecycle.State.STARTED)
+        wifi.set(true)
+        scenario.moveToState(Lifecycle.State.RESUMED)
         rule.onNodeWithText(targetString(R.string.guide_wireless_title)).assertIsDisplayed()
         rule.onNodeWithText(targetString(R.string.wireless_enable)).performClick()
         rule.runOnIdle {
+            assertEquals(2, wifiOpens)
             assertEquals(1, wirelessOpens)
             wireless.value = true
         }
@@ -51,6 +73,7 @@ class SetupGuideDialogTest {
         val developer = mutableStateOf(true)
         rule.setContent {
             SetupGuideDialog(developer.value, false, pairingRequired = true, targetMuted = false,
+                wifiConnected = true, onOpenWifiSettings = {},
                 onOpenSoftwareInfo = {}, onOpenWirelessDebugging = {}, onContinue = {}, onDismiss = {})
         }
         rule.onNodeWithText(targetString(R.string.guide_wireless_title)).assertExists()
@@ -60,9 +83,11 @@ class SetupGuideDialogTest {
     }
 
     @Test fun unreadableWirelessSettingOffersAnExplicitNextStepAndCanBeDeferred() {
+        val wifi = mutableStateOf(true)
         var dismissals = 0
         rule.setContent {
             SetupGuideDialog(true, null, pairingRequired = true, targetMuted = false,
+                wifiConnected = wifi.value, onOpenWifiSettings = {},
                 onOpenSoftwareInfo = {}, onOpenWirelessDebugging = {}, onContinue = {},
                 onDismiss = { dismissals++ })
         }
@@ -70,6 +95,9 @@ class SetupGuideDialogTest {
         rule.onNodeWithText(targetString(R.string.guide_wireless_confirmed)).performScrollTo().performClick()
         rule.onNodeWithText(targetString(R.string.guide_pairing_title)).assertExists()
         rule.onNodeWithText(targetString(R.string.guide_start_pairing)).assertIsDisplayed()
+        rule.runOnIdle { wifi.value = false }
+        rule.onNodeWithText(targetString(R.string.wifi_open)).assertIsDisplayed()
+        rule.onNodeWithText(targetString(R.string.guide_start_pairing)).assertDoesNotExist()
         rule.onNodeWithText(targetString(R.string.action_later)).performClick()
         rule.runOnIdle { assertEquals(1, dismissals) }
     }

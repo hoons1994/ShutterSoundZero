@@ -49,6 +49,7 @@ internal fun HomeContent(
     onOpenWirelessDebugging: () -> Unit = {},
     onRefreshCscState: () -> Unit = {},
     codePrompt: PairingCodePrompt? = null,
+    pairingGuideConfirmed: Boolean = false,
     updateNotice: @Composable () -> Unit = {}
 ) {
     val homeStatus = if (codePrompt != null && !uiState.isCscChangeInProgress) HomeStatus.SETUP_REQUIRED else resolveHomeStatus(uiState)
@@ -86,7 +87,7 @@ internal fun HomeContent(
 
         if (homeStatus == HomeStatus.SETUP_REQUIRED) {
             Spacer(modifier = Modifier.height(20.dp))
-            SetupProgressCard(uiState, onOpenSoftwareInfo, onOpenAppSettings)
+            SetupProgressCard(uiState, onOpenSoftwareInfo, onOpenAppSettings, pairingGuideConfirmed)
         }
 
         Spacer(modifier = Modifier.height(20.dp))

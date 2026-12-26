@@ -53,7 +53,6 @@ import io.github.hoons1994.shuttersoundzero.Settings
 import io.github.hoons1994.shuttersoundzero.core.CscMuteManager
 import io.github.hoons1994.shuttersoundzero.core.DeveloperOptionsManager
 import io.github.hoons1994.shuttersoundzero.core.SetupSettingsNavigator
-import io.github.hoons1994.shuttersoundzero.core.WifiConnectionStatus
 import io.github.hoons1994.shuttersoundzero.core.adb.CameraMuteFailure
 import io.github.hoons1994.shuttersoundzero.core.adb.LocalNetworkAccess
 import io.github.hoons1994.shuttersoundzero.data.SetupIssue
@@ -61,6 +60,7 @@ import io.github.hoons1994.shuttersoundzero.data.PreferencesRepository
 import io.github.hoons1994.shuttersoundzero.ui.components.CameraMuteFailureDialog
 import io.github.hoons1994.shuttersoundzero.ui.components.DeveloperDonationPromptHost
 import io.github.hoons1994.shuttersoundzero.ui.components.SetupGuideDialog
+import io.github.hoons1994.shuttersoundzero.ui.components.rememberGuideWifiConnected
 import io.github.hoons1994.shuttersoundzero.ui.notification.PairingNotificationHelper
 import io.github.hoons1994.shuttersoundzero.service.PairingForegroundService
 
@@ -90,10 +90,11 @@ fun MainScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    var wifiDialogRevision by rememberSaveable { mutableStateOf<Long?>(null) }
     var permissionRequestRevision by rememberSaveable { mutableStateOf<Long?>(null) }
     val pairingGuideRevision by viewModel.pairingGuideRevision.collectAsStateWithLifecycle()
     val reapplyGuideTarget by viewModel.cameraGuideTarget.collectAsStateWithLifecycle()
+    val developerConfirmedTarget by viewModel.developerConfirmedTarget.collectAsStateWithLifecycle()
+    val confirmedPairingRevision by viewModel.confirmedPairingRevision.collectAsStateWithLifecycle()
 
     LaunchedEffect(uiState.pendingPairingTarget, pairingGuideRevision) {
         if (pairingGuideRevision != null && pairingGuideRevision != prefs.pairingSetupRevision) {
@@ -165,8 +166,8 @@ fun MainScreen(
     }
 
     val requestPairingNotification: () -> Unit = {
-        if (!WifiConnectionStatus.isWifiConnected(context)) {
-            wifiDialogRevision = prefs.pairingSetupRevision
+        if (!viewModel.wifiConnected(context)) {
+            viewModel.showPairingGuide()
         } else if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(
@@ -221,16 +222,18 @@ fun MainScreen(
             false,
             stateObserver
         )
-        context.contentResolver.registerContentObserver(
-            DeveloperOptionsManager.wirelessDebuggingUri,
-            false,
-            stateObserver
-        )
-        context.contentResolver.registerContentObserver(
-            android.provider.Settings.Global.getUriFor(android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED),
-            false,
-            stateObserver
-        )
+        // Some settings providers restrict observation. Keep ON_RESUME as a fallback.
+        runCatching {
+            context.contentResolver.registerContentObserver(
+                DeveloperOptionsManager.wirelessDebuggingUri, false, stateObserver
+            )
+        }
+        runCatching {
+            context.contentResolver.registerContentObserver(
+                android.provider.Settings.Global.getUriFor(android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED),
+                false, stateObserver
+            )
+        }
         ContextCompat.registerReceiver(
             context,
             ringerReceiver,
@@ -291,7 +294,9 @@ fun MainScreen(
     }
 
     val setupAction: () -> Unit = {
-        if (codePrompt != null && (!uiState.isDeveloperOptionsEnabled || uiState.isWirelessDebuggingEnabled == false)) {
+        if (codePrompt != null && ((!uiState.isDeveloperOptionsEnabled && confirmedPairingRevision != codePrompt.revision) ||
+                uiState.isWirelessDebuggingEnabled == false || !viewModel.wifiConnected(context))
+        ) {
             viewModel.showPairingGuide()
         } else if (codePrompt != null) {
             if (!codePrompt.submitting && codePrompt == PairingForegroundService.codePrompt.value &&
@@ -338,7 +343,7 @@ fun MainScreen(
         prefs = prefs,
         enabled = !uiState.isCscChangeInProgress && uiState.infoMessage == null && uiState.errorMessage == null &&
             !uiState.showWirelessDebuggingCleanupHelp && !uiState.showSwitchFailureHelp &&
-            uiState.cameraMuteFailure == null && wifiDialogRevision == null &&
+            uiState.cameraMuteFailure == null &&
             pairingGuideRevision == null && reapplyGuideTarget == null
     )
 
@@ -350,6 +355,7 @@ fun MainScreen(
         HomeContent(
             updateNotice = updateNotice,
             uiState = uiState,
+            pairingGuideConfirmed = confirmedPairingRevision == prefs.pairingSetupRevision,
             onSettingsClick = { onItemClick(Settings) },
             onSetup = setupAction,
             codePrompt = codePrompt,
@@ -357,7 +363,11 @@ fun MainScreen(
             onRefreshCscState = viewModel::refreshState,
             onOpenCamera = openCamera,
             onOpenWirelessDebugging = {
-                viewModel.handleSettingsLaunch(SetupSettingsNavigator.openPairingSetupScreen(context))
+                if (viewModel.wifiConnected(context)) {
+                    viewModel.handleSettingsLaunch(SetupSettingsNavigator.openWirelessDebuggingOrDevOptions(context))
+                } else {
+                    reapplyAction()
+                }
             },
             onOpenSoftwareInfo = {
                 viewModel.handleSettingsLaunch(SetupSettingsNavigator.openSoftwareInfoSettings(context))
@@ -382,27 +392,6 @@ fun MainScreen(
                 }
             },
             modifier = Modifier.padding(innerPadding)
-        )
-    }
-
-    wifiDialogRevision?.let { revision ->
-        val cancelSetup = {
-            wifiDialogRevision = null
-            prefs.finishPairingSetup(revision)
-            viewModel.refreshState()
-        }
-        io.github.hoons1994.shuttersoundzero.ui.components.ModernPromptDialog(
-            eyebrow = stringResource(R.string.connection_check),
-            title = stringResource(R.string.wifi_needed),
-            message = stringResource(R.string.wifi_setup_message),
-            primaryLabel = stringResource(R.string.wifi_open),
-            onPrimary = {
-                wifiDialogRevision = null
-                viewModel.handleSettingsLaunch(SetupSettingsNavigator.openWifiSettings(context))
-            },
-            secondaryLabel = stringResource(R.string.camera_routine_close),
-            onSecondary = cancelSetup,
-            onDismissRequest = cancelSetup
         )
     }
 
@@ -431,7 +420,13 @@ fun MainScreen(
 
     pairingGuideRevision?.let { revision ->
         if (revision == prefs.pairingSetupRevision) {
+            var developerConfirmed by rememberSaveable(revision, uiState.isDeveloperOptionsEnabled) {
+                mutableStateOf(false)
+            }
             SetupGuideDialog(
+                wifiConnected = rememberGuideWifiConnected(viewModel.wifiConnected),
+                developerConfirmedByUser = developerConfirmed,
+                onConfirmDeveloperOptions = { developerConfirmed = true },
                 developerOptionsEnabled = uiState.isDeveloperOptionsEnabled,
                 wirelessDebuggingEnabled = uiState.isWirelessDebuggingEnabled,
                 pairingRequired = !uiState.pendingPairingAuthenticated,
@@ -439,12 +434,16 @@ fun MainScreen(
                 onOpenSoftwareInfo = {
                     viewModel.handleSettingsLaunch(SetupSettingsNavigator.openSoftwareInfoSettings(context))
                 },
+                onOpenWifiSettings = {
+                    viewModel.handleSettingsLaunch(SetupSettingsNavigator.openWifiSettings(context))
+                },
                 onOpenWirelessDebugging = {
                     viewModel.handleSettingsLaunch(SetupSettingsNavigator.openWirelessDebuggingOrDevOptions(context))
                 },
-                onContinue = {
-                    viewModel.dismissPairingGuide()
-                    if (revision == prefs.pairingSetupRevision) requestPairingNotification()
+                onContinue = { wirelessConfirmed ->
+                    if (viewModel.continuePairingGuide(revision, developerConfirmed, wirelessConfirmed)) {
+                        requestPairingNotification()
+                    }
                 },
                 onDismiss = viewModel::dismissPairingGuide
             )
@@ -461,16 +460,21 @@ fun MainScreen(
             onOpenSoftwareInfo = {
                 viewModel.handleSettingsLaunch(SetupSettingsNavigator.openSoftwareInfoSettings(context))
             },
+            onOpenWifiSettings = {
+                viewModel.handleSettingsLaunch(SetupSettingsNavigator.openWifiSettings(context))
+            },
             onOpenWirelessDebugging = {
                 viewModel.handleSettingsLaunch(SetupSettingsNavigator.openWirelessDebuggingOrDevOptions(context))
             },
-            onContinue = {
-                viewModel.dismissCameraGuide()
-                viewModel.toggleCscMute(target)
+            onContinue = { wirelessConfirmedByUser ->
+                viewModel.applyCameraGuide(target, wirelessConfirmedByUser)
             },
             onDismiss = {
                 viewModel.dismissCameraGuide()
-            }
+            },
+            wifiConnected = rememberGuideWifiConnected(viewModel.wifiConnected),
+            developerConfirmedByUser = developerConfirmedTarget == target,
+            onConfirmDeveloperOptions = viewModel::confirmCameraDeveloperOptions
         )
     }
 

@@ -102,6 +102,30 @@ class MainScreenTest {
         composeTestRule.onNodeWithText(targetString(R.string.setup_open_popup)).assertHasClickAction()
     }
 
+    @Test fun manualPairingConfirmationShowsCodeHelpUntilWirelessIsTurnedOff() {
+        val wireless = mutableStateOf<Boolean?>(null)
+        composeTestRule.setContent {
+            HomeContent(
+                uiState = MainUiState(
+                    isDeveloperOptionsEnabled = false,
+                    isWirelessDebuggingEnabled = wireless.value,
+                    hasCscPermission = true,
+                    isCscMuted = false,
+                    pendingPairingTarget = true
+                ),
+                pairingGuideConfirmed = true
+            )
+        }
+        val help = composeTestRule.onNodeWithText(targetString(R.string.setup_open_popup))
+        val firstStep = composeTestRule.onNodeWithText(targetString(R.string.setup_open_device_info))
+        firstStep.assertDoesNotExist()
+        composeTestRule.onNodeWithText(targetString(R.string.setup_use_code)).assertExists()
+        help.assertHasClickAction()
+        composeTestRule.runOnIdle { wireless.value = false }
+        help.assertDoesNotExist()
+        firstStep.assertHasClickAction()
+    }
+
     @Test fun pendingRestoreShowsRestoreAsUnfinishedWhileCameraIsMuted() {
         showHome(MainUiState(
             isDeveloperOptionsEnabled = true,

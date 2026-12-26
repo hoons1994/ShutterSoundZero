@@ -300,7 +300,8 @@ class PairingNotificationReceiverInstrumentedTest {
         assertNotNull(notification.contentIntent)
         val text = notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
         assertTrue(text.contains("알림을 눌러 앱으로 돌아간 뒤"))
-        assertTrue(text.contains("[1회 설정 시작]"))
+        assertTrue(text.contains("홈 화면의 안내에 따라 다시 시도"))
+        assertFalse(text.contains("[1회 설정 시작]"))
         assertFalse(notification.actions.orEmpty().any { it.title.toString() == "코드 입력" })
     }
 

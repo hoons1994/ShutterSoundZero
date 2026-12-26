@@ -39,7 +39,8 @@
       "homeApplyRetryPreservesSavedEndpointAndDoesNotAskForAnotherCode",
       "permissionSettingsTargetsOnlyThisAppAndReportsUnavailableSettings",
       "primarySettingsLaunchKeepsItsIntentAndDoesNotRetry",
-      "successfulSettingsLaunchPrecedesPairingServiceAndGuidance"
+      "successfulSettingsLaunchPrecedesPairingServiceAndGuidance",
+      "wifiSettingsUsesTheActivityTaskAndReportsLaunchFailure"
     ]
   },
   "io.github.hoons1994.shuttersoundzero.core.WifiConnectionStatusInstrumentedTest": {
@@ -217,6 +218,9 @@
       "explicitRestoreCanProbeAnUnreadableWirelessSetting",
       "failedPairingRestoreKeepsItsIssueUntilTheRestoreTargetIsObserved",
       "invalidatedAuthenticationRequiresCodeWithoutChangingTheRestoreGoal",
+      "manualDeveloperConfirmationSurvivesSettingsReturnAndResetsForTheNextReapply",
+      "manualPairingConfirmationCannotStartASupersedingSetup",
+      "manuallyConfirmedRestoreSurvivesPermissionRepairAndIsConsumedOnce",
       "newManualRequestCancelsTheOlderPermissionSettingsRequest",
       "ordinaryApplyRetryNeverRequestsIdentityReset",
       "pairingPermissionDenialConsumesTheRequestWithoutStartingPairing",
@@ -243,6 +247,7 @@
       "home_doesNotShowDetailedLegalNotice",
       "localNetworkPermissionFailure_opensAppSettings",
       "localNetworkPermissionFailureAfterAuthenticationMarksCodeEntryComplete",
+      "manualPairingConfirmationShowsCodeHelpUntilWirelessIsTurnedOff",
       "pairingFailure_isShownInlineAtCodeStep",
       "pendingCameraChangeNeverShowsCompletionOrAllowsAnotherAction",
       "pendingRestoreShowsRestoreAsUnfinishedWhileCameraIsMuted",
