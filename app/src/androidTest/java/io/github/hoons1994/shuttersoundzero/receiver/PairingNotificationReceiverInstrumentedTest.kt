@@ -7,11 +7,16 @@ import io.github.hoons1994.shuttersoundzero.testing.localizedTestContext
 import android.content.ContextWrapper
 import android.content.Intent
 import android.os.Bundle
+import io.github.hoons1994.shuttersoundzero.R
 import androidx.core.app.RemoteInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.hoons1994.shuttersoundzero.service.PairingForegroundService
+import io.github.hoons1994.shuttersoundzero.service.ConnectionSearch
 import io.github.hoons1994.shuttersoundzero.ui.notification.PairingNotificationHelper
 import io.github.hoons1994.shuttersoundzero.ui.notification.PairingNotificationState
+import io.github.hoons1994.shuttersoundzero.logging.DiagnosticLogger
+import java.io.File
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -23,6 +28,37 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class PairingNotificationReceiverInstrumentedTest {
     private val sessionId = "test-session"
+
+    @Test fun codeActionDiagnosticsRecordOnlyTransitionsAndPermissionDenial() = runBlocking {
+        val root = File(baseContext.cacheDir, "pairing-events-${System.nanoTime()}")
+        assertTrue(root.mkdir())
+        val isolated = object : ContextWrapper(baseContext) {
+            override fun getApplicationContext(): Context = this
+            override fun getFilesDir(): File = root
+        }
+        try {
+            val found = PairingNotificationHelper.buildPairingNotification(baseContext, sessionId, 37123)
+            val lost = PairingNotificationHelper.buildPairingNotification(
+                baseContext, sessionId, state = PairingNotificationState.PORT_LOST
+            )
+            PairingNotificationHelper.recordNotificationRemoved(isolated)
+            val before = DiagnosticLogger.read(isolated).getOrThrow().size
+            for (notification in listOf(found, found, lost, lost)) {
+                PairingNotificationHelper.recordPostedActions(isolated, notification)
+            }
+            PairingNotificationHelper.recordPermissionDenied(isolated)
+            val events = DiagnosticLogger.read(isolated).getOrThrow().drop(before)
+            assertEquals(
+                listOf("PAIRING_CODE_ACTION_ADDED | INFO", "PAIRING_CODE_ACTION_REMOVED | INFO",
+                    "PAIRING_NOTIFICATIONS_BLOCKED | INFO"),
+                events.map { it.substringAfter(" | ") }
+            )
+        } finally {
+            PairingNotificationHelper.recordNotificationRemoved(isolated)
+            DiagnosticLogger.read(isolated)
+            root.deleteRecursively()
+        }
+    }
 
     @Test fun lostPortExplainsHowToReopenTheCodeWindowWithoutOfferingStaleInput() {
         val notification = PairingNotificationHelper.buildPairingNotification(
@@ -46,6 +82,62 @@ class PairingNotificationReceiverInstrumentedTest {
             context, sessionId = sessionId, pairingPort = 37123
         )
         assertTrue(found.actions.any { !it.remoteInputs.isNullOrEmpty() })
+    }
+
+    @Test fun pairingGuidanceDistinguishesFirstSetupFromReconnection() {
+        fun guidance(reconnecting: Boolean) = PairingNotificationHelper.buildPairingNotification(
+            baseContext, sessionId, state = PairingNotificationState.WIRELESS_DEBUGGING_READY,
+            reconnecting = reconnecting
+        ).extras
+        val developer = PairingNotificationHelper.buildPairingNotification(
+            baseContext, sessionId, isDevOptionsOff = true
+        )
+        assertEquals("1/4 · 개발자 옵션을 켜 주세요", developer.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        val restoring = PairingNotificationHelper.buildPairingNotification(
+            baseContext, sessionId, state = PairingNotificationState.DEVELOPER_OPTIONS_READY,
+            reconnecting = true, targetMuted = false
+        )
+        assertEquals("촬영음을 기본 설정으로 복원합니다", restoring.extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString())
+        val first = guidance(false)
+        val reconnect = guidance(true)
+        assertEquals("카메라 무음 설정을 시작합니다", first.getCharSequence(Notification.EXTRA_SUB_TEXT).toString())
+        assertEquals("기기에 다시 연결합니다", reconnect.getCharSequence(Notification.EXTRA_SUB_TEXT).toString())
+        assertEquals("3/4 · 페어링 코드를 받아 주세요", first.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals("3/4 · 새 페어링 코드를 받아 주세요", reconnect.getCharSequence(Notification.EXTRA_TITLE).toString())
+        fun completion(muted: Boolean, reconnecting: Boolean) = PairingNotificationHelper.buildSuccessNotification(
+            baseContext, true, muted, reconnecting
+        ).extras.getCharSequence(Notification.EXTRA_TITLE).toString()
+        assertEquals("카메라 무음 설정을 마쳤습니다", completion(true, false))
+        assertEquals("카메라 무음 설정을 다시 적용했습니다", completion(true, true))
+        assertEquals(completion(false, false), completion(false, true))
+    }
+
+    @Test fun notificationTracksCodeCheckApplyAndCompletionForBothTargets() {
+        fun title(n: Notification) = n.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
+        fun body(n: Notification) = n.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
+        for (muted in listOf(true, false)) {
+            val searching = PairingNotificationHelper.buildProgressNotification(
+                baseContext, muted, search = ConnectionSearch("active", 3))
+            assertTrue(body(searching).contains("3/5"))
+            assertEquals("검색 취소", searching.actions.single().title.toString())
+            assertTrue(requireNotNull(searching.publicVersion).actions.isNullOrEmpty())
+            val checking = PairingNotificationHelper.buildProgressNotification(baseContext, muted, checkingCode = true)
+            val applying = PairingNotificationHelper.buildProgressNotification(baseContext, muted)
+            val done = PairingNotificationHelper.buildSuccessNotification(baseContext, true, muted)
+            val manual = PairingNotificationHelper.buildSuccessNotification(baseContext, false, muted)
+            assertTrue(title(checking).contains("페어링 코드 확인 중"))
+            assertTrue(title(applying).startsWith("4/4"))
+            assertTrue(title(applying).contains(if (muted) "무음" else "복원"))
+            assertTrue(title(done).contains(if (muted) "무음" else "복원"))
+            assertTrue(body(manual).contains("직접"))
+            if (muted) assertTrue(body(done).contains("촬영음"))
+            for (notice in listOf(checking, applying, done, manual)) {
+                assertEquals(PairingNotificationHelper.CHANNEL_ID, notice.channelId)
+                assertTrue(notice.actions.isNullOrEmpty())
+                assertNotNull(notice.publicVersion)
+                assertFalse(title(requireNotNull(notice.publicVersion)).contains("페어링 코드"))
+            }
+        }
     }
 
     @Test fun inFlightNotificationShowsProgressAndDoesNotAcceptAnotherCode() {
@@ -133,7 +225,7 @@ class PairingNotificationReceiverInstrumentedTest {
             state = PairingNotificationState.PAIRING_AUTHENTICATION_FAILED)
         assertTrue(tls.extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains("날짜·시간"))
         assertFalse(tls.extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains("6자리"))
-        assertTrue(authentication.extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains("새 6자리"))
+        assertTrue(authentication.extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains("새 페어링 코드"))
     }
 
     @Test
@@ -178,6 +270,23 @@ class PairingNotificationReceiverInstrumentedTest {
         assertEquals(sessionId, forwarded.identifier)
         assertEquals(PairingForegroundService::class.java.name, forwarded.component?.className)
         assertNull(context.lastStartedServiceIntent)
+    }
+
+    @Test fun rejectedCodeDeliveryDoesNotCrashOrStartAnotherService() {
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val context = RecordingContext(baseContext).apply { rejectSubmission = true }
+            val intent = PairingNotificationHelper.codeSubmissionIntent(context, sessionId)
+            val remoteInput = RemoteInput.Builder(PairingNotificationHelper.KEY_PAIRING_CODE).build()
+            RemoteInput.addResultsToIntent(arrayOf(remoteInput), intent, Bundle().apply {
+                putCharSequence(PairingNotificationHelper.KEY_PAIRING_CODE, "123456")
+            })
+
+            PairingNotificationReceiver().onReceive(context, intent)
+
+            assertEquals(1, context.foregroundAttempts)
+            assertNull(context.lastStartedServiceIntent)
+            assertNull(context.lastStoppedServiceIntent)
+        }
     }
 
     @Test
@@ -225,8 +334,8 @@ class PairingNotificationReceiverInstrumentedTest {
         val title = notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
         val text = notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
 
-        assertEquals("6자리 코드 입력", title)
-        assertEquals("화면에 표시된 6자리 코드를 [코드 입력]에 입력해 주세요.", text)
+        assertEquals("3/4 · 6자리 페어링 코드를 입력해 주세요", title)
+        assertEquals("코드 창을 열어 둔 채 [코드 입력]을 누르세요.", text)
         assertFalse(title.contains("포트"))
         assertFalse(text.contains("포트"))
         assertTrue(notification.actions.orEmpty().any { it.title.toString() == "코드 입력" })
@@ -244,12 +353,13 @@ class PairingNotificationReceiverInstrumentedTest {
         val title = notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
         val text = notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
 
-        assertEquals("개발자 옵션 준비 완료", title)
+        assertEquals("2/4 · 무선 디버깅을 켜 주세요", title)
         assertEquals(
-            "무선 디버깅을 켠 뒤 [페어링 코드로 기기 페어링]을 열어 주세요.",
+            "개발자 옵션에서 [무선 디버깅]을 켜고 연결을 허용하세요.",
             text
         )
         assertFalse(text.contains("권한 요청"))
+        assertFalse(notification.actions.orEmpty().any { !it.remoteInputs.isNullOrEmpty() })
     }
 
     @Test
@@ -261,11 +371,11 @@ class PairingNotificationReceiverInstrumentedTest {
         )
 
         assertEquals(
-            "무선 디버깅 준비 완료",
+            "3/4 · 페어링 코드를 받아 주세요",
             notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
         )
         assertEquals(
-            "무선 디버깅에서 [페어링 코드로 기기 페어링]을 열어 주세요.",
+            "무선 디버깅에서 [페어링 코드로 기기 페어링]을 선택하세요.",
             notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
         )
         assertFalse(notification.actions.orEmpty().any { it.title.toString() == "코드 입력" })
@@ -283,7 +393,7 @@ class PairingNotificationReceiverInstrumentedTest {
         val text = notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
 
         assertEquals("기기에 연결하지 못했습니다", title)
-        assertEquals("페어링 창이 닫혔거나 연결 정보가 바뀌었을 수 있습니다. 창을 다시 열고 새 6자리 코드로 시도해 주세요.", text)
+        assertEquals("페어링 코드 창이 닫혔거나 연결 정보가 바뀌었을 수 있습니다. 창을 다시 열고 새 페어링 코드로 시도해 주세요.", text)
         assertFalse(title.contains("포트"))
         assertFalse(text.contains("포트"))
         assertFalse(notification.actions.orEmpty().any { it.title.toString() == "코드 입력" })
@@ -300,8 +410,9 @@ class PairingNotificationReceiverInstrumentedTest {
         assertNotNull(notification.contentIntent)
         val text = notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
         assertTrue(text.contains("알림을 눌러 앱으로 돌아간 뒤"))
-        assertTrue(text.contains("홈 화면의 안내에 따라 다시 시도"))
-        assertFalse(text.contains("[1회 설정 시작]"))
+        assertTrue(text.contains(baseContext.getString(R.string.pairing_restore_notification)))
+        assertTrue(text.contains(baseContext.getString(R.string.home_restart)))
+        assertFalse(text.contains(baseContext.getString(R.string.home_start)))
         assertFalse(notification.actions.orEmpty().any { it.title.toString() == "코드 입력" })
     }
 
@@ -318,7 +429,7 @@ class PairingNotificationReceiverInstrumentedTest {
             notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
         )
         assertEquals(
-            "[앱 권한 설정]에서 [근처 기기]를 허용한 뒤 앱으로 돌아와 1회 설정을 계속해 주세요. 기기에 따라 [로컬 네트워크]로 표시될 수 있습니다.",
+            "[앱 권한 설정]에서 [근처 기기]를 허용한 뒤 앱으로 돌아와 기기 연결을 계속해 주세요. 기기에 따라 [로컬 네트워크]로 표시될 수 있습니다.",
             notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
         )
         assertNotNull(notification.contentIntent)
@@ -331,12 +442,14 @@ class PairingNotificationReceiverInstrumentedTest {
         val title = notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
         val text = notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
 
-        assertEquals("카메라 설정 적용 중", title)
+        assertEquals("4/4 · 카메라 무음 설정 중", title)
         assertFalse(text.contains("권한 연동"))
         assertTrue(text.contains("카메라 설정"))
     }
 
     private class RecordingContext(base: Context) : ContextWrapper(base) {
+        var rejectSubmission = false
+        var foregroundAttempts = 0
         var lastStartedServiceIntent: Intent? = null
             private set
         var lastForegroundServiceIntent: Intent? = null
@@ -350,6 +463,8 @@ class PairingNotificationReceiverInstrumentedTest {
         }
 
         override fun startForegroundService(service: Intent): ComponentName? {
+            foregroundAttempts++
+            if (rejectSubmission) throw SecurityException("Service denied")
             lastForegroundServiceIntent = Intent(service)
             return service.component
         }

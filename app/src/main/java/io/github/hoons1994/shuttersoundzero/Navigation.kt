@@ -23,7 +23,9 @@ import io.github.hoons1994.shuttersoundzero.ui.settings.CameraSettingsOperationV
 import io.github.hoons1994.shuttersoundzero.ui.settings.SettingsPermissionRecovery
 import io.github.hoons1994.shuttersoundzero.ui.settings.AppUpdateViewModel
 import io.github.hoons1994.shuttersoundzero.ui.settings.AvailableUpdateNotice
-import io.github.hoons1994.shuttersoundzero.ui.settings.currentVersionName
+import io.github.hoons1994.shuttersoundzero.data.PreferencesRepository
+import io.github.hoons1994.shuttersoundzero.update.UpdateStatus
+import io.github.hoons1994.shuttersoundzero.update.currentVersionName
 import io.github.hoons1994.shuttersoundzero.ui.settings.diagnosticPreviewViewModel
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -40,6 +42,9 @@ internal fun MainNavigation(
   val updateFactory = remember(context) { AppUpdateViewModel.factory(currentVersionName(context), AppDependencies.appUpdates()::check) }
   val updates: AppUpdateViewModel = viewModel(factory = updateFactory)
   val updateState by updates.uiState.collectAsStateWithLifecycle()
+  val preferences = remember(context) { PreferencesRepository.getInstance(context) }
+  var dismissedTag by remember(preferences) { mutableStateOf(preferences.dismissedUpdateTag) }
+  val available = updateState.result?.takeIf { it.status == UpdateStatus.AVAILABLE }?.release
   LaunchedEffect(updates) { updates.checkOnLaunch() }
   val permissionRecovery by cameraSettingsViewModel.permissionRecovery.collectAsState()
   val settingsGuideTarget by cameraSettingsViewModel.guideTarget.collectAsState()
@@ -52,7 +57,7 @@ internal fun MainNavigation(
   }
   val backStack = rememberNavBackStack(*initialEntries)
   if (Settings !in backStack) {
-    LaunchedEffect(diagnostics.saveState) { diagnostics.leaveSettings() }
+    LaunchedEffect(diagnostics) { diagnostics.leaveSettings() }
   }
   var pairingRecoveryTarget by rememberSaveable { mutableStateOf<Boolean?>(null) }
   var pairingRecoveryResetIdentity by rememberSaveable { mutableStateOf(false) }
@@ -76,7 +81,15 @@ internal fun MainNavigation(
       entryProvider {
         entry<Main> {
           MainScreen(
-            updateNotice = { AvailableUpdateNotice(updateState) },
+            updateAvailable = available != null,
+            updateNotice = {
+              if (available != null) {
+                AvailableUpdateNotice(available, dismissedTag) {
+                  preferences.dismissedUpdateTag = available.tag
+                  dismissedTag = available.tag
+                }
+              }
+            },
             viewModel = mainScreenViewModel,
             onItemClick = { navKey -> backStack.add(navKey) },
             modifier = Modifier.safeDrawingPadding(),

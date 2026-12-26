@@ -154,6 +154,19 @@ class PreferencesRepositoryInstrumentedTest {
         assertTrue(PreferencesRepository(context).isPermissionRevokedByUser)
     }
 
+    @Test fun pairingModeSurvivesReloadAndChangesOnlyOnNextSetup() {
+        val repository = PreferencesRepository(context)
+        val first = repository.beginPairingSetup(true)
+        assertFalse(first.reconnecting)
+        // Retrying preparation without a previous pairing must still be first setup.
+        val retry = repository.beginPairingSetup(true, resetIdentity = true)
+        assertFalse(retry.reconnecting)
+        repository.lastConnectPort = 37123
+        assertFalse(requireNotNull(PreferencesRepository(context).pendingPairingSetup()).reconnecting)
+        repository.finishPairingSetup(retry.revision)
+        assertTrue(repository.beginPairingSetup(true).reconnecting)
+    }
+
     @Test
     fun initialNoticeMigration_distinguishesFreshAndExistingInstall() {
         val freshRepository = PreferencesRepository(context)

@@ -62,8 +62,8 @@ if ! grep -Fq 'android:icon="@mipmap/ic_launcher"' "$MANIFEST"; then
   exit 1
 fi
 
-if ! grep -Fq 'android:roundIcon="@mipmap/ic_launcher"' "$MANIFEST"; then
-  echo 'AndroidManifest.xml must point roundIcon to the same complete @mipmap/ic_launcher resource.'
+if grep -Eq 'android:roundIcon[[:space:]]*=' "$MANIFEST"; then
+  echo 'Use the single root-derived launcher icon. It is not a circular asset.'
   exit 1
 fi
 

@@ -2,12 +2,29 @@ package io.github.hoons1994.shuttersoundzero.ui.main
 
 import io.github.hoons1994.shuttersoundzero.core.adb.CameraMuteFailure
 import io.github.hoons1994.shuttersoundzero.data.SetupIssue
+import io.github.hoons1994.shuttersoundzero.service.PairingCodePrompt
+import io.github.hoons1994.shuttersoundzero.service.PairingPromptStage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MainScreenStateTest {
+    @Test fun setupStepsFollowPrerequisitesAndActualCodeAction() {
+        val waiting = PairingCodePrompt("current", 1)
+        val ready = waiting.copy(stage = PairingPromptStage.CODE_AVAILABLE)
+        val developer = MainUiState(isDeveloperOptionsEnabled = true)
+        val wireless = developer.copy(isWirelessDebuggingEnabled = true)
+        assertEquals(1, MainUiState().currentSetupStep(null))
+        assertEquals(2, developer.currentSetupStep(waiting))
+        assertEquals(2, developer.copy(isWirelessDebuggingEnabled = false).currentSetupStep(ready))
+        assertEquals(3, developer.currentSetupStep(ready))
+        assertEquals(3, wireless.currentSetupStep(waiting))
+        assertEquals(3, wireless.currentSetupStep(ready.copy(stage = PairingPromptStage.CHECKING)))
+        assertEquals(4, wireless.currentSetupStep(ready.copy(stage = PairingPromptStage.APPLYING)))
+        assertEquals(4, wireless.copy(pendingPairingAuthenticated = true).currentSetupStep(null))
+    }
+
     @Test fun existingLinkageGetsPermissionRecoveryWithoutBecomingFirstTimeSetup() {
         val state = MainUiState(
             hasCscPermission = true,
@@ -119,5 +136,18 @@ class MainScreenStateTest {
             hasCscPermission = true,
             isCscMuted = true
         )))
+    }
+
+    @Test fun verifiedRestoreIsNotAnUnexpectedReset() {
+        val linked = MainUiState(hasCscPermission = true, isCscMuted = false)
+        assertEquals(HomeStatus.REAPPLY_REQUIRED, resolveHomeStatus(linked))
+        assertEquals(HomeStatus.REAPPLY_REQUIRED, resolveHomeStatus(linked.copy(lastVerifiedMuteTarget = true)))
+        val restored = linked.copy(lastVerifiedMuteTarget = false)
+        assertEquals(HomeStatus.RESTORED, resolveHomeStatus(restored))
+        assertEquals(HomeStatus.READY, resolveHomeStatus(restored.copy(isCscMuted = true)))
+        assertEquals(HomeStatus.STATE_UNKNOWN, resolveHomeStatus(restored.copy(isCscMuted = null)))
+        assertEquals(HomeStatus.SETUP_REQUIRED, resolveHomeStatus(restored.copy(hasCscPermission = false)))
+        assertEquals(HomeStatus.SETUP_REQUIRED, resolveHomeStatus(restored.copy(pendingPairingTarget = true)))
+        assertEquals(HomeStatus.APPLYING, resolveHomeStatus(restored.copy(isCscChangeInProgress = true)))
     }
 }

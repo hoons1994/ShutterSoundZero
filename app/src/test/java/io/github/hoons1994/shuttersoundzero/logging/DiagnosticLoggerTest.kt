@@ -14,6 +14,23 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 class DiagnosticLoggerTest {
+    @Test fun missingRegistrationAndMissingServiceHaveSeparateDiagnostics() {
+        val trace = io.github.hoons1994.shuttersoundzero.core.adb.AdbDiscoveryTrace()
+        fun line() = DiagnosticLogger.formatEvent(DiagnosticLogger.Stage.ADB_CONNECT_DISCOVERY,
+            DiagnosticLogger.Outcome.FAILURE, trace.failure(), "time")
+        assertTrue(line().contains("reason=START_TIMEOUT | nsd_started=false | service_seen=false"))
+        trace.started()
+        assertTrue(line().contains("reason=NO_SERVICE | nsd_started=true | service_seen=false"))
+    }
+
+    @Test fun discoveryAndConditionsOmitEndpointAndKeepUnknownState() {
+        val event = DiagnosticLogger.formatEvent(DiagnosticLogger.Stage.ADB_CONNECT_DISCOVERY,
+            DiagnosticLogger.Outcome.FAILURE, IOException("127.0.0.1:41001"), "time", 125)
+        assertEquals("time | ADB_CONNECT_DISCOVERY | FAILURE | error=IOException | duration_ms=125", event)
+        assertEquals(" | wifi_detected=true | wireless_debugging=unknown",
+            DiagnosticLogger.formatConditions(true, null))
+    }
+
     @Test fun discoveryFailureRecordsOnlyFixedReasonAndNumericNsdCode() {
         val failure = io.github.hoons1994.shuttersoundzero.core.adb.AdbServiceNotFoundException(
             IOException("192.168.1.5 secret-service-name 123456"),
@@ -112,6 +129,28 @@ class DiagnosticLoggerTest {
         }
         assertFalse(file.exists())
         assertFalse(File(file.parentFile, "new.log.tmp").exists())
+    }
+
+    @Test fun clearRemovesStagedEventsEvenWhenTheMainLogIsMissing() {
+        val file = temporaryFolder.newFile("events.log")
+        val staged = temporaryFolder.newFile("events.log.tmp")
+        staged.writeText("interrupted update")
+        assertTrue(DiagnosticLogger.clear(file).getOrThrow())
+        assertFalse(file.exists())
+        assertFalse(staged.exists())
+        staged.writeText("interrupted first write")
+        assertTrue(DiagnosticLogger.clear(file).getOrThrow())
+        assertFalse(staged.exists())
+        assertFalse(DiagnosticLogger.clear(file).getOrThrow())
+    }
+
+    @Test fun failedStagingCleanupKeepsTheCommittedLogForRetry() {
+        val file = temporaryFolder.newFile("events.log").apply { writeText("committed") }
+        val blocked = temporaryFolder.newFolder("events.log.tmp")
+        File(blocked, "child").writeText("unrelated")
+        assertTrue(DiagnosticLogger.clear(file).isFailure)
+        assertEquals("committed", file.readText())
+        assertTrue(File(blocked, "child").exists())
     }
 
     @Test

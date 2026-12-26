@@ -9,6 +9,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import io.github.hoons1994.shuttersoundzero.AppDependencies
 import io.github.hoons1994.shuttersoundzero.camera.ChangeCameraMute
+import io.github.hoons1994.shuttersoundzero.ui.components.CameraSearchController
 import io.github.hoons1994.shuttersoundzero.core.DeveloperOptionsManager
 import io.github.hoons1994.shuttersoundzero.core.adb.CameraMuteFailure
 import io.github.hoons1994.shuttersoundzero.core.adb.LocalNetworkAccess
@@ -48,6 +49,7 @@ internal class CameraSettingsOperationViewModel(
         this(application, AppDependencies.changeCameraMute(application), savedStateHandle)
 
     private val prefs = PreferencesRepository.getInstance(application)
+    internal val cameraSearch = CameraSearchController()
     private val _uiState = MutableStateFlow(CameraSettingsOperationUiState())
     val uiState = _uiState.asStateFlow()
     val permissionRecovery = savedStateHandle.getStateFlow<SettingsPermissionRecovery?>(PERMISSION_RECOVERY, null)
@@ -136,11 +138,11 @@ internal class CameraSettingsOperationViewModel(
         }
 
         viewModelScope.launch {
-            var resultMessage = R.string.change_failed
+            var resultMessage: Int? = R.string.change_failed
             var appliedMutedState: Boolean? = null
             var failure: CameraMuteFailure? = null
             try {
-                val result = changeCameraMute(mute)
+                val result = cameraSearch.run(changeCameraMute, mute)
 
                 if (result.isSuccess) {
                     appliedMutedState = mute
@@ -156,6 +158,7 @@ internal class CameraSettingsOperationViewModel(
                     resultMessage = failure.messageRes
                 }
             } catch (error: CancellationException) {
+                resultMessage = null
                 throw error
             } catch (error: Exception) {
                 failure = CameraMuteFailure.from(error)

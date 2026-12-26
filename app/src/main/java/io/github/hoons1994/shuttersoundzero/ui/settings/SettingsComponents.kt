@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -24,11 +25,13 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,8 +47,8 @@ internal fun GroupLabel(title: String) {
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 0.1.sp
         ),
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = CardPaddingH + 4.dp, bottom = 6.dp)
+        color = MaterialTheme.colorScheme.secondary,
+        modifier = Modifier.padding(start = CardPaddingH + 4.dp, end = CardPaddingH, bottom = 6.dp).semantics { heading() }
     )
 }
 
@@ -82,6 +85,7 @@ internal fun SwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
             .padding(horizontal = CardPaddingH, vertical = CardPaddingV),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -103,7 +107,7 @@ internal fun SwitchRow(
         Spacer(modifier = Modifier.width(12.dp))
         Switch(
             checked = checked,
-            onCheckedChange = onCheckedChange,
+            onCheckedChange = null,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
                 checkedTrackColor = MaterialTheme.colorScheme.primary
@@ -138,12 +142,15 @@ internal fun InfoRow(title: String, subtitle: String) {
 internal fun ClickableRow(
     title: String,
     subtitle: String,
+    enabled: Boolean = true,
+    actionDescription: String = stringResource(R.string.accessibility_details),
     onClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .alpha(if (enabled) 1f else 0.5f)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = CardPaddingH, vertical = CardPaddingV),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -165,8 +172,8 @@ internal fun ClickableRow(
         Spacer(modifier = Modifier.width(8.dp))
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = stringResource(R.string.accessibility_details),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+            contentDescription = actionDescription,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

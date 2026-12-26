@@ -35,5 +35,9 @@
     <string name="diag_stream">システム音のミュート：%1$s</string>
     <string name="diag_fixed">音量固定：%1$s</string>
     <string name="diag_dnd">通知をミュート：%1$s</string>
-    <string name="diag_attach_txt">保存した診断レポート（.txt）を添付してください。</string>
+    <string name="diag_error_summary">［最近のエラーの概要・新しい順・UTC］</string>
+    <string name="diag_no_errors">保存された記録に失敗やタイムアウトはありません。</string>
+    <string name="diag_errors_unavailable">診断記録を読み込めなかったため、エラーの概要を表示できません。</string>
+    <string name="diag_description">［利用者からの説明］</string>
+    <string name="diag_none">未記入</string>
 </resources>

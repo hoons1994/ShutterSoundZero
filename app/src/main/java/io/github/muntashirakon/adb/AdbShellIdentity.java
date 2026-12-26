@@ -19,6 +19,13 @@ public final class AdbShellIdentity {
     private static Challenge active;
     private AdbShellIdentity() { }
 
+    /** A completed probe without proof is not a transient listener startup failure. */
+    public static final class UnverifiedPeerException extends IOException {
+        private UnverifiedPeerException() {
+            super("The local ADB endpoint did not prove Android shell identity");
+        }
+    }
+
     /**
      * Android's UID layout: userId * 100000 + appId (AOSP UserHandle.PER_USER_RANGE).
      * Avoids hidden getIdentifier()/getUserId() APIs. This selects a provider profile only;
@@ -91,7 +98,7 @@ public final class AdbShellIdentity {
         public void requireAcknowledged() throws IOException {
             synchronized (AdbShellIdentity.class) {
                 if (closed || expired() || !acknowledged) {
-                    throw new IOException("The local ADB endpoint did not prove Android shell identity");
+                    throw new UnverifiedPeerException();
                 }
             }
         }

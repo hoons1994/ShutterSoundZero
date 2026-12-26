@@ -8,6 +8,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LocalAdbEndpointPolicyTest {
+    @Test fun laterLocalAddressIsUsableButForeignOnlyServiceIsRejected() {
+        val remote = InetAddress.getByName("192.0.2.1")
+        val local = InetAddress.getByName("2001:db8::123")
+        val assigned = listOf(local)
+        assertTrue(LocalAdbEndpointPolicy.firstLocalAddress(listOf(remote, local), assigned) == local)
+        assertTrue(LocalAdbEndpointPolicy.firstLocalAddress(listOf(remote), assigned) == null)
+        assertTrue(LocalAdbEndpointPolicy.firstLocalAddress(emptyList(), assigned) == null)
+    }
+
     @Test
     fun `accepts an IPv4 address assigned to this device`() {
         val address = InetAddress.getByName("192.0.2.10")

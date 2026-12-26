@@ -1,5 +1,7 @@
 package io.github.hoons1994.shuttersoundzero.ui.settings
 
+import io.github.hoons1994.shuttersoundzero.ui.components.AppDialogShape
+import androidx.compose.material3.MaterialTheme
 import android.os.Build
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Column
@@ -46,6 +48,8 @@ internal fun LanguageSettingsRow(showPicker: Boolean, onShowPicker: (Boolean) ->
     )
     if (showPicker) {
         AlertDialog(
+            shape = AppDialogShape,
+            containerColor = MaterialTheme.colorScheme.surface,
             onDismissRequest = { onShowPicker(false) },
             title = { Text(stringResource(R.string.language_title)) },
             text = {

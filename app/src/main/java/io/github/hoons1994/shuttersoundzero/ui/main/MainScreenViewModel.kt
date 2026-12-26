@@ -11,9 +11,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import io.github.hoons1994.shuttersoundzero.camera.CameraSettingsRepository
 import io.github.hoons1994.shuttersoundzero.camera.ChangeCameraMute
+import io.github.hoons1994.shuttersoundzero.ui.components.CameraSearchController
 import io.github.hoons1994.shuttersoundzero.AppDependencies
 import io.github.hoons1994.shuttersoundzero.R
 import io.github.hoons1994.shuttersoundzero.core.CscMuteManager
+import io.github.hoons1994.shuttersoundzero.core.coordination.CameraMuteOperationGate
 import io.github.hoons1994.shuttersoundzero.core.DeveloperOptionsManager
 import io.github.hoons1994.shuttersoundzero.core.SetupSettingsNavigator
 import io.github.hoons1994.shuttersoundzero.core.WifiConnectionStatus
@@ -53,6 +55,7 @@ class MainScreenViewModel internal constructor(
     private val adbManager = StandaloneAdbManager.getInstance(application)
     private val audioManager = application.getSystemService(AudioManager::class.java)
 
+    internal val cameraSearch = CameraSearchController()
     private val _uiState = MutableStateFlow(createInitialState())
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
     val pairingGuideRevision = savedStateHandle.getStateFlow<Long?>(PAIRING_GUIDE_REVISION, null)
@@ -116,16 +119,18 @@ class MainScreenViewModel internal constructor(
     private fun MainUiState.withPairingSetupState(): MainUiState {
         val request = prefs.pendingPairingSetup()
         return copy(
+            lastVerifiedMuteTarget = prefs.lastVerifiedMuteTarget,
             setupIssue = prefs.lastSetupIssue,
             pendingPairingTarget = request?.targetMuted,
             pendingPairingIdentityReset = request?.resetIdentity == true,
-            pendingPairingAuthenticated = request?.authenticated == true
+            pendingPairingAuthenticated = request?.authenticated == true,
+            reconnecting = request?.reconnecting ?: prefs.hasPreviousPairing
         )
     }
 
     private fun createInitialState(): MainUiState {
         val app = getApplication<Application>()
-        val hasPermission = !prefs.isPermissionRevokedByUser && CscMuteManager.hasWritePermission(app)
+        val hasPermission = CscMuteManager.hasActiveLinkage(app)
         val isMuted = CscMuteManager.readCscMutedState(app)
         return MainUiState(
             isCscMuted = isMuted,
@@ -138,7 +143,7 @@ class MainScreenViewModel internal constructor(
 
     fun refreshState() {
         val app = getApplication<Application>()
-        val perm = !prefs.isPermissionRevokedByUser && CscMuteManager.hasWritePermission(app)
+        val perm = CscMuteManager.hasActiveLinkage(app)
         val isMuted = CscMuteManager.readCscMutedState(app)
         val wirelessDebuggingEnabled = wirelessDebuggingState(app)
         val pendingSetup = prefs.pendingPairingSetup()
@@ -271,8 +276,15 @@ class MainScreenViewModel internal constructor(
         false
     }
 
+    internal fun canStartCameraRequest(): Boolean {
+        if (!CameraMuteOperationGate.isRequestActive) return true
+        _uiState.update { it.copy(infoMessage = null, errorMessage = R.string.camera_operation_busy) }
+        return false
+    }
+
     fun startNotificationPairing(context: Context, targetMuted: Boolean = prefs.pendingPairingTarget ?: true,
                                  resetIdentity: Boolean = false) {
+        if (!canStartCameraRequest()) return
         cancelAfterPermissionSettings()
         val pending = prefs.pendingPairingSetup()
         val request = if (pending?.targetMuted == targetMuted && (!resetIdentity || pending.resetIdentity)) {
@@ -282,13 +294,19 @@ class MainScreenViewModel internal constructor(
         }
         val developerEnabled = developerOptionsState(context)
         val confirmed = !developerEnabled && confirmedPairingRevision.value == request.revision
-        if ((!developerEnabled && !confirmed) || !wifiConnected(context) || wirelessDebuggingState(context) == false) {
+        if ((!developerEnabled && !confirmed) || !wifiConnected(context) || (confirmed && wirelessDebuggingState(context) == false)) {
             refreshState()
             showPairingGuide()
             return
         }
         val resumeApply = request.authenticated
         if (!handleSettingsLaunch(SetupSettingsNavigator.openWirelessDebuggingOrDevOptions(context))) return
+        if (!PairingForegroundService.start(context, !developerEnabled, targetMuted, request.resetIdentity, request.revision, confirmed)) {
+            _uiState.update {
+                it.withPairingSetupState().copy(infoMessage = null, errorMessage = R.string.pairing_start_failed)
+            }
+            return
+        }
         if (!resumeApply) {
             prefs.clearTransientAdbConnectionState()
             prefs.lastSetupIssue = null
@@ -299,13 +317,7 @@ class MainScreenViewModel internal constructor(
                 cameraMuteFailure = null,
                 pendingCameraMuteTarget = null,
                 showSwitchFailureHelp = false,
-                showWirelessDebuggingCleanupHelp = false
-            )
-        }
-        PairingForegroundService.start(context, !developerEnabled, targetMuted, request.resetIdentity,
-            request.revision, developerConfirmedByUser = confirmed)
-        _uiState.update {
-            it.copy(
+                showWirelessDebuggingCleanupHelp = false,
                 infoMessage = if (resumeApply) R.string.pairing_help_connection_retry
                     else R.string.main_pairing_code_entry_guidance,
                 errorMessage = null
@@ -366,7 +378,7 @@ class MainScreenViewModel internal constructor(
             return
         }
 
-        if (prefs.isPermissionRevokedByUser || !CscMuteManager.hasWritePermission(app)) {
+        if (!CscMuteManager.hasActiveLinkage(app)) {
             dismissCameraGuide()
             _uiState.update {
                 it.copy(errorMessage = R.string.main_write_secure_settings_required)
@@ -420,7 +432,7 @@ class MainScreenViewModel internal constructor(
 
         viewModelScope.launch {
             try {
-                val adbResult = changeCameraMute(enableMute)
+                val adbResult = cameraSearch.run(changeCameraMute, enableMute)
                 if (adbResult.isSuccess) {
                     val wirelessCleanup = adbResult.getOrThrow().wirelessCleanup
                     _uiState.update {
@@ -550,6 +562,7 @@ class MainScreenViewModel internal constructor(
     }
 
     fun resetPermission() {
+        if (!canStartCameraRequest()) return
         val app = getApplication<Application>()
         if (!LocalNetworkAccess.isGranted(app)) {
             _uiState.update {

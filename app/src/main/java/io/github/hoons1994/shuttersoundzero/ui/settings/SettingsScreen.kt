@@ -1,12 +1,10 @@
 package io.github.hoons1994.shuttersoundzero.ui.settings
 
+import io.github.hoons1994.shuttersoundzero.ui.components.SetupDialogActions
+import io.github.hoons1994.shuttersoundzero.ui.components.AppDialogShape
 import android.content.Context
 import android.content.ContextWrapper
-import android.content.pm.PackageManager
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.ComponentActivity
@@ -19,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -63,6 +60,7 @@ import io.github.hoons1994.shuttersoundzero.core.WifiConnectionStatus
 import io.github.hoons1994.shuttersoundzero.core.adb.LocalNetworkAccess
 import io.github.hoons1994.shuttersoundzero.core.adb.CameraMuteFailure
 import io.github.hoons1994.shuttersoundzero.ui.components.CameraMuteFailureDialog
+import io.github.hoons1994.shuttersoundzero.ui.components.CameraSearchDialog
 import io.github.hoons1994.shuttersoundzero.ui.components.DeveloperDonationPromptHost
 import io.github.hoons1994.shuttersoundzero.ui.components.SetupGuideDialog
 import io.github.hoons1994.shuttersoundzero.ui.components.SetupGuideStep
@@ -71,6 +69,7 @@ import io.github.hoons1994.shuttersoundzero.data.PreferencesRepository
 import io.github.hoons1994.shuttersoundzero.security.AppLockAuthenticator
 import io.github.hoons1994.shuttersoundzero.security.AppLockSession
 import io.github.hoons1994.shuttersoundzero.ui.notification.PairingNotificationHelper
+import io.github.hoons1994.shuttersoundzero.update.currentVersionName
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -157,6 +156,20 @@ fun SettingsScreen(
         }
     }
 
+    fun openCameraPermissionSettings(
+        action: CameraAction,
+        confirmedTarget: Boolean? = cameraSettingsViewModel.developerConfirmedTarget.value
+    ) {
+        cameraSettingsViewModel.preparePermissionRecovery(action, confirmedTarget)
+        try {
+            permissionSettingsLauncher.launch(SetupSettingsNavigator.appPermissionSettingsIntent(context))
+        } catch (_: Exception) {
+            cameraSettingsViewModel.cancelPermissionRecovery()
+            deniedLocalNetworkAction = action
+            Toast.makeText(context, settingsLaunchFailureMessage, Toast.LENGTH_LONG).show()
+        }
+    }
+
     val localNetworkPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { _ ->
@@ -182,7 +195,7 @@ fun SettingsScreen(
         restoreConfirmed: Boolean = false
     ) {
         if (operationState.isReapplyInProgress || operationState.isRestoreInProgress) return
-        if (prefs.isPermissionRevokedByUser || !CscMuteManager.hasWritePermission(context)) {
+        if (!CscMuteManager.hasActiveLinkage(context)) {
             cameraSettingsViewModel.cancelPermissionRecovery()
             cameraSettingsViewModel.dismissSetupGuide()
             restoreResultMessage = R.string.require_first_setup
@@ -265,50 +278,62 @@ fun SettingsScreen(
 
             GroupLabel(stringResource(R.string.settings_camera))
             SettingsCard {
-                if (cameraState.isCscMuted == null) {
-                    ClickableRow(
-                        title = stringResource(R.string.csc_state_retry),
-                        subtitle = stringResource(R.string.csc_state_unknown_guidance),
-                        onClick = { cameraState.isCscMuted = CscMuteManager.readCscMutedState(context) }
-                    )
-                } else if (cameraState.isCscMuted == true) {
-                    ClickableRow(
-                        title = stringResource(R.string.settings_restore),
-                        subtitle = stringResource(R.string.settings_force_off),
-                        onClick = {
-                            cameraSettingsViewModel.cancelPermissionRecovery()
-                            continueCameraAction(CameraAction.RESTORE)
-                        }
-                    )
-                } else {
-                    ClickableRow(
-                        title = if (operationState.isReapplyInProgress) stringResource(R.string.settings_reapplying) else stringResource(R.string.settings_reapply),
-                        subtitle = stringResource(R.string.settings_reapply_hint),
-                        onClick = {
-                            cameraSettingsViewModel.cancelPermissionRecovery()
-                            cameraState.refresh()
-                            if (!operationState.isReapplyInProgress) {
-                                if (prefs.isPermissionRevokedByUser || !CscMuteManager.hasWritePermission(context)) {
-                                    onPairingRecoveryRequested(true)
-                                } else {
-                                    cameraSettingsViewModel.showSetupGuide(true)
+                val linked = CscMuteManager.hasActiveLinkage(context)
+                val pending = prefs.pendingPairingSetup()
+                val hasHistory = pending?.reconnecting ?: (linked || prefs.hasPreviousPairing)
+                if (linked) {
+                    if (cameraState.isCscMuted == null) {
+                        ClickableRow(
+                            title = stringResource(R.string.csc_state_retry),
+                            subtitle = stringResource(R.string.csc_state_unknown_guidance),
+                            onClick = { cameraState.isCscMuted = CscMuteManager.readCscMutedState(context) }
+                        )
+                    } else if (cameraState.isCscMuted == true) {
+                        ClickableRow(
+                            title = stringResource(R.string.settings_restore),
+                            subtitle = stringResource(R.string.settings_force_off),
+                            onClick = {
+                                cameraSettingsViewModel.cancelPermissionRecovery()
+                                continueCameraAction(CameraAction.RESTORE)
+                            }
+                        )
+                    } else {
+                        ClickableRow(
+                            title = if (operationState.isReapplyInProgress) stringResource(R.string.settings_reapplying) else stringResource(R.string.settings_reapply),
+                            subtitle = stringResource(R.string.settings_reapply_hint),
+                            onClick = {
+                                cameraSettingsViewModel.cancelPermissionRecovery()
+                                cameraState.refresh()
+                                if (!operationState.isReapplyInProgress) {
+                                    if (!CscMuteManager.hasActiveLinkage(context)) {
+                                        onPairingRecoveryRequested(true)
+                                    } else {
+                                        cameraSettingsViewModel.showSetupGuide(true)
+                                    }
                                 }
                             }
-                        }
-                    )
+                        )
+                    }
+                    RowDivider()
                 }
-                RowDivider()
-                val reconnectTarget = prefs.pendingPairingTarget ?: true
+                val targetMuted = pending?.targetMuted ?: true
                 ClickableRow(
-                    title = stringResource(R.string.recovery_reconnect),
-                    subtitle = stringResource(
-                        if (reconnectTarget) R.string.reconnect_mute_hint else R.string.reconnect_restore_hint
-                    ),
+                    title = stringResource(when {
+                        hasHistory -> R.string.settings_pair_again
+                        pending != null -> R.string.home_resume
+                        else -> R.string.home_start
+                    }),
+                    subtitle = stringResource(when {
+                        hasHistory && targetMuted -> R.string.reconnect_mute_hint
+                        hasHistory -> R.string.reconnect_restore_hint
+                        pending?.targetMuted == false -> R.string.home_resume_restore
+                        pending != null -> R.string.home_resume_setup
+                        else -> R.string.first_run_purpose
+                    }),
+                    enabled = !operationState.isReapplyInProgress && !operationState.isRestoreInProgress,
                     onClick = {
-                        if (!operationState.isReapplyInProgress && !operationState.isRestoreInProgress) {
-                            cameraSettingsViewModel.cancelPermissionRecovery()
-                            onPairingRecoveryRequested(reconnectTarget)
-                        }
+                        cameraSettingsViewModel.cancelPermissionRecovery()
+                        onPairingRecoveryRequested(targetMuted)
                     }
                 )
                 RowDivider()
@@ -403,17 +428,17 @@ fun SettingsScreen(
                     }
                 )
                 RowDivider()
-                AppUpdateSection(currentVersion = versionName)
+                AppUpdateNotificationSettings(prefs, ::handleSettingsLaunch)
+                RowDivider()
+                NotificationPopupSettingsRow(
+                    onClick = { handleSettingsLaunch(PairingNotificationHelper.openNotificationSettings(context)) }
+                )
             }
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            GroupLabel(stringResource(R.string.settings_device))
+            GroupLabel(stringResource(R.string.settings_advanced))
             SettingsCard {
-                NotificationPopupSettingsRow(
-                    onClick = { PairingNotificationHelper.openNotificationSettings(context) }
-                )
-                RowDivider()
                 ClickableRow(
                     title = stringResource(R.string.settings_disable_developer),
                     subtitle = stringResource(R.string.settings_disable_developer_hint),
@@ -425,27 +450,18 @@ fun SettingsScreen(
                         }
                     }
                 )
+                RowDivider()
+                IdentityRecoveryRow(
+                    enabled = !operationState.isReapplyInProgress && !operationState.isRestoreInProgress,
+                    onConfirmed = { onIdentityRecoveryRequested(prefs.pendingPairingTarget ?: prefs.shouldMuteOnBoot) }
+                )
             }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            IdentityRecoveryRow(
-                enabled = !operationState.isReapplyInProgress && !operationState.isRestoreInProgress,
-                onConfirmed = { onIdentityRecoveryRequested(prefs.pendingPairingTarget ?: prefs.shouldMuteOnBoot) }
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            SettingsHelpSection()
 
             Spacer(modifier = Modifier.height(24.dp))
 
             GroupLabel(stringResource(R.string.settings_about))
             SettingsCard {
-                InfoRow(
-                    title = stringResource(R.string.settings_version),
-                    subtitle = versionName
-                )
+                AppUpdateSection(currentVersion = versionName, owner = viewModelStoreOwner)
                 RowDivider()
                 InfoRow(
                     title = stringResource(R.string.settings_developer),
@@ -458,6 +474,10 @@ fun SettingsScreen(
                     onClick = { showLicenseDialog = true }
                 )
             }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            SettingsHelpSection()
 
             Spacer(modifier = Modifier.height(32.dp))
         }
@@ -490,8 +510,14 @@ fun SettingsScreen(
             )
         }
 
-        if (showRestoreConfirm) {
+        val searching by cameraSettingsViewModel.cameraSearch.search.collectAsState()
+        searching?.let { search ->
+            CameraSearchDialog(search) { cameraSettingsViewModel.cameraSearch.cancel(search) }
+        }
+        if (showRestoreConfirm && searching == null) {
             AlertDialog(
+                shape = AppDialogShape,
+                containerColor = MaterialTheme.colorScheme.surface,
                 onDismissRequest = {
                     if (!operationState.isRestoreInProgress) {
                         cameraSettingsViewModel.cancelPermissionRecovery()
@@ -520,9 +546,7 @@ fun SettingsScreen(
                     ) {
                         Text(stringResource(R.string.action_cancel))
                     }
-                },
-                shape = RoundedCornerShape(20.dp),
-                containerColor = MaterialTheme.colorScheme.surface
+                }
             )
         }
 
@@ -533,7 +557,7 @@ fun SettingsScreen(
                 onReconnect = { onPairingRecoveryRequested(failedCameraMuteTarget) },
                 onOpenSettings = {
                     if (failure == CameraMuteFailure.LOCAL_NETWORK_PERMISSION) {
-                        handleSettingsLaunch(SetupSettingsNavigator.openAppPermissionSettings(context))
+                        openCameraPermissionSettings(if (failedCameraMuteTarget) CameraAction.REAPPLY else CameraAction.RESTORE)
                     } else {
                         handleSettingsLaunch(SetupSettingsNavigator.openWirelessDebuggingOrDevOptions(context))
                     }
@@ -551,20 +575,14 @@ fun SettingsScreen(
                     cameraSettingsViewModel.cancelPermissionRecovery()
                 },
                 onReconnect = {},
-                onOpenSettings = {
-                    cameraSettingsViewModel.preparePermissionRecovery(action, confirmedTarget)
-                    try {
-                        permissionSettingsLauncher.launch(SetupSettingsNavigator.appPermissionSettingsIntent(context))
-                    } catch (_: Exception) {
-                        cameraSettingsViewModel.cancelPermissionRecovery()
-                        Toast.makeText(context, settingsLaunchFailureMessage, Toast.LENGTH_LONG).show()
-                    }
-                }
+                onOpenSettings = { openCameraPermissionSettings(action, confirmedTarget) }
             )
         }
 
         restoreResultMessage?.let { message ->
             AlertDialog(
+                shape = AppDialogShape,
+                containerColor = MaterialTheme.colorScheme.surface,
                 onDismissRequest = { restoreResultMessage = null },
                 title = { Text(stringResource(R.string.settings_camera)) },
                 text = { Text(stringResource(message)) },
@@ -572,14 +590,14 @@ fun SettingsScreen(
                     TextButton(onClick = { restoreResultMessage = null }) {
                         Text(stringResource(R.string.action_ok))
                     }
-                },
-                shape = RoundedCornerShape(20.dp),
-                containerColor = MaterialTheme.colorScheme.surface
+                }
             )
         }
 
         lockErrorMessage?.let { message ->
             AlertDialog(
+                shape = AppDialogShape,
+                containerColor = MaterialTheme.colorScheme.surface,
                 onDismissRequest = { lockErrorMessage = null },
                 title = { Text(stringResource(R.string.settings_lock)) },
                 text = { Text(message) },
@@ -587,14 +605,14 @@ fun SettingsScreen(
                     TextButton(onClick = { lockErrorMessage = null }) {
                         Text(stringResource(R.string.action_ok))
                     }
-                },
-                shape = RoundedCornerShape(20.dp),
-                containerColor = MaterialTheme.colorScheme.surface
+                }
             )
         }
 
         if (showDeveloperOptionsConfirm) {
             AlertDialog(
+                shape = AppDialogShape,
+                containerColor = MaterialTheme.colorScheme.surface,
                 onDismissRequest = { showDeveloperOptionsConfirm = false },
                 title = { Text(stringResource(R.string.developer_disable_title)) },
                 text = {
@@ -615,21 +633,21 @@ fun SettingsScreen(
                             }
                         }
                     ) {
-                        Text(stringResource(R.string.action_turn_off))
+                        Text(stringResource(R.string.action_turn_off), color = MaterialTheme.colorScheme.error)
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showDeveloperOptionsConfirm = false }) {
                         Text(stringResource(R.string.action_cancel))
                     }
-                },
-                shape = RoundedCornerShape(20.dp),
-                containerColor = MaterialTheme.colorScheme.surface
+                }
             )
         }
 
         if (showDeveloperOptionsFallback) {
             AlertDialog(
+                shape = AppDialogShape,
+                containerColor = MaterialTheme.colorScheme.surface,
                 onDismissRequest = { showDeveloperOptionsFallback = false },
                 title = { Text(stringResource(R.string.developer_disable_title)) },
                 text = {
@@ -638,28 +656,24 @@ fun SettingsScreen(
                     )
                 },
                 confirmButton = {
-                    TextButton(
-                        onClick = {
+                    SetupDialogActions(
+                        primary = stringResource(R.string.developer_open),
+                        onPrimary = {
                             if (handleSettingsLaunch(DeveloperOptionsManager.openDeveloperOptions(context))) {
                                 showDeveloperOptionsFallback = false
                             }
-                        }
-                    ) {
-                        Text(stringResource(R.string.developer_open))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showDeveloperOptionsFallback = false }) {
-                        Text(stringResource(R.string.action_cancel))
-                    }
-                },
-                shape = RoundedCornerShape(20.dp),
-                containerColor = MaterialTheme.colorScheme.surface
+                        },
+                        secondary = stringResource(R.string.action_cancel),
+                        onSecondary = { showDeveloperOptionsFallback = false }
+                    )
+                }
             )
         }
 
         developerOptionsResultMessage?.let { message ->
             AlertDialog(
+                shape = AppDialogShape,
+                containerColor = MaterialTheme.colorScheme.surface,
                 onDismissRequest = { developerOptionsResultMessage = null },
                 title = { Text(stringResource(R.string.status_done)) },
                 text = { Text(message) },
@@ -667,9 +681,7 @@ fun SettingsScreen(
                     TextButton(onClick = { developerOptionsResultMessage = null }) {
                         Text(stringResource(R.string.action_ok))
                     }
-                },
-                shape = RoundedCornerShape(20.dp),
-                containerColor = MaterialTheme.colorScheme.surface
+                }
             )
         }
 
@@ -679,6 +691,8 @@ fun SettingsScreen(
 
         if (showLicenseDialog) {
             AlertDialog(
+                shape = AppDialogShape,
+                containerColor = MaterialTheme.colorScheme.surface,
                 onDismissRequest = { showLicenseDialog = false },
                 title = {
                     Text(
@@ -725,25 +739,10 @@ fun SettingsScreen(
                     TextButton(onClick = { showLicenseDialog = false }) {
                         Text(stringResource(R.string.action_ok))
                     }
-                },
-                shape = RoundedCornerShape(20.dp),
-                containerColor = MaterialTheme.colorScheme.surface
+                }
             )
         }
     }
-}
-
-@Suppress("DEPRECATION")
-internal fun currentVersionName(context: Context): String {
-    val packageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        context.packageManager.getPackageInfo(
-            context.packageName,
-            PackageManager.PackageInfoFlags.of(0)
-        )
-    } else {
-        context.packageManager.getPackageInfo(context.packageName, 0)
-    }
-    return packageInfo.versionName ?: "-"
 }
 
 private fun Context.findActivity(): ComponentActivity? {

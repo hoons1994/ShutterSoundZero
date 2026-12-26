@@ -1,8 +1,8 @@
 package io.github.hoons1994.shuttersoundzero.diagnostics
 
-import android.content.res.Configuration
 import android.os.LocaleList
 import io.github.hoons1994.shuttersoundzero.data.AppLanguage
+import android.content.res.Configuration
 import io.github.hoons1994.shuttersoundzero.data.withAppLanguage
 import io.github.hoons1994.shuttersoundzero.R
 import io.github.hoons1994.shuttersoundzero.logging.DiagnosticLogger
@@ -21,8 +21,10 @@ import kotlinx.coroutines.withContext
 
 object DiagnosticReportBuilder {
     const val SUPPORT_EMAIL = "hoons1994@naver.com"
-    internal const val MAX_EMAIL_EVENTS = 100
-    const val MAX_DIAGNOSTIC_CHARS = 54_000
+    internal const val MAX_EMAIL_EVENTS = 50
+    internal const val MAX_RECENT_ERRORS = 5
+    private val eventTimestamp = Regex("""\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z""")
+    private val errorField = Regex("""error=[A-Za-z_$][A-Za-z0-9_$]{0,79}|reason=[A-Z][A-Z0-9_]{0,79}""")
 
     data class Report(
         val subject: String,
@@ -30,10 +32,34 @@ object DiagnosticReportBuilder {
         val languageTags: String = "",
         // Only the app-language report carries an alternate rendering of the same readings.
         val korean: Report? = null
-    ) {
-        init {
-            require(diagnosticText.length <= MAX_DIAGNOSTIC_CHARS) { "Diagnostic report exceeds text limit" }
-        }
+    )
+
+    internal data class EventSelection(
+        val retainedCount: Int,
+        val errors: List<String>,
+        val details: List<String>
+    )
+
+    internal fun selectEvents(events: List<String>): EventSelection {
+        val retained = events.takeLast(DiagnosticLogger.MAX_EVENTS)
+        // Use the full retained history for the summary, even after many successful retries.
+        val errors = retained.asReversed().asSequence()
+            .mapNotNull(::summarizeError)
+            .take(MAX_RECENT_ERRORS)
+            .toList()
+        return EventSelection(retained.size, errors, retained.takeLast(MAX_EMAIL_EVENTS))
+    }
+
+    private fun summarizeError(line: String): String? {
+        val fields = line.split(" | ")
+        if (fields.size < 3) return null
+        val (timestamp, stage, outcome) = fields
+        if (outcome != DiagnosticLogger.Outcome.FAILURE.name && outcome != DiagnosticLogger.Outcome.TIMEOUT.name) return null
+        if (!eventTimestamp.matches(timestamp) || DiagnosticLogger.Stage.entries.none { it.name == stage }) return null
+
+        // Only surface the logger's error class and reason code, never a raw message.
+        val codes = fields.drop(3).filter { errorField.matches(it) }.map { it.substringAfter('=') }
+        return (listOf(timestamp, stage, outcome) + codes).joinToString(" · ")
     }
 
     suspend fun build(context: Context): Report = build(context, DiagnosticLogger::read)
@@ -53,16 +79,9 @@ object DiagnosticReportBuilder {
             @Suppress("DEPRECATION")
             context.packageManager.getPackageInfo(context.packageName, 0)
         }
-        val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            packageInfo.longVersionCode
-        } else {
-            @Suppress("DEPRECATION")
-            packageInfo.versionCode.toLong()
-        }
+        val versionCode = packageInfo.longVersionCode
         val prefs = PreferencesRepository.getInstance(context)
-        val eventResult = readEvents(context).map(DiagnosticLogger::trimForStorage)
-        val retainedEvents = eventResult.getOrNull()
-        val events = retainedEvents?.takeLast(MAX_EMAIL_EVENTS).orEmpty()
+        val events = readEvents(context).getOrNull()?.let(::selectEvents)
         val generatedAt = now()
         val model = Build.MODEL.take(128)
 
@@ -95,9 +114,16 @@ object DiagnosticReportBuilder {
                 appendLine(strings.getString(R.string.diag_version, versionName, versionCode))
                 appendLine(strings.getString(R.string.diag_device, Build.MANUFACTURER.take(128), model))
                 appendLine("Android: ${Build.VERSION.RELEASE.take(128)} (SDK ${Build.VERSION.SDK_INT})")
-                appendLine("One UI: ${oneUi ?: unknown}")
+                appendLine("One UI: ${oneUi ?: strings.getString(R.string.diag_unknown)}")
                 appendLine(strings.getString(R.string.diag_patch, securityPatch))
                 appendLine(strings.getString(R.string.diag_build, Build.DISPLAY.take(128)))
+                appendLine()
+                appendLine(strings.getString(R.string.diag_error_summary))
+                when {
+                    events == null -> appendLine(strings.getString(R.string.diag_errors_unavailable))
+                    events.errors.isEmpty() -> appendLine(strings.getString(R.string.diag_no_errors))
+                    else -> events.errors.forEach { appendLine("- $it") }
+                }
                 appendLine()
                 appendLine(strings.getString(R.string.diag_state_section))
                 appendLine("WRITE_SECURE_SETTINGS: ${yesNo(writePermission)}")
@@ -112,13 +138,13 @@ object DiagnosticReportBuilder {
                 appendLine()
                 appendLine(strings.getString(R.string.diag_events))
                 appendLine(strings.getString(R.string.diag_capacity, DiagnosticLogger.MAX_EVENTS, MAX_EMAIL_EVENTS))
-                if (retainedEvents == null) {
+                if (events == null) {
                     appendLine(strings.getString(R.string.diag_read_failed))
-                } else if (events.isEmpty()) {
+                } else if (events.details.isEmpty()) {
                     appendLine(strings.getString(R.string.diag_empty))
                 } else {
-                    appendLine(strings.getString(R.string.diag_included, retainedEvents.size, events.size))
-                    events.forEach(::appendLine)
+                    appendLine(strings.getString(R.string.diag_included, events.retainedCount, events.details.size))
+                    events.details.forEach(::appendLine)
                 }
                 appendLine()
                 appendLine(strings.getString(R.string.diag_privacy))

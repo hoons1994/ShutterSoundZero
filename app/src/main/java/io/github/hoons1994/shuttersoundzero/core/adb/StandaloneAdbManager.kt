@@ -1,6 +1,8 @@
 package io.github.hoons1994.shuttersoundzero.core.adb
 
 import io.github.hoons1994.shuttersoundzero.core.coordination.CameraMuteOperationGate
+import io.github.hoons1994.shuttersoundzero.core.DeveloperOptionsManager
+import io.github.hoons1994.shuttersoundzero.core.WifiConnectionStatus
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -37,7 +39,7 @@ class StandaloneAdbManager(context: Context) {
         private const val LOCAL_ADB_HOST = "127.0.0.1"
         private const val SERVICE_TYPE_TLS_PAIRING = "adb-tls-pairing"
         private const val SERVICE_TYPE_TLS_CONNECT = "adb-tls-connect"
-        private const val ADB_CONNECTION_TIMEOUT_MS = 8_000L
+        private const val ADB_CONNECTION_TIMEOUT_MS = AdbConnectionResolver.CONNECTION_TIMEOUT_MS
         private const val PAIRING_OPERATION_TIMEOUT_MS = 12_000L
         private const val SHELL_COMMAND_TOTAL_TIMEOUT_MS = 6_000L
         private const val SHELL_COMMAND_TIMEOUT_MS = 5_000L
@@ -53,9 +55,6 @@ class StandaloneAdbManager(context: Context) {
 
     private val isDebuggable: Boolean
         get() = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-    private inline fun logSensitive(message: () -> String) {
-        if (isDebuggable) Log.d(TAG, message())
-    }
     private fun logFailure(summary: String, error: Throwable) {
         if (isDebuggable) Log.w(TAG, "$summary: ${error.message}", error)
         else Log.w(TAG, "$summary (${error.javaClass.simpleName})")
@@ -121,17 +120,37 @@ class StandaloneAdbManager(context: Context) {
                 onLost = { pairingDiscoveryPorts.onPairingLost(session, it, onPairingPortLost) }) { _, port, service ->
                 pairingDiscoveryPorts.onPairingPort(session, port, service, onPairingPortDiscovered)
             }
+            val onConnectFailure: (Int) -> Unit = { code ->
+                DiagnosticLogger.record(context, DiagnosticLogger.Stage.CONNECT_DISCOVERY_START,
+                    DiagnosticLogger.Outcome.FAILURE,
+                    AdbServiceNotFoundException(reason = AdbDiscoveryReason.START_FAILED, nsdErrorCode = code))
+                onFailure(PairingDiscoverySource.CONNECT, code)
+            }
             pairingConnectMdns = startOptionalConnectDiscovery(start = {
                 startMdnsDiscovery(SERVICE_TYPE_TLS_CONNECT,
-                onFailure = { onFailure(PairingDiscoverySource.CONNECT, it) },
-                onLost = { pairingDiscoveryPorts.onConnectLost(session, it, onConnectPortLost) }) { _, port, service ->
-                pairingDiscoveryPorts.onConnectPort(session, port, service, onConnectPortDiscovered)
-            }
-            }, onFailure = { onFailure(PairingDiscoverySource.CONNECT, android.net.nsd.NsdManager.FAILURE_INTERNAL_ERROR) })
+                    onFailure = onConnectFailure,
+                    onStarted = {
+                        DiagnosticLogger.record(context, DiagnosticLogger.Stage.CONNECT_DISCOVERY_START,
+                            DiagnosticLogger.Outcome.SUCCESS)
+                    },
+                    onLost = { pairingDiscoveryPorts.onConnectLost(session, it, onConnectPortLost) }) { _, port, service ->
+                    pairingDiscoveryPorts.onConnectPort(session, port, service, onConnectPortDiscovered)
+                }
+            }, onFailure = { onConnectFailure(android.net.nsd.NsdManager.FAILURE_INTERNAL_ERROR) })
         } catch (error: Exception) {
             stopPairingDiscovery()
             throw error
         }
+    }
+
+    @Synchronized
+    internal fun stopCodeDiscovery() {
+        pairingDiscoveryPorts.stopCodes()
+        val pairing = pairingMdns
+        pairingMdns = null
+        try { pairing?.stop() } catch (error: Exception) { logFailure("Failed to stop code discovery", error) }
+        // The shared multicast lease belongs to the remaining connect listener.
+        if (pairingConnectMdns == null) stopPairingDiscovery()
     }
 
     @Synchronized
@@ -154,19 +173,14 @@ class StandaloneAdbManager(context: Context) {
         onLost: (String) -> Unit = {},
         onServiceFound: () -> Unit = {},
         onFailureDetail: (AdbDiscoveryReason, Int?) -> Unit = { _, _ -> },
+        onStarted: () -> Unit = {},
+        mode: AdbDiscoveryMode = AdbDiscoveryMode.DEFAULT,
         onDiscovered: (InetAddress, Int, String) -> Unit
     ): SafeAdbMdnsDiscovery {
         LocalNetworkAccess.requireGranted(context)
-        return SafeAdbMdnsDiscovery(context, serviceType, onFailure, onLost, onServiceFound, onFailureDetail) { address, port, service ->
-            val local = LocalAdbEndpointPolicy.isLocalDeviceAddress(address)
-            if (local && port in 1..65535) {
-                logSensitive { "Local mDNS endpoint: $address:$port for $serviceType" }
-                onDiscovered(address, port, service)
-            } else {
-                onFailureDetail(if (local) AdbDiscoveryReason.INVALID_ENDPOINT else AdbDiscoveryReason.NO_LOCAL_ENDPOINT, null)
-                Log.w(TAG, "Ignoring invalid or non-local mDNS service")
-            }
-        }.also { it.start() }
+        return SafeAdbMdnsDiscovery(
+            context, serviceType, onFailure, onLost, onServiceFound, onFailureDetail, onStarted, mode, onDiscovered
+        ).also { it.start() }
     }
 
     private fun acquireMulticastLockResource(): Boolean = try {
@@ -298,32 +312,50 @@ class StandaloneAdbManager(context: Context) {
         block: suspend AdbCommandSession.() -> Unit
     ): Result<Unit> = operation(message) {
         val session = object : AdbCommandSession {
-            override suspend fun connect(port: Int?, timeoutMs: Long) = ensureConnection(port, timeoutMs)
+            override suspend fun connect(port: Int?, timeoutMs: Long, onSearch: suspend (Int?) -> Unit) =
+                ensureConnection(port, timeoutMs, onSearch)
             override suspend fun execute(command: String): String = executeShellCommand(command)
         }
         session.block()
     }
 
-    private suspend fun ensureConnection(requestedPort: Int?, discoveryTimeout: Long) {
+    private suspend fun ensureConnection(requestedPort: Int?, discoveryTimeout: Long, onSearch: suspend (Int?) -> Unit) {
         if (connection?.isConnected == true) return
         val prefs = PreferencesRepository.getInstance(context)
         try {
             val port = AdbConnectionResolver.resolve(
                 candidatePorts = listOfNotNull(requestedPort, lastDiscoveredConnectPort, prefs.lastConnectPort),
+                unavailable = {
+                    when {
+                        DeveloperOptionsManager.readWirelessDebuggingEnabled(context) == false ->
+                            AdbDiscoveryReason.WIRELESS_DISABLED
+                        !WifiConnectionStatus.isWifiConnected(context) -> AdbDiscoveryReason.WIFI_UNAVAILABLE
+                        else -> null
+                    }
+                },
+                onSearch = { attempt ->
+                    if (attempt > 1) DiagnosticLogger.record(context, DiagnosticLogger.Stage.ADB_APPLY_RETRY,
+                        DiagnosticLogger.Outcome.INFO)
+                    onSearch(attempt)
+                },
                 connect = { port ->
                     diagnosed(DiagnosticLogger.Stage.ADB_CONNECT) {
                         if (!connectInterruptibly(LOCAL_ADB_HOST, port)) throw IOException("ADB connection did not complete")
                         true
                     }
                 },
-                discover = {
+                discover = { attempt ->
                     diagnosed(DiagnosticLogger.Stage.ADB_CONNECT_DISCOVERY) {
-                        discoverLocalTlsPort(discoveryTimeout)
+                        discoverLocalTlsPort(discoveryTimeout, attempt)
                     }
                 }
             )
+            onSearch(null)
             rememberConnectedPort(port)
         } catch (error: AdbServiceNotFoundException) {
+            // Losing a prerequisite says nothing about the validity of a remembered port.
+            if (error.reason == AdbDiscoveryReason.WIFI_UNAVAILABLE ||
+                error.reason == AdbDiscoveryReason.WIRELESS_DISABLED) throw error
             clearDiscoveredPorts()
             prefs.clearTransientAdbConnectionState()
             throw error
@@ -369,13 +401,17 @@ class StandaloneAdbManager(context: Context) {
         PreferencesRepository.getInstance(context).lastConnectPort = port
     }
 
-    private suspend fun discoverLocalTlsPort(timeoutMs: Long): Int {
+    private suspend fun discoverLocalTlsPort(timeoutMs: Long, attempt: Int): Int {
         LocalNetworkAccess.requireGranted(context)
+        val mode = AdbDiscoveryMode.forAttempt(Build.VERSION.SDK_INT, attempt)
+        DiagnosticLogger.recordDiscoveryConditions(context, attempt, mode)
         val endpoint = AtomicReference<Pair<InetAddress, Int>?>(null)
         val trace = AdbDiscoveryTrace()
         val discovered = CountDownLatch(1)
         val mdns = try {
             startMdnsDiscovery(SERVICE_TYPE_TLS_CONNECT,
+                mode = mode,
+                onStarted = trace::started,
                 onServiceFound = trace::serviceFound,
                 onFailureDetail = { reason, code ->
                     trace.failed(reason, code)

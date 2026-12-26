@@ -1,5 +1,6 @@
 package io.github.hoons1994.shuttersoundzero.ui.components
 
+import androidx.compose.material3.MaterialTheme
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -7,7 +8,6 @@ import android.content.IntentFilter
 import android.net.wifi.WifiManager
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.hoons1994.shuttersoundzero.R
@@ -66,23 +65,31 @@ internal fun SetupGuideDialog(
     val message = when (step) {
         SetupGuideStep.DEVELOPER_OPTIONS -> stringResource(R.string.guide_developer_body)
         SetupGuideStep.WIFI_CONNECTION -> stringResource(R.string.wifi_setup_message)
-        SetupGuideStep.WIRELESS_DEBUGGING -> stringResource(R.string.guide_wireless_body) +
+        SetupGuideStep.WIRELESS_DEBUGGING -> stringResource(
+            if (pairingRequired) R.string.guide_wireless_pairing_body else R.string.guide_wireless_body
+        ) +
             "\n\n" + stringResource(R.string.wireless_debugging_auto_blocker_guidance) +
             if (wirelessDebuggingEnabled == null) {
                 "\n\n" + stringResource(R.string.wireless_debugging_state_unknown_guidance)
             } else ""
-        SetupGuideStep.CONNECT_OR_APPLY -> stringResource(when {
-            pairingRequired -> R.string.guide_pairing_body
-            targetMuted -> R.string.guide_apply_body
-            else -> R.string.guide_restore_body
-        })
+        SetupGuideStep.CONNECT_OR_APPLY -> when {
+            pairingRequired -> stringResource(
+                R.string.guide_pairing_body,
+                stringResource(R.string.guide_start_pairing),
+                stringResource(R.string.pairing_action_enter_code),
+                stringResource(R.string.pairing_restore_notification)
+            )
+            targetMuted -> stringResource(R.string.guide_apply_body, stringResource(R.string.home_reapply))
+            else -> stringResource(R.string.guide_restore_body, stringResource(R.string.restore_action))
+        }
     }
     AlertDialog(
+        shape = AppDialogShape,
+        containerColor = MaterialTheme.colorScheme.surface,
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(24.dp),
         title = { Text(stringResource(title)) },
         text = {
-            key(step) {
+            key(step, pairingRequired, targetMuted) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(message)
                     if (step == SetupGuideStep.DEVELOPER_OPTIONS && onConfirmDeveloperOptions != null) {
@@ -99,15 +106,8 @@ internal fun SetupGuideDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                when (step) {
-                    SetupGuideStep.DEVELOPER_OPTIONS -> onOpenSoftwareInfo()
-                    SetupGuideStep.WIFI_CONNECTION -> onOpenWifiSettings()
-                    SetupGuideStep.WIRELESS_DEBUGGING -> onOpenWirelessDebugging()
-                    SetupGuideStep.CONNECT_OR_APPLY -> onContinue(wirelessConfirmedByUser)
-                }
-            }) {
-                Text(stringResource(when (step) {
+            SetupDialogActions(
+                primary = stringResource(when (step) {
                     SetupGuideStep.DEVELOPER_OPTIONS -> R.string.setup_open_device_info
                     SetupGuideStep.WIFI_CONNECTION -> R.string.wifi_open
                     SetupGuideStep.WIRELESS_DEBUGGING -> R.string.wireless_enable
@@ -116,11 +116,18 @@ internal fun SetupGuideDialog(
                         targetMuted -> R.string.home_reapply
                         else -> R.string.restore_action
                     }
-                }))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_later)) }
+                }),
+                onPrimary = {
+                    when (step) {
+                        SetupGuideStep.DEVELOPER_OPTIONS -> onOpenSoftwareInfo()
+                        SetupGuideStep.WIFI_CONNECTION -> onOpenWifiSettings()
+                        SetupGuideStep.WIRELESS_DEBUGGING -> onOpenWirelessDebugging()
+                        SetupGuideStep.CONNECT_OR_APPLY -> onContinue(wirelessConfirmedByUser)
+                    }
+                },
+                secondary = stringResource(R.string.action_later),
+                onSecondary = onDismiss
+            )
         }
     )
 }

@@ -20,7 +20,9 @@ data class MainUiState(
     val pendingCameraMuteTarget: Boolean? = null,
     val isCscChangeInProgress: Boolean = false,
     val showWirelessDebuggingCleanupHelp: Boolean = false,
-    val systemVolume: SystemVolumeUiState = SystemVolumeUiState()
+    val systemVolume: SystemVolumeUiState = SystemVolumeUiState(),
+    val lastVerifiedMuteTarget: Boolean? = null,
+    val reconnecting: Boolean = false
 )
 
 /** Keep an existing linkage and the user's exact operation while permission is repaired. */

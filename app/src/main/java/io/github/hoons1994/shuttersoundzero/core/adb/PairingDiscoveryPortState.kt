@@ -4,6 +4,7 @@ package io.github.hoons1994.shuttersoundzero.core.adb
 internal class PairingDiscoveryPortState {
     private val monitor = Any()
     private var activeSession: Any? = null
+    private var acceptingCodes = false
     private val pairingServices = linkedMapOf<String, Int>()
     private val connectServices = linkedMapOf<String, Int>()
 
@@ -15,11 +16,19 @@ internal class PairingDiscoveryPortState {
     fun begin(): Any = synchronized(monitor) {
         val session = Any()
         activeSession = session
+        acceptingCodes = true
         pairingPort = null
         connectPort = null
         pairingServices.clear()
         connectServices.clear()
         session
+    }
+
+    // The pairing endpoint is consumed. Keep accepting connect results during the handshake.
+    fun stopCodes() = synchronized(monitor) {
+        acceptingCodes = false
+        pairingServices.clear()
+        pairingPort = null
     }
 
     fun stop() = synchronized(monitor) {
@@ -38,7 +47,7 @@ internal class PairingDiscoveryPortState {
     }
 
     fun onPairingPort(session: Any, port: Int, service: String = "", notify: (Int) -> Unit): Boolean = synchronized(monitor) {
-        if (activeSession !== session) return@synchronized false
+        if (activeSession !== session || !acceptingCodes) return@synchronized false
         pairingServices.remove(service)
         pairingServices[service] = port
         pairingPort = port
@@ -56,7 +65,7 @@ internal class PairingDiscoveryPortState {
     }
 
     fun onPairingLost(session: Any, service: String, notify: () -> Unit): Boolean = synchronized(monitor) {
-        if (activeSession !== session) return@synchronized false
+        if (activeSession !== session || !acceptingCodes) return@synchronized false
         val wasSelected = pairingServices.keys.lastOrNull() == service
         pairingServices.remove(service)
         if (!wasSelected) return@synchronized false

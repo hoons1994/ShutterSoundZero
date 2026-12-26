@@ -69,6 +69,16 @@ internal class GitHubReleaseClient(
             "https://api.github.com/repos/hoons1994/ShutterSoundZero/releases/latest"
         internal const val MAX_RESPONSE_BYTES = 256 * 1024
 
+        // The first paragraph after the version heading is optional in our release notes.
+        private fun releaseSummary(body: String?): String? {
+            val intro = body?.lineSequence()?.map { it.trim() }
+                ?.dropWhile { it.isEmpty() || it.startsWith("# ") }
+                ?.takeWhile { it.isNotEmpty() && !it.startsWith("#") }
+                ?.joinToString(" ") ?: return null
+            if (intro.startsWith("- ") || "://" in intro || '<' in intro) return null
+            return intro.replace("**", "").replace("`", "").trim().takeIf { it.isNotEmpty() }
+        }
+
         internal fun parseLatest(body: String): LatestRelease {
             try {
                 val json = JSONObject(body)
@@ -78,7 +88,7 @@ internal class GitHubReleaseClient(
                 val tag = json.getString("tag_name")
                 val version = AppVersion.parse(tag)
                     ?: throw UpdateCheckException(UpdateCheckFailure.INVALID_RESPONSE)
-                return LatestRelease(tag, version)
+                return LatestRelease(tag, version, releaseSummary(json.opt("body") as? String))
             } catch (error: UpdateCheckException) {
                 throw error
             } catch (error: Exception) {

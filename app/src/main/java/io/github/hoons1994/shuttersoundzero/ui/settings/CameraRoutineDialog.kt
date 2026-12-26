@@ -1,5 +1,8 @@
 package io.github.hoons1994.shuttersoundzero.ui.settings
 
+import io.github.hoons1994.shuttersoundzero.ui.components.SetupDialogActions
+import io.github.hoons1994.shuttersoundzero.ui.components.AppDialogShape
+import androidx.compose.material3.MaterialTheme
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -95,6 +98,8 @@ internal fun CameraRoutineDialog(onDismiss: () -> Unit) {
         else -> stringResource(R.string.camera_routine_manual_path) + "\n\n" + guide
     }
     AlertDialog(
+        shape = AppDialogShape,
+        containerColor = MaterialTheme.colorScheme.surface,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.camera_routine_title)) },
         text = {
@@ -127,21 +132,24 @@ internal fun CameraRoutineDialog(onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            if (screen != RoutineScreen.Manual) {
-                TextButton(onClick = {
-                    if (context.openRoutineScreen(screen, mode)) {
-                        if (screen == RoutineScreen.Import) importOpened = true else onDismiss()
-                    }
-                    else screen = RoutineScreen.entries[screen.ordinal + 1]
-                }) {
-                    Text(stringResource(when (screen) {
+            if (screen == RoutineScreen.Manual) {
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.camera_routine_close)) }
+            } else {
+                SetupDialogActions(
+                    primary = stringResource(when (screen) {
                         RoutineScreen.Import -> R.string.camera_routine_add
                         RoutineScreen.Routines -> R.string.camera_routine_open
                         else -> R.string.camera_routine_open_settings
-                    }))
-                }
+                    }),
+                    onPrimary = {
+                        if (context.openRoutineScreen(screen, mode)) {
+                            if (screen == RoutineScreen.Import) importOpened = true else onDismiss()
+                        } else screen = RoutineScreen.entries[screen.ordinal + 1]
+                    },
+                    secondary = stringResource(R.string.camera_routine_close),
+                    onSecondary = onDismiss
+                )
             }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.camera_routine_close)) } }
+        }
     )
 }

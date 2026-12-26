@@ -1,5 +1,6 @@
 package io.github.hoons1994.shuttersoundzero.core.adb
 
+import io.github.muntashirakon.adb.AdbShellIdentity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.currentTime
@@ -17,6 +18,49 @@ import javax.net.ssl.SSLHandshakeException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AdbConnectionResolverTest {
+    @Test fun emptyDefaultLookupCanRecoverOnWifiWithoutRepeatingApply() = runTest {
+        val modes = mutableListOf<AdbDiscoveryMode>()
+        val connections = mutableListOf<Int>()
+        val port = AdbConnectionResolver.resolve(emptyList(), { connections += it; true }, { attempt ->
+            val mode = AdbDiscoveryMode.forAttempt(36, attempt)
+            modes += mode
+            if (mode == AdbDiscoveryMode.WIFI) 41000 else null
+        })
+        assertEquals(41000, port)
+        assertEquals(listOf(AdbDiscoveryMode.DEFAULT, AdbDiscoveryMode.WIFI), modes)
+        assertEquals(listOf(41000), connections)
+    }
+
+    @Test fun turningOffWifiOrWirelessDebuggingInterruptsLookupAndBackoff() = runTest {
+        for (reason in listOf(AdbDiscoveryReason.WIFI_UNAVAILABLE, AdbDiscoveryReason.WIRELESS_DISABLED)) {
+            for (waiting in listOf(true, false)) {
+                val start = currentTime
+                val searches = mutableListOf<Int>()
+                try {
+                    AdbConnectionResolver.resolve(emptyList(), { error("no connection") },
+                        discover = { if (waiting) awaitCancellation() else null },
+                        onSearch = { searches += it },
+                        unavailable = { if (currentTime == start) null else reason })
+                    fail("Search should stop")
+                } catch (error: AdbServiceNotFoundException) {
+                    assertEquals(reason, error.reason)
+                }
+                assertEquals(listOf(1), searches)
+                assertEquals(500L, currentTime - start)
+            }
+        }
+    }
+
+    @Test fun missingPrerequisiteDoesNotStartEvenACachedConnection() = runTest {
+        try {
+            AdbConnectionResolver.resolve(listOf(40000), { error("no connection") }, { error("no search") },
+                unavailable = { AdbDiscoveryReason.WIRELESS_DISABLED })
+            fail("Wireless debugging is off")
+        } catch (error: AdbServiceNotFoundException) {
+            assertEquals(AdbDiscoveryReason.WIRELESS_DISABLED, error.reason)
+        }
+    }
+
     @Test fun advertisedListenerBecomingReadySixSecondsLaterReusesExistingIdentity() = runTest {
         val port = AdbConnectionResolver.resolve(
             candidatePorts = listOf(40000),
@@ -67,6 +111,52 @@ class AdbConnectionResolverTest {
         assertEquals(listOf(40000, 41000, 42000), attempted)
     }
 
+    @Test fun cachedEndpointRejectionDoesNotTryOtherPortsOrLoseTheCause() = runTest {
+        for (cause in listOf(SSLHandshakeException("Rejected"), SecurityException("Rejected"))) {
+            val attempted = mutableListOf<Int>()
+            val failure = try {
+                AdbConnectionResolver.resolve(listOf(40000, 40001),
+                    connect = { attempted += it; throw cause },
+                    discover = { error("Authentication failure must not start discovery") })
+                error("Unexpected success")
+            } catch (error: AdbConnectionFailedException) { error }
+            assertCausePreserved(cause, failure)
+            assertEquals(listOf(40000), attempted)
+        }
+        assertEquals(0L, currentTime)
+    }
+
+    @Test fun missingShellProofStopsDiscoveryRetries() = runTest {
+        var attempts = 0
+        val failure = try {
+            AdbConnectionResolver.resolve(emptyList(), connect = {
+                attempts++
+                AdbShellIdentity.begin("com.example.adb_auth", 0, 1000L).use { it.requireAcknowledged() }
+                true
+            }, discover = { 41000 })
+            error("Unverified endpoint")
+        } catch (error: AdbConnectionFailedException) { error }
+        assertTrue(failure.cause is AdbShellIdentity.UnverifiedPeerException)
+        assertEquals(1, attempts)
+        assertEquals(0L, currentTime)
+    }
+
+    @Test fun stalledDiscoveryRetryPreservesTheLastReportedNsdFailure() = runTest {
+        var discoveries = 0
+        val failure = try {
+            AdbConnectionResolver.resolve(emptyList(), { error("No endpoint") }, {
+                if (++discoveries == 1) {
+                    throw AdbServiceNotFoundException(reason = AdbDiscoveryReason.RESOLVE_FAILED, nsdErrorCode = 3)
+                }
+                awaitCancellation()
+            })
+            error("Expected timeout")
+        } catch (error: AdbServiceNotFoundException) { error }
+        assertEquals(AdbDiscoveryReason.RESOLVE_FAILED, failure.reason)
+        assertEquals(3, failure.nsdErrorCode)
+        assertEquals(40_000L, currentTime)
+    }
+
     @Test fun rejectedCertificateStopsWithoutWaitingForStartup() = runTest {
         var connections = 0
         var discoveries = 0
@@ -83,29 +173,29 @@ class AdbConnectionResolverTest {
         assertEquals(0L, currentTime)
     }
 
-    @Test fun missingServiceStopsAfterStartupDeadline() = runTest {
+    @Test fun missingServiceStopsAfterFiveSearches() = runTest {
         var discoveries = 0
         try {
             AdbConnectionResolver.resolve(emptyList(), { error("No endpoint") }, { discoveries++; null })
             fail("Missing service must still be reported")
         } catch (_: AdbServiceNotFoundException) { }
-        assertTrue(discoveries > 3)
-        assertEquals(15_000L, currentTime)
+        assertEquals(5, discoveries)
+        assertEquals(8_000L, currentTime)
     }
 
-    @Test fun persistentRefusalStopsAfterStartupDeadlineWithOriginalCause() = runTest {
+    @Test fun persistentRefusalStopsAfterFiveSearchesWithOriginalCause() = runTest {
         val cause = java.net.ConnectException("listener never started")
         var connections = 0
         val failure = try {
             AdbConnectionResolver.resolve(emptyList(), { connections++; throw cause }, { 41000 })
             error("Must not wait indefinitely")
         } catch (error: AdbConnectionFailedException) { error }
-        assertSame(cause, failure.cause)
-        assertTrue(connections > 3)
-        assertEquals(15_000L, currentTime)
+        assertCausePreserved(cause, failure)
+        assertEquals(5, connections)
+        assertEquals(8_000L, currentTime)
     }
 
-    @Test fun startupDeadlineCancelsAHangingConnectionAndKeepsConnectionCategory() = runTest {
+    @Test fun perAttemptLimitCancelsAHangingConnectionAndKeepsConnectionCategory() = runTest {
         var cleanedUp = false
         try {
             AdbConnectionResolver.resolve(emptyList(),
@@ -114,7 +204,7 @@ class AdbConnectionResolverTest {
             fail("Hanging connection must time out")
         } catch (_: AdbConnectionFailedException) { }
         assertTrue(cleanedUp)
-        assertEquals(15_000L, currentTime)
+        assertEquals(53_000L, currentTime)
     }
 
     @Test fun enclosingOperationTimeoutRemainsCancellation() = runTest {
@@ -212,7 +302,7 @@ class AdbConnectionResolverTest {
                 AdbConnectionResolver.resolve(emptyList(), { true }, { throw cause })
             }
         }
-        assertSame(cause, failure.cause)
+        assertCausePreserved(cause, failure)
         assertEquals(CameraMuteFailure.DISCOVERY, CameraMuteFailure.from(failure))
     }
 
@@ -261,7 +351,7 @@ class AdbConnectionResolverTest {
                 )
             }
         }
-        assertSame(cause, failure)
+        assertCausePreserved(cause, failure)
         assertEquals(CameraMuteFailure.LOCAL_NETWORK_PERMISSION, CameraMuteFailure.from(failure))
     }
 
@@ -272,7 +362,7 @@ class AdbConnectionResolverTest {
                 AdbConnectionResolver.resolve(listOf(40000), { throw cause }, { error("should not discover") })
             }
         }
-        assertSame(cause, failure)
+        assertCausePreserved(cause, failure)
         assertFalse(CameraMuteFailure.from(failure).canReconnect)
     }
 

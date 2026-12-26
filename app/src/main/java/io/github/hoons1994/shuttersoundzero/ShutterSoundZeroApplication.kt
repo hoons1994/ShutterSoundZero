@@ -9,10 +9,14 @@ import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
 import androidx.core.content.ContextCompat
+import androidx.work.Configuration
 import io.github.hoons1994.shuttersoundzero.core.AppVisibility
 import io.github.hoons1994.shuttersoundzero.data.AppLanguage
 
-class ShutterSoundZeroApplication : Application(), Application.ActivityLifecycleCallbacks {
+class ShutterSoundZeroApplication : Application(), Application.ActivityLifecycleCallbacks, Configuration.Provider {
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().build()
+
     override fun onCreate() {
         super.onCreate()
         if (getProcessName() != packageName) return

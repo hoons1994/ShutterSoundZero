@@ -74,7 +74,9 @@ public final class LocalAdbTls {
 
         @Override public void checkServerTrusted(X509Certificate[] chain, String authType, Socket socket)
                 throws CertificateException {
-            if (!(socket instanceof SSLSocket) || !socket.isConnected()
+            // isConnected() alone stays true after a connected socket has been closed.
+            if (!(socket instanceof SSLSocket) || !socket.isConnected() || socket.isClosed()
+                    || !((SSLSocket) socket).getUseClientMode()
                     || socket.getInetAddress() == null || !socket.getInetAddress().isLoopbackAddress()
                     || socket.getPort() < 1
                     || !identity.algorithm.equals(((SSLSocket) socket).getSSLParameters()

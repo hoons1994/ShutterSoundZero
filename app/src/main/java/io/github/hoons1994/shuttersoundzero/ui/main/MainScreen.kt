@@ -1,5 +1,7 @@
 package io.github.hoons1994.shuttersoundzero.ui.main
 
+import io.github.hoons1994.shuttersoundzero.ui.components.SetupDialogActions
+import io.github.hoons1994.shuttersoundzero.ui.components.AppDialogShape
 import android.Manifest
 import android.app.NotificationManager
 import android.content.BroadcastReceiver
@@ -18,16 +20,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -40,7 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -60,6 +58,7 @@ import io.github.hoons1994.shuttersoundzero.data.PreferencesRepository
 import io.github.hoons1994.shuttersoundzero.ui.components.CameraMuteFailureDialog
 import io.github.hoons1994.shuttersoundzero.ui.components.DeveloperDonationPromptHost
 import io.github.hoons1994.shuttersoundzero.ui.components.SetupGuideDialog
+import io.github.hoons1994.shuttersoundzero.ui.components.CameraSearchDialog
 import io.github.hoons1994.shuttersoundzero.ui.components.rememberGuideWifiConnected
 import io.github.hoons1994.shuttersoundzero.ui.notification.PairingNotificationHelper
 import io.github.hoons1994.shuttersoundzero.service.PairingForegroundService
@@ -76,6 +75,7 @@ fun MainScreen(
     onPairingRecoveryHandled: () -> Unit = {},
     setupGuideRequested: Boolean = false,
     onSetupGuideHandled: () -> Unit = {},
+    updateAvailable: Boolean = false,
     updateNotice: @Composable () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -102,6 +102,13 @@ fun MainScreen(
         }
     }
 
+    fun notificationsReady(): Boolean {
+        if (PairingNotificationHelper.areNotificationsEnabled(context)) return true
+        Toast.makeText(context, R.string.setup_notifications_off, Toast.LENGTH_LONG).show()
+        viewModel.handleSettingsLaunch(PairingNotificationHelper.openNotificationSettings(context))
+        return false
+    }
+
     val startPairing = {
         prefs.pendingPairingSetup()?.let { viewModel.startNotificationPairing(context, it.targetMuted) }
     }
@@ -119,7 +126,7 @@ fun MainScreen(
         permissionRequestRevision = null
         if (revision != prefs.pairingSetupRevision) return@rememberLauncherForActivityResult
         if (LocalNetworkAccess.isGranted(context)) {
-            startPairing()
+            if (notificationsReady()) startPairing()
         } else {
             viewModel.reportLocalNetworkPermissionDenied()
             Toast.makeText(
@@ -154,7 +161,7 @@ fun MainScreen(
         permissionRequestRevision = null
         if (revision != prefs.pairingSetupRevision) return@rememberLauncherForActivityResult
         if (isGranted) {
-            requestLocalNetworkAccess()
+            if (notificationsReady()) requestLocalNetworkAccess()
         } else {
             PairingNotificationHelper.recordPermissionDenied(context)
             Toast.makeText(
@@ -179,14 +186,7 @@ fun MainScreen(
                 permissionRequestRevision = prefs.pairingSetupRevision
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
-        } else if (!PairingNotificationHelper.areNotificationsEnabled(context)) {
-            Toast.makeText(
-                context,
-                resources.getString(R.string.setup_notifications_off),
-                Toast.LENGTH_LONG
-            ).show()
-            PairingNotificationHelper.openNotificationSettings(context)
-        } else {
+        } else if (notificationsReady()) {
             requestLocalNetworkAccess()
         }
     }
@@ -276,7 +276,8 @@ fun MainScreen(
     val reapplyAction: () -> Unit = {
         viewModel.showCameraGuide(true)
     }
-    val startSetup: (Boolean, Boolean) -> Unit = { targetMuted, resetIdentity ->
+    fun startSetup(targetMuted: Boolean, resetIdentity: Boolean, reconnect: Boolean = false) {
+        if (!viewModel.canStartCameraRequest()) return
         viewModel.cancelAfterPermissionSettings()
         viewModel.cancelCameraMuteAfterWirelessSettings()
         viewModel.dismissCameraGuide()
@@ -287,9 +288,15 @@ fun MainScreen(
                 Toast.LENGTH_LONG
             ).show()
         } else {
-            prefs.beginPairingSetup(targetMuted, resetIdentity)
+            val request = prefs.beginPairingSetup(
+                targetMuted, resetIdentity, alreadyLinked = CscMuteManager.hasActiveLinkage(context)
+            )
             viewModel.refreshState()
-            viewModel.showPairingGuide()
+            if (reconnect && request.reconnecting && viewModel.uiState.value.isDeveloperOptionsEnabled) {
+                requestPairingNotification()
+            } else {
+                viewModel.showPairingGuide()
+            }
         }
     }
 
@@ -301,19 +308,17 @@ fun MainScreen(
         } else if (codePrompt != null) {
             if (!codePrompt.submitting && codePrompt == PairingForegroundService.codePrompt.value &&
                 codePrompt.revision == prefs.pairingSetupRevision) {
-                if (PairingNotificationHelper.areNotificationsEnabled(context)) {
+                if (notificationsReady()) {
                     runCatching { PairingForegroundService.recoverNotification(context, codePrompt) }
                         .onFailure { viewModel.reportNotificationRecoveryFailure() }
                         .onSuccess {
                             viewModel.handleSettingsLaunch(SetupSettingsNavigator.openWirelessDebuggingOrDevOptions(context))
                         }
-                } else {
-                    Toast.makeText(context, R.string.setup_notifications_off, Toast.LENGTH_LONG).show()
-                    viewModel.handleSettingsLaunch(runCatching { PairingNotificationHelper.openNotificationSettings(context) })
                 }
             }
-        } else if (prefs.pendingPairingSetup() == null) startSetup(true, false)
-        else {
+        } else if (prefs.pendingPairingSetup() == null) {
+            startSetup(true, false, reconnect = uiState.reconnecting)
+        } else {
             viewModel.cancelAfterPermissionSettings()
             viewModel.showPairingGuide()
         }
@@ -323,7 +328,10 @@ fun MainScreen(
         if (setupGuideRequested) {
             onSetupGuideHandled()
             viewModel.refreshState()
-            if (CscMuteManager.hasWritePermission(context) && !prefs.isPermissionRevokedByUser) {
+            if (prefs.pendingPairingSetup() != null) {
+                // An update can invalidate authentication without changing the requested camera state.
+                viewModel.showPairingGuide()
+            } else if (CscMuteManager.hasActiveLinkage(context)) {
                 reapplyAction()
             } else {
                 startSetup(true, false)
@@ -335,7 +343,13 @@ fun MainScreen(
         if (pairingRecoveryTarget != null) {
             val resetIdentity = pairingRecoveryResetIdentity
             onPairingRecoveryHandled()
-            startSetup(pairingRecoveryTarget, resetIdentity)
+            val pending = prefs.pendingPairingSetup()
+            if (!resetIdentity && pending != null && !pending.reconnecting && pending.targetMuted == pairingRecoveryTarget) {
+                // The first setup may already have a live notification or a verified code.
+                setupAction()
+            } else {
+                startSetup(pairingRecoveryTarget, resetIdentity, reconnect = !resetIdentity)
+            }
         }
     }
 
@@ -353,11 +367,16 @@ fun MainScreen(
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         HomeContent(
+            updateAvailable = updateAvailable,
             updateNotice = updateNotice,
             uiState = uiState,
             pairingGuideConfirmed = confirmedPairingRevision == prefs.pairingSetupRevision,
             onSettingsClick = { onItemClick(Settings) },
             onSetup = setupAction,
+            onCancelSearch = { token ->
+                runCatching { checkNotNull(context.startService(PairingForegroundService.cancelSearchIntent(context, token))) }
+                    .onFailure { Toast.makeText(context, R.string.cancel_search_failed, Toast.LENGTH_SHORT).show() }
+            },
             codePrompt = codePrompt,
             onReapply = reapplyAction,
             onRefreshCscState = viewModel::refreshState,
@@ -395,12 +414,15 @@ fun MainScreen(
         )
     }
 
+    val cameraSearch by viewModel.cameraSearch.search.collectAsStateWithLifecycle()
+    cameraSearch?.let { search -> CameraSearchDialog(search) { viewModel.cameraSearch.cancel(search) } }
+
     uiState.cameraMuteFailure?.let { failure ->
         val cameraMuteTarget = uiState.pendingCameraMuteTarget
         CameraMuteFailureDialog(
             failure = failure,
             onDismiss = viewModel::dismissCameraMuteFailure,
-            onReconnect = { startSetup(cameraMuteTarget ?: true, false) },
+            onReconnect = { startSetup(cameraMuteTarget ?: true, false, reconnect = true) },
             onOpenSettings = {
                 if (failure == CameraMuteFailure.LOCAL_NETWORK_PERMISSION) {
                     viewModel.prepareAfterPermissionSettings(cameraTarget = cameraMuteTarget)
@@ -438,7 +460,13 @@ fun MainScreen(
                     viewModel.handleSettingsLaunch(SetupSettingsNavigator.openWifiSettings(context))
                 },
                 onOpenWirelessDebugging = {
-                    viewModel.handleSettingsLaunch(SetupSettingsNavigator.openWirelessDebuggingOrDevOptions(context))
+                    if (uiState.pendingPairingAuthenticated || developerConfirmed) {
+                        viewModel.handleSettingsLaunch(SetupSettingsNavigator.openWirelessDebuggingOrDevOptions(context))
+                    } else if (revision == prefs.pairingSetupRevision) {
+                        // Start observing before the user turns on wireless debugging.
+                        viewModel.dismissPairingGuide()
+                        requestPairingNotification()
+                    }
                 },
                 onContinue = { wirelessConfirmed ->
                     if (viewModel.continuePairingGuide(revision, developerConfirmed, wirelessConfirmed)) {
@@ -480,8 +508,9 @@ fun MainScreen(
 
     if (uiState.showWirelessDebuggingCleanupHelp) {
         AlertDialog(
+            shape = AppDialogShape,
+            containerColor = MaterialTheme.colorScheme.surface,
             onDismissRequest = { viewModel.dismissWirelessDebuggingCleanupHelp() },
-            shape = RoundedCornerShape(24.dp),
             title = { Text(stringResource(R.string.wireless_disable_title)) },
             text = {
                 Text(
@@ -489,20 +518,15 @@ fun MainScreen(
                 )
             },
             confirmButton = {
-                Button(
-                    onClick = {
+                SetupDialogActions(
+                    primary = stringResource(R.string.action_open_settings),
+                    onPrimary = {
                         viewModel.dismissWirelessDebuggingCleanupHelp()
                         viewModel.handleSettingsLaunch(SetupSettingsNavigator.openWirelessDebuggingOrDevOptions(context))
                     },
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(stringResource(R.string.action_open_settings))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { viewModel.dismissWirelessDebuggingCleanupHelp() }) {
-                    Text(stringResource(R.string.action_later))
-                }
+                    secondary = stringResource(R.string.action_later),
+                    onSecondary = viewModel::dismissWirelessDebuggingCleanupHelp
+                )
             }
         )
     }

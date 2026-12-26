@@ -35,5 +35,9 @@
     <string name="diag_stream">시스템 스트림 음소거: %1$s</string>
     <string name="diag_fixed">음량 고정: %1$s</string>
     <string name="diag_dnd">방해 금지: %1$s</string>
-    <string name="diag_attach_txt">저장한 진단 보고서(.txt)를 첨부해 주세요.</string>
+    <string name="diag_error_summary">[최근 오류 요약 · 최신순 · UTC]</string>
+    <string name="diag_no_errors">보관된 기록에 실패나 시간 초과가 없습니다.</string>
+    <string name="diag_errors_unavailable">진단 기록을 읽지 못해 오류를 요약할 수 없습니다.</string>
+    <string name="diag_description">[사용자 설명]</string>
+    <string name="diag_none">작성하지 않음</string>
 </resources>

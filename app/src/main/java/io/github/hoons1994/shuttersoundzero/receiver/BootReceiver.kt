@@ -19,6 +19,7 @@ import io.github.hoons1994.shuttersoundzero.core.CscMuteManager
 import io.github.hoons1994.shuttersoundzero.core.adb.AdbKeyHelper
 import io.github.hoons1994.shuttersoundzero.core.adb.AdbStateCleanupPolicy
 import io.github.hoons1994.shuttersoundzero.data.PreferencesRepository
+import io.github.hoons1994.shuttersoundzero.update.AppUpdateNotifications
 
 /**
  * 기기 재부팅과 앱 업데이트 시 현재 소프트웨어 빌드와 실제 CSC 상태를 확인한다.
@@ -43,6 +44,9 @@ class BootReceiver : BroadcastReceiver() {
 
         Log.i(TAG, "Received supported boot/update broadcast")
 
+        if (action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            AppUpdateNotifications.onAppReplaced(context)
+        }
         val prefs = PreferencesRepository.getInstance(context)
         val hasWritePermissionAtReceive = CscMuteManager.hasWritePermission(context)
         prefs.ensureAdbLinkageHistoryMigration(hasWritePermissionAtReceive)

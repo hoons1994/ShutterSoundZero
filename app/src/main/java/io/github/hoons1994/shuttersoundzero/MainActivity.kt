@@ -38,6 +38,7 @@ import io.github.hoons1994.shuttersoundzero.ui.lock.AppLockScreen
 import io.github.hoons1994.shuttersoundzero.ui.onboarding.FirstRunNoticeDialog
 import io.github.hoons1994.shuttersoundzero.ui.main.MainScreenViewModel
 import io.github.hoons1994.shuttersoundzero.ui.settings.CameraSettingsOperationViewModel
+import io.github.hoons1994.shuttersoundzero.update.AppUpdateNotifications
 
 class MainActivity : ComponentActivity() {
 
@@ -109,6 +110,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         prefs.ensureInitialNoticeMigration()
+        AppUpdateNotifications.scheduleIfEnabled(this)
         showInitialNotice = !prefs.hasSeenInitialNotice
         prefs.ensureSoftwareUpdateBaseline(Build.FINGERPRINT)
         isAppUnlocked = !prefs.isAppLockEnabled || AppLockSession.isUnlocked
@@ -145,16 +147,13 @@ class MainActivity : ComponentActivity() {
                         Box(modifier = Modifier.fillMaxSize()) {
                             MainNavigation(
                                 mainScreenViewModel, cameraSettingsViewModel,
-                                setupGuideRequested = setupGuideRequested,
+                                setupGuideRequested = setupGuideRequested && !showInitialNotice,
                                 onSetupGuideHandled = { setupGuideRequested = false }
                             )
                             if (showInitialNotice) {
                                 FirstRunNoticeDialog(
-                                    onConfirm = {
-                                        prefs.hasSeenInitialNotice = true
-                                        showInitialNotice = false
-                                        requestRuntimePermissionsIfNeeded()
-                                    }
+                                    onConfirm = { finishInitialNotice(startSetup = true) },
+                                    onLater = { finishInitialNotice(startSetup = false) }
                                 )
                             }
                         }
@@ -162,6 +161,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun finishInitialNotice(startSetup: Boolean) {
+        prefs.hasSeenInitialNotice = true
+        showInitialNotice = false
+        // The pairing flow requests permissions when needed, after the prerequisites.
+        setupGuideRequested = startSetup
     }
 
     override fun onResume() {

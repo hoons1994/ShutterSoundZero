@@ -15,14 +15,38 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.github.hoons1994.shuttersoundzero.AppDependencies
 import io.github.hoons1994.shuttersoundzero.R
 import io.github.hoons1994.shuttersoundzero.data.PreferencesRepository
+import io.github.hoons1994.shuttersoundzero.core.coordination.CameraMuteOperationGate
 import io.github.hoons1994.shuttersoundzero.data.SetupIssue
 import io.github.hoons1994.shuttersoundzero.ui.main.MainScreenViewModel
+import io.github.hoons1994.shuttersoundzero.ui.notification.PairingNotificationHelper
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class SetupSettingsNavigatorInstrumentedTest {
+    @Test fun busyOperationPreservesAuthenticatedRequestAndDoesNotOpenSettings() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val prefs = PreferencesRepository.getInstance(application)
+            val request = prefs.beginPairingSetup(false)
+            val claim = requireNotNull(CameraMuteOperationGate.tryBeginRequest())
+            try {
+                prefs.recordPairingAuthenticated(request.revision)
+                val before = prefs.pendingPairingSetup()
+                val context = RecordingContext(application, 0)
+                val model = MainScreenViewModel(application, androidx.lifecycle.SavedStateHandle())
+                model.startNotificationPairing(context, targetMuted = true, resetIdentity = true)
+                assertEquals(before, prefs.pendingPairingSetup())
+                assertTrue(context.attempts.isEmpty())
+                assertEquals(0, context.serviceStarts)
+                assertEquals(R.string.camera_operation_busy, model.uiState.value.errorMessage)
+            } finally {
+                claim.close()
+                prefs.finishPairingSetup(request.revision)
+            }
+        }
+    }
+
     private fun readyViewModel() = MainScreenViewModel(
         application, AppDependencies.changeCameraMute(application), AppDependencies.cameraSettings(application),
         developerOptionsState = { true }, wirelessDebuggingState = { true }, wifiConnected = { true },
@@ -53,6 +77,59 @@ class SetupSettingsNavigatorInstrumentedTest {
                 prefs.lastSetupIssue = savedIssue
             }
         }
+    }
+
+    @Test fun rejectedPairingStartKeepsTheRequestAndOnlyClearsStateOnRetry() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val prefs = PreferencesRepository.getInstance(application)
+            val savedPort = prefs.lastConnectPort
+            val savedHistory = prefs.hasAdbLinkageHistory
+            val savedIssue = prefs.lastSetupIssue
+            val request = prefs.beginPairingSetup(targetMuted = false, resetIdentity = true)
+            try {
+                val viewModel = MainScreenViewModel(application, androidx.lifecycle.SavedStateHandle())
+                prefs.lastConnectPort = 43210
+                prefs.lastSetupIssue = SetupIssue.PAIRING_DISCOVERY
+                val context = RecordingContext(application, 0)
+                for (failure in listOf(IllegalStateException(), SecurityException(), null)) {
+                    context.startServiceResult = { if (failure != null) throw failure else null }
+                    viewModel.startNotificationPairing(context)
+                    assertNull(viewModel.uiState.value.infoMessage)
+                    assertEquals(R.string.pairing_start_failed, viewModel.uiState.value.errorMessage)
+                    assertEquals(request, prefs.pendingPairingSetup())
+                    assertEquals(43210, prefs.lastConnectPort)
+                    assertEquals(SetupIssue.PAIRING_DISCOVERY, prefs.lastSetupIssue)
+                }
+                context.startServiceResult = { it.component }
+                viewModel.startNotificationPairing(context)
+                assertEquals(4, context.serviceStarts)
+                assertEquals(request.revision, context.serviceIntent!!.getLongExtra("setup_revision", -1L))
+                assertFalse(context.serviceIntent!!.getBooleanExtra("target_muted", true))
+                assertTrue(context.serviceIntent!!.getBooleanExtra("reset_identity", false))
+                assertEquals(-1, prefs.lastConnectPort)
+                assertNull(prefs.lastSetupIssue)
+                assertNull(viewModel.uiState.value.errorMessage)
+                assertEquals(R.string.main_pairing_code_entry_guidance, viewModel.uiState.value.infoMessage)
+            } finally {
+                prefs.finishPairingSetup(request.revision)
+                prefs.lastConnectPort = savedPort
+                prefs.hasAdbLinkageHistory = savedHistory
+                prefs.lastSetupIssue = savedIssue
+            }
+        }
+    }
+
+    @Test fun notificationSettingsFallsBackToAppDetailsAndReportsBothFailures() {
+        val context = RecordingContext(application, failures = 1)
+        assertTrue(PairingNotificationHelper.openNotificationSettings(context).isSuccess)
+        assertEquals(2, context.attempts.size)
+        assertEquals(application.packageName, context.attempts.first().getStringExtra(Settings.EXTRA_APP_PACKAGE))
+        assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, context.attempts.last().action)
+        assertEquals("package:${application.packageName}", context.attempts.last().dataString)
+        val blocked = RecordingContext(application, failures = Int.MAX_VALUE)
+        assertTrue(PairingNotificationHelper.openNotificationSettings(blocked).isFailure)
+        assertEquals(2, blocked.attempts.size)
+        assertEquals(0, blocked.serviceStarts)
     }
 
     @Test fun permissionSettingsTargetsOnlyThisAppAndReportsUnavailableSettings() {
@@ -151,6 +228,7 @@ class SetupSettingsNavigatorInstrumentedTest {
         val attempts = mutableListOf<Intent>()
         val events = mutableListOf<String>()
         var serviceStarts = 0
+        var startServiceResult: (Intent) -> ComponentName? = { it.component }
         var serviceIntent: Intent? = null
         override fun startActivity(intent: Intent) {
             attempts.add(intent)
@@ -161,7 +239,7 @@ class SetupSettingsNavigatorInstrumentedTest {
             serviceIntent = Intent(service)
             serviceStarts++
             events.add("service")
-            return service.component
+            return startServiceResult(service)
         }
         override fun startService(service: Intent): ComponentName? = startForegroundService(service)
     }
