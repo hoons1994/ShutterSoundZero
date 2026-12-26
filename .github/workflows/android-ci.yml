@@ -113,6 +113,7 @@ jobs:
           KEYSTORE_PATH="$RUNNER_TEMP/shuttersoundzero-ci-release.jks"
           STORE_PASSWORD="$(openssl rand -hex 32)"
           KEY_PASSWORD="$(openssl rand -hex 32)"
+          printf '::add-mask::%s\n' "$STORE_PASSWORD" "$KEY_PASSWORD"
 
           keytool -genkeypair \
             -noprompt \
@@ -139,7 +140,11 @@ jobs:
           set -euo pipefail
           node --test .github/scripts/*.test.mjs
           python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
-          ./gradlew assembleDebug assembleRelease testDebugUnitTest lintDebug --no-daemon --stacktrace
+          ./gradlew assembleDebug assembleRelease testDebugUnitTest lintDebug --no-daemon --stacktrace --info || {
+            gradle_status=$?
+            timeout 1m python3 .github/scripts/probe-compose-plugin.py || echo '::warning::Compose plugin repository probe did not complete.'
+            exit "$gradle_status"
+          }
           RELEASE_APK="$(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -print -quit)"
           if [[ -z "$RELEASE_APK" || ! -s "$RELEASE_APK" ]]; then
             echo 'A non-empty release APK was not produced.'
