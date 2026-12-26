@@ -117,6 +117,7 @@
       "identityFailureDoesNotOfferCodeEntryEvenWhenAPortIsRediscovered",
       "inFlightNotificationShowsProgressAndDoesNotAcceptAnotherCode",
       "localNetworkPermissionFailure_guidesAppSettings",
+      "lostPortExplainsHowToReopenTheCodeWindowWithoutOfferingStaleInput",
       "mutableReplyFillInCannotReplaceTheFixedSessionIdentity",
       "pairingFailureState_asksForFreshPairingWindow",
       "pairingNotification_hidesInternalPortAndFocusesOnCodeEntry",
@@ -250,6 +251,7 @@
       "readyHome_keepsCameraCheckAsSecondaryAction",
       "reapplyHomeOpensWirelessDebuggingWithoutStartingPairingAgain",
       "reapplyInProgressDoesNotShowPrematureSuccessOrAllowRepeatedRequests",
+      "reconnectWithExistingPermissionStillShowsCodeEntryAndNotificationHelp",
       "rejectedVolumeChangeOffersNativeSettings",
       "ringerMutedVolumeExplainsRestrictionAndOpensPhoneSettings",
       "setupRequiredHome_focusesOnCurrentAction",
@@ -287,6 +289,7 @@
       "developerLinks_areAvailableFromHelpSection",
       "deviceReportEntry_isNotAvailable",
       "errorReporting_isStillAvailable",
+      "reconnectIsAvailableWithoutAnErrorAndDoesNotResetIdentity",
       "restoredResultUsesTheCurrentLanguageAfterRecreation",
       "settings_areGroupedByUserGoal"
     ]
