@@ -240,6 +240,7 @@
       "ordinaryApplyRetryNeverRequestsIdentityReset",
       "pairingPermissionDenialConsumesTheRequestWithoutStartingPairing",
       "legacyRestoreShowsApplyFailureLiveAndResumesAfterPermissionDenial",
+      "blockedNotificationsOnNetworkReturnOpenSettingsOnceWithoutStartingPairing",
       "pairingPermissionReturnKeepsItsOriginalRestoreTargetAndRunsOnce",
       "permanentDenialCanReopenSettingsAndResumeTheOriginalRestoreOnlyOnce",
       "restoreGoalSurvivesPermissionRepairWhenWirelessDebuggingAlsoNeedsEnabling",

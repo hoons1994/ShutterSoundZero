@@ -103,12 +103,7 @@ fun MainScreen(
         }
     }
 
-    fun notificationsReady(): Boolean {
-        if (PairingNotificationHelper.areNotificationsEnabled(context)) return true
-        Toast.makeText(context, R.string.setup_notifications_off, Toast.LENGTH_LONG).show()
-        viewModel.handleSettingsLaunch(PairingNotificationHelper.openNotificationSettings(context))
-        return false
-    }
+    fun notificationsReady() = viewModel.pairingNotificationsReady(context)
 
     val startPairing = {
         prefs.pendingPairingSetup()?.let { viewModel.startNotificationPairing(context, it.targetMuted) }

@@ -10,6 +10,23 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MainScreenStateTest {
+    @Test fun networkReturnRechecksNotificationAccessOnlyWhenCodeEntryIsNeeded() {
+        var enabled = false
+        var checks = 0
+        fun ready(): Boolean {
+            checks++
+            return enabled
+        }
+        assertFalse(canResumePairing(networkGranted = false, authenticated = false, ::ready))
+        assertFalse(canResumePairing(networkGranted = false, authenticated = true, ::ready))
+        assertTrue(canResumePairing(networkGranted = true, authenticated = true, ::ready))
+        assertEquals(0, checks)
+        assertFalse(canResumePairing(networkGranted = true, authenticated = false, ::ready))
+        enabled = true
+        assertTrue(canResumePairing(networkGranted = true, authenticated = false, ::ready))
+        assertEquals(2, checks)
+    }
+
     @Test fun setupStepsFollowPrerequisitesAndActualCodeAction() {
         val waiting = PairingCodePrompt("current", 1)
         val ready = waiting.copy(stage = PairingPromptStage.CODE_AVAILABLE)

@@ -56,6 +56,7 @@ class MainPermissionRecoveryInstrumentedTest {
     private val setupGuideRequested = androidx.compose.runtime.mutableStateOf(false)
 
     private var permissionGranted = false
+    private var notificationsEnabled = true
     private var wirelessEnabled: Boolean? = true
     private var developerEnabled = true
     private val appliedTargets = mutableListOf<Boolean>()
@@ -93,6 +94,7 @@ class MainPermissionRecoveryInstrumentedTest {
                 CameraSettingsRepository(application) { _, _ -> error("Must not start a new ADB/pairing flow") },
                 isSamsungDevice = { true },
                 localNetworkGranted = { permissionGranted },
+                notificationsEnabled = { notificationsEnabled },
                 wirelessDebuggingState = { wirelessEnabled },
                 developerOptionsState = { developerEnabled },
                 wifiConnected = { true },
@@ -273,6 +275,25 @@ class MainPermissionRecoveryInstrumentedTest {
         composeTestRule.runOnIdle { assertEquals(listOf(false), appliedTargets) }
     }
 
+    @Test fun blockedNotificationsOnNetworkReturnOpenSettingsOnceWithoutStartingPairing() {
+        composeTestRule.runOnIdle {
+            val pending = prefs.beginPairingSetup(false, resetIdentity = true)
+            prefs.lastSetupIssue = SetupIssue.LOCAL_NETWORK_PERMISSION
+            viewModel.prepareAfterPermissionSettings(resumePairing = true)
+            permissionGranted = true
+            notificationsEnabled = false
+            viewModel.resumeAfterPermissionSettings(context)
+            notificationsEnabled = true
+            viewModel.resumeAfterPermissionSettings(context)
+            assertEquals(0, context.serviceStarts)
+            assertEquals(pending, prefs.pendingPairingSetup())
+            assertNull(prefs.lastSetupIssue)
+            assertTrue(context.settingsIntents.single().action in setOf(
+                Settings.ACTION_APP_NOTIFICATION_SETTINGS, Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS
+            ))
+        }
+    }
+
     @Test fun pairingPermissionReturnKeepsItsOriginalRestoreTargetAndRunsOnce() {
         composeTestRule.runOnIdle {
             prefs.beginPairingSetup(false, resetIdentity = true)
@@ -331,6 +352,7 @@ class MainPermissionRecoveryInstrumentedTest {
             assertEquals(SetupIssue.LOCAL_NETWORK_PERMISSION, viewModel.uiState.value.setupIssue)
             assertTrue(viewModel.uiState.value.pendingPairingAuthenticated)
             assertEquals(0, context.serviceStarts)
+            notificationsEnabled = false
         }
         composeTestRule.onNodeWithText(targetString(R.string.pairing_action_retry_apply)).assertHasClickAction()
         composeTestRule.onNodeWithText(targetString(R.string.setup_allow_network)).assertExists()

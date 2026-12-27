@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.media.AudioManager
 import android.os.SystemClock
+import android.widget.Toast
 import io.github.hoons1994.shuttersoundzero.logging.DiagnosticLogger
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -30,6 +31,7 @@ import io.github.hoons1994.shuttersoundzero.service.PairingForegroundService
 import io.github.hoons1994.shuttersoundzero.security.AppLockSession
 import io.github.hoons1994.shuttersoundzero.ui.components.SetupGuideStep
 import io.github.hoons1994.shuttersoundzero.ui.components.resolveSetupGuideStep
+import io.github.hoons1994.shuttersoundzero.ui.notification.PairingNotificationHelper
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,7 +47,8 @@ class MainScreenViewModel internal constructor(
     private val wirelessDebuggingState: (Context) -> Boolean? = DeveloperOptionsManager::readWirelessDebuggingEnabled,
     private val developerOptionsState: (Context) -> Boolean = DeveloperOptionsManager::isDeveloperOptionsEnabled,
     internal val wifiConnected: (Context) -> Boolean = WifiConnectionStatus::isWifiConnected,
-    private val savedStateHandle: SavedStateHandle
+    private val savedStateHandle: SavedStateHandle,
+    private val notificationsEnabled: (Context) -> Boolean = PairingNotificationHelper::areNotificationsEnabled
 ) : AndroidViewModel(application) {
     constructor(application: Application, savedStateHandle: SavedStateHandle) : this(
         application, AppDependencies.changeCameraMute(application), AppDependencies.cameraSettings(application),
@@ -329,6 +332,13 @@ class MainScreenViewModel internal constructor(
         prefs.lastSetupIssue = SetupIssue.LOCAL_NETWORK_PERMISSION
     }
 
+    internal fun pairingNotificationsReady(context: Context): Boolean {
+        if (notificationsEnabled(context)) return true
+        Toast.makeText(context, R.string.setup_notifications_off, Toast.LENGTH_LONG).show()
+        handleSettingsLaunch(PairingNotificationHelper.openNotificationSettings(context))
+        return false
+    }
+
     fun reportNotificationRecoveryFailure() {
         _uiState.update { it.copy(infoMessage = null, errorMessage = R.string.pairing_restore_notification_failed) }
     }
@@ -533,8 +543,14 @@ class MainScreenViewModel internal constructor(
             }
             PERMISSION_PAIR_MUTE, PERMISSION_PAIR_RESTORE -> {
                 if (revision != prefs.pairingSetupRevision) return
-                if (localNetworkGranted(context)) startNotificationPairing(context, request == PERMISSION_PAIR_MUTE)
-                else reportLocalNetworkPermissionDenied()
+                val networkGranted = localNetworkGranted(context)
+                val authenticated = prefs.pendingPairingSetup()?.authenticated == true
+                if (!canResumePairing(networkGranted, authenticated) { pairingNotificationsReady(context) }) {
+                    if (!networkGranted) return reportLocalNetworkPermissionDenied()
+                    if (prefs.lastSetupIssue == SetupIssue.LOCAL_NETWORK_PERMISSION) prefs.lastSetupIssue = null
+                    return
+                }
+                startNotificationPairing(context, request == PERMISSION_PAIR_MUTE)
             }
         }
     }
@@ -594,3 +610,7 @@ class MainScreenViewModel internal constructor(
         }
     }
 }
+
+// Only a new code entry needs the notification action. Recheck access after leaving Settings.
+internal fun canResumePairing(networkGranted: Boolean, authenticated: Boolean, notificationsReady: () -> Boolean) =
+    networkGranted && (authenticated || notificationsReady())
