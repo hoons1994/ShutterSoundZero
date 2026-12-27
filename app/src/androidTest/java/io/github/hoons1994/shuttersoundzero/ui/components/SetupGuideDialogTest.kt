@@ -94,8 +94,10 @@ class SetupGuideDialogTest {
 
     @Test fun turningDeveloperOptionsOffAgainReturnsToBuildNumberInstructions() {
         val developer = mutableStateOf(true)
+        val confirmed = mutableStateOf(false)
         rule.setContent {
             SetupGuideDialog(developer.value, false, pairingRequired = true, targetMuted = false,
+                developerConfirmedByUser = confirmed.value, onConfirmDeveloperOptions = { confirmed.value = true },
                 wifiConnected = true, onOpenWifiSettings = {},
                 onOpenSoftwareInfo = {}, onOpenWirelessDebugging = {}, onContinue = {}, onDismiss = {})
         }
@@ -105,6 +107,10 @@ class SetupGuideDialogTest {
         rule.runOnIdle { developer.value = false }
         rule.onNodeWithText(targetString(R.string.guide_developer_title)).assertExists()
         rule.onNodeWithText(targetString(R.string.guide_developer_body)).assertExists()
+        rule.onNodeWithText(targetString(R.string.guide_developer_confirmed)).performScrollTo().performClick()
+        rule.onNodeWithText(targetString(R.string.guide_wireless_body), substring = true).assertExists()
+        rule.onNodeWithText(targetString(R.string.guide_wireless_pairing_body), substring = true).assertDoesNotExist()
+        rule.onNodeWithText(targetString(R.string.guide_wireless_confirmed)).assertDoesNotExist()
     }
 
     @Test fun unreadableWirelessSettingOffersAnExplicitNextStepAndCanBeDeferred() {

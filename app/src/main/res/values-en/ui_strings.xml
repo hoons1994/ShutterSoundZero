@@ -109,7 +109,7 @@
     <string name="pairing_port_lost" tools:ignore="TypographyFractions">3/4 · Reopen the pairing code window</string>
     <string name="pairing_port_lost_help">Reopen [Pair device with pairing code] and expand this notification.</string>
     <string name="setup_popup_question">Cannot find Enter code?</string>
-    <string name="setup_popup_detail">Open the pairing code window and wait for [Enter code] to appear. If there is no pop-up, swipe down and expand the ShutterSoundZero notification.</string>
+    <string name="setup_popup_detail">Keep the code window open and expand the SSZ notification. [Enter code] appears when SSZ detects the window. If the button is missing, tap [Show notification again] on the home screen or restart the guide. If there is no notification, check app notifications and the [Device connection guide] channel.</string>
     <string name="setup_open_popup">Open notification settings</string>
     <string name="status_done">Done</string>
     <string name="step_check">See the instructions above.</string>
@@ -133,7 +133,7 @@
     <string name="faq_wireless_question">Why turn on wireless debugging?</string>
     <string name="faq_wireless_answer">It gives the app access to system settings for the initial connection and for camera setting changes. It does not need to stay on. The app tries to turn it off when finished.</string>
     <string name="faq_code_question">Why can’t I see the pairing code?</string>
-    <string name="faq_code_answer">Some dark Galaxy themes can make the six-digit code hard to see. Switch to the default theme or a lighter one, then reopen the pairing screen.</string>
+    <string name="faq_code_answer">Android displays the six-digit code. Connect to Wi-Fi, turn on Wireless debugging and tap [Pair device with pairing code]. If the digits are missing, close and reopen the pairing window. If the text blends into the background, try the default theme or a lighter theme.</string>
     <string name="faq_update_question">Do I need to set up again after a One UI or Android update?</string>
     <string name="faq_update_answer">If camera mute is still applied, no action is needed. If it was reset, tap [Reapply camera mute] on the home screen.\n\nIf the connection fails, tap [Pair again] and follow the notification to get a new pairing code. You do not need to reinstall the app. If wireless debugging is blocked, see the help section on the home screen.</string>
     <string name="faq_reboot_question">Will the setting survive a restart?</string>

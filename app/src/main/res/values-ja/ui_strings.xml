@@ -109,7 +109,7 @@
     <string name="pairing_port_lost" tools:ignore="TypographyFractions">3/4 · ペア設定コードの画面を開き直してください</string>
     <string name="pairing_port_lost_help">［ペア設定コードによるデバイスのペア設定］を開き直し、この通知を展開してください。</string>
     <string name="setup_popup_question">コード入力ボタンが見つかりませんか？</string>
-    <string name="setup_popup_detail">ペア設定コードの画面を開くと通知に［コードを入力］が表示されます。ポップアップが出ないときは、画面の上から下にスワイプしてShutterSoundZeroの通知を展開してください。</string>
+    <string name="setup_popup_detail">コード画面を開いたままSSZの通知を展開してください。アプリが画面を検出すると［コードを入力］が表示されます。ボタンが出ない場合はホームで［通知を再表示］を押すか、接続ガイドをやり直してください。通知が届かない場合はアプリの通知と［端末接続のご案内］チャンネルを確認してください。</string>
     <string name="setup_open_popup">通知設定を開く</string>
     <string name="status_done">完了</string>
     <string name="step_check">上の案内を確認してください。</string>
@@ -133,7 +133,7 @@
     <string name="faq_wireless_question">なぜワイヤレスデバッグを使うのですか？</string>
     <string name="faq_wireless_answer">初回接続やカメラ設定の変更時にシステム設定へアクセスするためです。設定後、可能であればアプリがワイヤレスデバッグをオフにします。オンのままにしておく必要はありません。</string>
     <string name="faq_code_question">ペア設定コードが見えません。</string>
-    <string name="faq_code_answer">Galaxyのテーマが暗い色の場合、6桁のコードが見えにくいことがあります。標準または明るいテーマに変更し、ペア設定画面を開き直してみてください。</string>
+    <string name="faq_code_answer">6桁の数字はAndroidが表示します。Wi-Fiに接続し、ワイヤレスデバッグをオンにして［ペア設定コードによるデバイスのペア設定］をタップしてください。数字が出ない場合はペア設定画面を開き直してください。文字が背景に紛れている場合は、標準または明るいテーマをお試しください。</string>
     <string name="faq_update_question">One UIやAndroidの更新後に再設定は必要ですか？</string>
     <string name="faq_update_answer">消音設定が維持されていれば操作は不要です。設定がリセットされた場合はホームで［カメラの消音設定を再適用］をタップしてください。\n\n接続できない場合は［もう一度ペア設定］をタップし、通知に従って新しいペア設定コードで接続します。再インストールは不要です。ワイヤレスデバッグがブロックされた場合はホームのヘルプをご確認ください。</string>
     <string name="faq_reboot_question">再起動後も設定は残りますか？</string>

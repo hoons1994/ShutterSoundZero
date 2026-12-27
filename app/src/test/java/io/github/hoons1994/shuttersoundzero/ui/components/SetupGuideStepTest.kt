@@ -4,6 +4,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SetupGuideStepTest {
+    @Test fun onlyPairingWithoutManualConfirmationStartsNotificationsOnWirelessOpen() {
+        assertEquals(true, startsPairingOnWirelessOpen(pairingRequired = true, developerConfirmedByUser = false))
+        assertEquals(false, startsPairingOnWirelessOpen(pairingRequired = true, developerConfirmedByUser = true))
+        for (manual in listOf(false, true)) {
+            assertEquals(false, startsPairingOnWirelessOpen(pairingRequired = false, developerConfirmedByUser = manual))
+        }
+    }
+
     @Test fun resettingDeveloperOptionsAfterAnUpdateRepeatsTheFullGuide() {
         assertEquals(SetupGuideStep.CONNECT_OR_APPLY, resolveSetupGuideStep(true, true, wifiConnected = true))
         assertEquals(SetupGuideStep.DEVELOPER_OPTIONS, resolveSetupGuideStep(false, false, wifiConnected = true))

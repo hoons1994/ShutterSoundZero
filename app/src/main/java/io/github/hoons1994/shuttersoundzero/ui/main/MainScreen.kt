@@ -58,6 +58,7 @@ import io.github.hoons1994.shuttersoundzero.data.PreferencesRepository
 import io.github.hoons1994.shuttersoundzero.ui.components.CameraMuteFailureDialog
 import io.github.hoons1994.shuttersoundzero.ui.components.DeveloperDonationPromptHost
 import io.github.hoons1994.shuttersoundzero.ui.components.SetupGuideDialog
+import io.github.hoons1994.shuttersoundzero.ui.components.startsPairingOnWirelessOpen
 import io.github.hoons1994.shuttersoundzero.ui.components.CameraSearchDialog
 import io.github.hoons1994.shuttersoundzero.ui.components.rememberGuideWifiConnected
 import io.github.hoons1994.shuttersoundzero.ui.notification.PairingNotificationHelper
@@ -442,6 +443,7 @@ fun MainScreen(
 
     pairingGuideRevision?.let { revision ->
         if (revision == prefs.pairingSetupRevision) {
+            val pairingRequired = !uiState.pendingPairingAuthenticated
             var developerConfirmed by rememberSaveable(revision, uiState.isDeveloperOptionsEnabled) {
                 mutableStateOf(false)
             }
@@ -451,7 +453,7 @@ fun MainScreen(
                 onConfirmDeveloperOptions = { developerConfirmed = true },
                 developerOptionsEnabled = uiState.isDeveloperOptionsEnabled,
                 wirelessDebuggingEnabled = uiState.isWirelessDebuggingEnabled,
-                pairingRequired = !uiState.pendingPairingAuthenticated,
+                pairingRequired = pairingRequired,
                 targetMuted = uiState.pendingPairingTarget ?: true,
                 onOpenSoftwareInfo = {
                     viewModel.handleSettingsLaunch(SetupSettingsNavigator.openSoftwareInfoSettings(context))
@@ -460,7 +462,7 @@ fun MainScreen(
                     viewModel.handleSettingsLaunch(SetupSettingsNavigator.openWifiSettings(context))
                 },
                 onOpenWirelessDebugging = {
-                    if (uiState.pendingPairingAuthenticated || developerConfirmed) {
+                    if (!startsPairingOnWirelessOpen(pairingRequired, developerConfirmed)) {
                         viewModel.handleSettingsLaunch(SetupSettingsNavigator.openWirelessDebuggingOrDevOptions(context))
                     } else if (revision == prefs.pairingSetupRevision) {
                         // Start observing before the user turns on wireless debugging.
