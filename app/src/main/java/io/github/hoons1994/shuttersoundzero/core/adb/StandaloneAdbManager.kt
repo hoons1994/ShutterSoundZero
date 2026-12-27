@@ -116,22 +116,30 @@ class StandaloneAdbManager(context: Context) {
         try {
             pairingMulticastLease = multicastLeaseManager.acquire()
             pairingMdns = startMdnsDiscovery(SERVICE_TYPE_TLS_PAIRING,
-                onFailure = { onFailure(PairingDiscoverySource.PAIRING, it) },
+                onFailure = { code ->
+                    pairingDiscoveryPorts.onStartResult(session, PairingDiscoverySource.PAIRING) {
+                        onFailure(PairingDiscoverySource.PAIRING, code)
+                    }
+                },
                 onLost = { pairingDiscoveryPorts.onPairingLost(session, it, onPairingPortLost) }) { _, port, service ->
                 pairingDiscoveryPorts.onPairingPort(session, port, service, onPairingPortDiscovered)
             }
             val onConnectFailure: (Int) -> Unit = { code ->
-                DiagnosticLogger.record(context, DiagnosticLogger.Stage.CONNECT_DISCOVERY_START,
-                    DiagnosticLogger.Outcome.FAILURE,
-                    AdbServiceNotFoundException(reason = AdbDiscoveryReason.START_FAILED, nsdErrorCode = code))
-                onFailure(PairingDiscoverySource.CONNECT, code)
+                pairingDiscoveryPorts.onStartResult(session, PairingDiscoverySource.CONNECT) {
+                    DiagnosticLogger.record(context, DiagnosticLogger.Stage.CONNECT_DISCOVERY_START,
+                        DiagnosticLogger.Outcome.FAILURE,
+                        AdbServiceNotFoundException(reason = AdbDiscoveryReason.START_FAILED, nsdErrorCode = code))
+                    onFailure(PairingDiscoverySource.CONNECT, code)
+                }
             }
             pairingConnectMdns = startOptionalConnectDiscovery(start = {
                 startMdnsDiscovery(SERVICE_TYPE_TLS_CONNECT,
                     onFailure = onConnectFailure,
                     onStarted = {
-                        DiagnosticLogger.record(context, DiagnosticLogger.Stage.CONNECT_DISCOVERY_START,
-                            DiagnosticLogger.Outcome.SUCCESS)
+                        pairingDiscoveryPorts.onStartResult(session, PairingDiscoverySource.CONNECT) {
+                            DiagnosticLogger.record(context, DiagnosticLogger.Stage.CONNECT_DISCOVERY_START,
+                                DiagnosticLogger.Outcome.SUCCESS)
+                        }
                     },
                     onLost = { pairingDiscoveryPorts.onConnectLost(session, it, onConnectPortLost) }) { _, port, service ->
                     pairingDiscoveryPorts.onConnectPort(session, port, service, onConnectPortDiscovered)

@@ -46,6 +46,11 @@ internal class PairingDiscoveryPortState {
         connectPort = port
     }
 
+    // Guard diagnostics and delivery together, just like endpoint callbacks.
+    fun onStartResult(session: Any, source: PairingDiscoverySource, notify: () -> Unit) = synchronized(monitor) {
+        if (activeSession === session && (source == PairingDiscoverySource.CONNECT || acceptingCodes)) notify()
+    }
+
     fun onPairingPort(session: Any, port: Int, service: String = "", notify: (Int) -> Unit): Boolean = synchronized(monitor) {
         if (activeSession !== session || !acceptingCodes) return@synchronized false
         pairingServices.remove(service)

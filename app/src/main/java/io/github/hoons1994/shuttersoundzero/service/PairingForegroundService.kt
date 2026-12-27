@@ -23,6 +23,7 @@ import io.github.hoons1994.shuttersoundzero.MainActivity
 import io.github.hoons1994.shuttersoundzero.R
 import io.github.hoons1994.shuttersoundzero.core.DeveloperOptionsManager
 import io.github.hoons1994.shuttersoundzero.core.coordination.CameraMuteOperationGate
+import io.github.hoons1994.shuttersoundzero.core.adb.LocalNetworkAccess
 import io.github.hoons1994.shuttersoundzero.core.adb.LocalNetworkPermissionRequiredException
 import io.github.hoons1994.shuttersoundzero.core.adb.PairingCode
 import io.github.hoons1994.shuttersoundzero.core.adb.StandaloneAdbManager
@@ -350,6 +351,7 @@ class PairingForegroundService : Service() {
                     mainHandler.post {
                         if (session.isActive && !isPairingCompleting &&
                             discoveryNotificationGeneration.isCurrent(notificationGeneration)) {
+                            session.cancelDiscoveryRetry()
                             notificationRefresh.portDiscovered()
                             refreshPairingSetupNotification()
                         }
@@ -387,6 +389,13 @@ class PairingForegroundService : Service() {
                     }
                 }
             )
+            session.scheduleDiscoveryRetry(serviceScope, canRetry = {
+                discoveryNotificationGeneration.isCurrent(notificationGeneration) &&
+                    setupRevision == prefs.pairingSetupRevision && pairingJob == null && !isPairingCompleting &&
+                    readPairingSetupState().canDiscover && LocalNetworkAccess.isGranted(this) &&
+                    PairingNotificationHelper.areNotificationsEnabled(this) &&
+                    adbManager.lastDiscoveredPairingPort == null
+            }, restart = { startPairingDiscovery() })
             true
         } catch (e: Exception) {
             stopPairingDiscovery()
@@ -748,6 +757,7 @@ class PairingForegroundService : Service() {
     }
 
     private fun stopPairingDiscovery() {
+        session.cancelDiscoveryRetry()
         discoveryNotificationGeneration.invalidate()
         notificationRefresh.clearDiscovery()
         adbManager.stopPairingDiscovery()
