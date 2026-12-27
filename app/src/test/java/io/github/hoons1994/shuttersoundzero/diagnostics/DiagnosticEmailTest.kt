@@ -5,6 +5,23 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class DiagnosticEmailTest {
+    @Test fun latestNotificationBlockIsVisibleSeparatelyFromHistoricalFailures() {
+        val old = "2026-12-12T00:00:00Z | ADB_CONNECT | FAILURE"
+        val now = "2026-12-13T00:00:00Z"
+        val recent = List(60) { "$now | CSC_VERIFY | SUCCESS" }
+        val blocked = "$now | PAIRING_CHANNEL_BLOCKED | INFO | ignored=private"
+        val records = listOf(old) + recent + blocked + listOf(
+            "$now | PAIRING_UNKNOWN | INFO", "$now | PAIRING | INVALID", "invalid | PAIRING | INFO"
+        )
+        val selected = DiagnosticReportBuilder.selectEvents(records)
+        assertEquals(listOf("2026-12-12T00:00:00Z · ADB_CONNECT · FAILURE"), selected.errors)
+        assertEquals("$now · PAIRING_CHANNEL_BLOCKED · INFO", selected.latestPairingEvent)
+        assertEquals(records.takeLast(50), selected.details)
+        assertNull(DiagnosticReportBuilder.selectEvents(listOf(blocked) + recent).latestPairingEvent)
+        val next = records + "$now | PAIRING_DISCOVERY | STARTED"
+        assertEquals("$now · PAIRING_DISCOVERY · STARTED", DiagnosticReportBuilder.selectEvents(next).latestPairingEvent)
+    }
+
     @Test fun newestFiveErrorsComeFromAllRetainedEventsWhileDetailsKeepFiftyInOrder() {
         val events = (0..249).map { index ->
             val outcome = when (index) {

@@ -37,7 +37,8 @@ object DiagnosticReportBuilder {
     internal data class EventSelection(
         val retainedCount: Int,
         val errors: List<String>,
-        val details: List<String>
+        val details: List<String>,
+        val latestPairingEvent: String?
     )
 
     internal fun selectEvents(events: List<String>): EventSelection {
@@ -47,7 +48,21 @@ object DiagnosticReportBuilder {
             .mapNotNull(::summarizeError)
             .take(MAX_RECENT_ERRORS)
             .toList()
-        return EventSelection(retained.size, errors, retained.takeLast(MAX_EMAIL_EVENTS))
+        val details = retained.takeLast(MAX_EMAIL_EVENTS)
+        // Notification blocks are INFO. Only highlight events included in the visible history.
+        val pairing = details.asReversed().firstNotNullOfOrNull(::summarizePairingEvent)
+        return EventSelection(retained.size, errors, details, pairing)
+    }
+
+    private fun summarizePairingEvent(line: String): String? {
+        val fields = line.split(" | ", limit = 4)
+        if (fields.size < 3) return null
+        val (timestamp, stage, outcome) = fields
+        if (!stage.startsWith("PAIRING") || !eventTimestamp.matches(timestamp) ||
+            DiagnosticLogger.Stage.entries.none { it.name == stage } ||
+            DiagnosticLogger.Outcome.entries.none { it.name == outcome }
+        ) return null
+        return "$timestamp · $stage · $outcome"
     }
 
     private fun summarizeError(line: String): String? {
@@ -118,6 +133,10 @@ object DiagnosticReportBuilder {
                 appendLine(strings.getString(R.string.diag_patch, securityPatch))
                 appendLine(strings.getString(R.string.diag_build, Build.DISPLAY.take(128)))
                 appendLine()
+                events?.latestPairingEvent?.let {
+                    appendLine(strings.getString(R.string.diag_latest_pairing_event, it))
+                    appendLine()
+                }
                 appendLine(strings.getString(R.string.diag_error_summary))
                 when {
                     events == null -> appendLine(strings.getString(R.string.diag_errors_unavailable))
