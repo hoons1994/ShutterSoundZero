@@ -2,6 +2,10 @@ package io.github.hoons1994.shuttersoundzero.ui.components
 
 internal enum class SetupGuideStep { DEVELOPER_OPTIONS, WIFI_CONNECTION, WIRELESS_DEBUGGING, CONNECT_OR_APPLY }
 
+// With manual confirmation, the user must return to SSZ and confirm wireless debugging first.
+internal fun startsPairingOnWirelessOpen(pairingRequired: Boolean, developerConfirmedByUser: Boolean) =
+    pairingRequired && !developerConfirmedByUser
+
 /** Re-evaluate prerequisites on every return, including an off/on cycle after an OS update. */
 internal fun resolveSetupGuideStep(
     developerOptionsEnabled: Boolean,

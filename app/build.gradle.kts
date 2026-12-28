@@ -1,3 +1,4 @@
+import com.android.build.api.variant.HostTestBuilder
 import java.io.FileInputStream
 import java.util.Properties
 
@@ -26,8 +27,8 @@ android {
         applicationId = "io.github.hoons1994.shuttersoundzero"
         minSdk = 30
         targetSdk = 37
-        versionCode = 185
-        versionName = "1.6.14"
+        versionCode = 186
+        versionName = "1.6.15"
         testInstrumentationRunner = "io.github.hoons1994.shuttersoundzero.testing.DisposableAndroidJUnitRunner"
     }
 
@@ -55,6 +56,12 @@ android {
     buildTypes {
         debug {
             versionNameSuffix = "-debug"
+        }
+        create("debugSideBySide") {
+            // Keep the normal debug ID unchanged for existing tests. Only this build can coexist with release.
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".debug"
+            matchingFallbacks += "debug"
         }
         release {
             isMinifyEnabled = false
@@ -92,6 +99,10 @@ android {
 }
 
 androidComponents {
+    beforeVariants(selector().withBuildType("debugSideBySide")) { variant ->
+        variant.hostTests.getValue(HostTestBuilder.UNIT_TEST_TYPE).enable = true
+    }
+
     onVariants { variant ->
         variant.outputs.forEach { output ->
             output.outputFileName.set(

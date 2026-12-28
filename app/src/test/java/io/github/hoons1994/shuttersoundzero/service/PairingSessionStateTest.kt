@@ -2,10 +2,80 @@ package io.github.hoons1994.shuttersoundzero.service
 
 import io.github.hoons1994.shuttersoundzero.core.adb.PairingDiscoveryPortState
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class PairingSessionStateTest {
+    @Test fun missingEndpointRetriesOnceEvenWhenRestartSchedulesAnotherCheck() = runTest {
+        val session = PairingSessionState()
+        val owner = session.begin(revision = 7)
+        var retries = 0
+        fun discover() {
+            session.scheduleDiscoveryRetry(this, { true }) {
+                retries++
+                if (retries == 1) discover()
+            }
+        }
+        discover()
+        testScheduler.advanceTimeBy(19_999)
+        testScheduler.runCurrent()
+        assertEquals(0, retries)
+        testScheduler.advanceTimeBy(1)
+        testScheduler.runCurrent()
+        assertEquals(1, retries)
+        testScheduler.advanceUntilIdle()
+        assertEquals(1, retries)
+        assertEquals(owner, session.id)
+        session.begin(revision = 8)
+        discover()
+        testScheduler.advanceUntilIdle()
+        assertEquals(2, retries)
+    }
+
+    @Test fun noRetryAfterCancellationReplacementDismissalPortOrSubmission() = runTest {
+        val session = PairingSessionState()
+        fun arm(): String {
+            val owner = session.begin()
+            session.scheduleDiscoveryRetry(this, { error("stale access check") }) { error("late restart") }
+            testScheduler.runCurrent()
+            return owner
+        }
+        arm()
+        session.end()
+        testScheduler.advanceUntilIdle()
+        arm()
+        session.begin()
+        testScheduler.advanceUntilIdle()
+        val owner = arm()
+        session.dismissNotification(owner)
+        testScheduler.advanceUntilIdle()
+        arm()
+        session.updateCodeAction(true)
+        session.updateCodeAction(false)
+        testScheduler.advanceUntilIdle()
+        arm()
+        session.setSubmitting(true)
+        session.setSubmitting(false)
+        testScheduler.advanceUntilIdle()
+        arm()
+        session.cancelDiscoveryRetry()
+        testScheduler.advanceUntilIdle()
+    }
+
+    @Test fun retryRechecksAccessAtTheDeadlineAndDoesNotPollAfterDenial() = runTest {
+        val session = PairingSessionState()
+        session.begin()
+        var allowed = true
+        var checks = 0
+        session.scheduleDiscoveryRetry(this, { checks++; allowed }) { error("blocked retry") }
+        testScheduler.runCurrent()
+        allowed = false
+        testScheduler.advanceUntilIdle()
+        assertEquals(1, checks)
+    }
+
     @Test fun lateCancelCannotStopCameraWritesOrANewSearch() {
         val session = PairingSessionState()
         session.begin(paired = true, targetMuted = false, revision = 3)

@@ -6,6 +6,16 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PairingSetupStateTest {
+    @Test fun manualConfirmationAllowsDiscoveryOnlyForTheConfirmedSetupAndNeverWhenWirelessIsOff() {
+        val confirmed = PairingSetupState(false, null, developerConfirmedByUser = true)
+        assertEquals(true, confirmed.canDiscover)
+        assertEquals(PairingNotificationState.WIRELESS_DEBUGGING_STATE_UNKNOWN, confirmed.notificationState)
+        assertEquals(false, confirmed.copy(wirelessDebuggingEnabled = false).canDiscover)
+        assertEquals(PairingNotificationState.WIRELESS_DEBUGGING_READY,
+            confirmed.copy(wirelessDebuggingEnabled = true).notificationState)
+        assertEquals(false, PairingSetupState(false, true).canDiscover)
+    }
+
     @Test fun userStartedDiscoveryCanProbeAnUnreadableSettingButNeverKnownOff() {
         org.junit.Assert.assertTrue(PairingSetupState(true, null).canDiscover)
         org.junit.Assert.assertTrue(PairingSetupState(true, true).canDiscover)

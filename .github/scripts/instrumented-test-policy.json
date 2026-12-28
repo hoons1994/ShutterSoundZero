@@ -223,11 +223,15 @@
       "reapplyingAfterAnUpdateGuidesEachStepWithoutReinstallingOrPairingAgain",
       "turningDeveloperOptionsOffAgainReturnsToBuildNumberInstructions",
       "unreadableWirelessSettingOffersAnExplicitNextStepAndCanBeDeferred",
-      "lastGuideStepNamesTheActualNotificationHomeAndRestoreActions"
+      "lastGuideStepNamesTheActualNotificationHomeAndRestoreActions",
+      "detectedDeveloperOptionsOnlyRequireWirelessForQuickRestore",
+      "hiddenGuideChecksPrerequisitesAndCombinesBothConfirmations"
     ]
   },
   "io.github.hoons1994.shuttersoundzero.ui.main.MainPermissionRecoveryInstrumentedTest": {
     "methods": [
+      "manualPairingConfirmationCannotStartASupersedingSetup",
+      "manuallyConfirmedRestoreSurvivesPermissionRepairAndIsConsumedOnce",
       "confirmedIdentityRecoveryKeepsRestoreTargetAndDoesNotResumeOldApply",
       "existingPermissionReapplyOpensAppSettingsAndResumesWithoutAnotherCode",
       "explicitRestoreCanProbeAnUnreadableWirelessSetting",
@@ -238,6 +242,7 @@
       "ordinaryApplyRetryNeverRequestsIdentityReset",
       "pairingPermissionDenialConsumesTheRequestWithoutStartingPairing",
       "legacyRestoreShowsApplyFailureLiveAndResumesAfterPermissionDenial",
+      "blockedNotificationsOnNetworkReturnOpenSettingsOnceWithoutStartingPairing",
       "pairingPermissionReturnKeepsItsOriginalRestoreTargetAndRunsOnce",
       "permanentDenialCanReopenSettingsAndResumeTheOriginalRestoreOnlyOnce",
       "restoreGoalSurvivesPermissionRepairWhenWirelessDebuggingAlsoNeedsEnabling",
@@ -248,11 +253,13 @@
       "unavailableWirelessSettingsDoesNotLeaveAnAutomaticApplyQueued",
       "updateNotificationKeepsPendingRestoreAfterPermissionLoss",
       "updateReapplyShowsBuildNumberThenWirelessGuideWithExistingPermission",
-      "verifiedRestoreUpdatesHomeWithoutRestartingOrChangingTheCamera"
+      "verifiedRestoreUpdatesHomeWithoutRestartingOrChangingTheCamera",
+      "shortcutRequiresBothSettingsAndNeverInventsManualConfirmation"
     ]
   },
   "io.github.hoons1994.shuttersoundzero.ui.main.MainScreenTest": {
     "methods": [
+      "manualPairingConfirmationShowsCodeHelpUntilWirelessIsTurnedOff",
       "activeCodePromptKeepsFailureDetailsAndPermissionRecoveryReachable",
       "cameraApplyFailure_isShownInlineAtApplyStep",
       "connectionFailure_explainsChangedPairingPort",
@@ -283,7 +290,8 @@
       "unreadableWirelessStateDoesNotAskToTurnItOnAgain",
       "zeroVolumeInSoundModeCanStillBeRaised",
       "restoredDefaultIsNeutralAndReapplyRemainsOptional",
-      "unfinishedSetupOffersResumeAndShowsTheCurrentStep"
+      "unfinishedSetupOffersResumeAndShowsTheCurrentStep",
+      "compactHomeKeepsRecoveryActionsWithoutTheStepList"
     ]
   },
   "io.github.hoons1994.shuttersoundzero.ui.settings.AppUpdateSectionTest": {
@@ -302,6 +310,7 @@
   },
   "io.github.hoons1994.shuttersoundzero.ui.settings.SettingsHelpSectionInstrumentedTest": {
     "methods": [
+      "documentPickerSavesTheDisplayedTextAfterCancelAndRecreation",
       "closingDuringClearDoesNotReopenAnOldReport",
       "recreatedPreviewKeepsDescriptionAndFiftyEventsInEmail",
       "refreshFailureAfterClearCannotLeaveOldLogAvailableForSending",

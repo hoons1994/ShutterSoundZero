@@ -1,7 +1,11 @@
 package io.github.hoons1994.shuttersoundzero.service
 
 import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 
 internal enum class PairingPromptStage { WAITING, CODE_AVAILABLE, DISMISSED, CHECKING, APPLYING }
 
@@ -35,8 +39,12 @@ internal class PairingSessionState(
     var notificationDismissed = false
         private set
     private var recoveryConfirmationShown = false
+    private var discoveryRetry: Job? = null
+    private var discoveryRetryUsed = false
 
     fun begin(paired: Boolean = false, targetMuted: Boolean = true, revision: Long = 0, recovering: Boolean = false): String {
+        cancelDiscoveryRetry()
+        discoveryRetryUsed = false
         recoveryConfirmationShown = false
         id = UUID.randomUUID().toString()
         hasPaired = paired
@@ -57,13 +65,36 @@ internal class PairingSessionState(
     }
 
     fun end() {
+        cancelDiscoveryRetry()
         id = null
         hasPaired = false
         codePrompt.value = null
     }
 
+    // A failed resolution may never produce another sighting. Restart at most once
+    // per user session, even if starting discovery schedules another check.
+    fun scheduleDiscoveryRetry(scope: CoroutineScope, canRetry: () -> Boolean, restart: () -> Unit) {
+        cancelDiscoveryRetry()
+        val owner = id ?: return
+        if (discoveryRetryUsed || hasPaired || notificationDismissed) return
+        discoveryRetry = scope.launch {
+            delay(20_000)
+            discoveryRetry = null
+            if (id != owner || hasPaired || codePrompt.value?.stage != PairingPromptStage.WAITING) return@launch
+            if (!canRetry()) return@launch
+            discoveryRetryUsed = true
+            restart()
+        }
+    }
+
+    fun cancelDiscoveryRetry() {
+        discoveryRetry?.cancel()
+        discoveryRetry = null
+    }
+
     fun dismissNotification(sessionId: String?) {
         if (sessionId != null && sessionId == id && !hasPaired && codePrompt.value?.submitting == false) {
+            cancelDiscoveryRetry()
             notificationDismissed = true
             codePrompt.value = codePrompt.value?.copy(stage = PairingPromptStage.DISMISSED, recovering = false)
         }
@@ -91,6 +122,7 @@ internal class PairingSessionState(
     fun updateCodeAction(available: Boolean) {
         val prompt = codePrompt.value ?: return
         if (prompt.submitting || notificationDismissed) return
+        if (available) cancelDiscoveryRetry()
         codePrompt.value = prompt.copy(
             stage = if (available) PairingPromptStage.CODE_AVAILABLE else PairingPromptStage.WAITING
         )
@@ -98,6 +130,7 @@ internal class PairingSessionState(
 
     fun setSubmitting(submitting: Boolean, revision: Long? = null) {
         if (submitting) {
+            cancelDiscoveryRetry()
             // Progress replaces the dismissed code notification. Its old delete callback must
             // not suppress discovery refresh or recovery of a later failure notification.
             notificationDismissed = false

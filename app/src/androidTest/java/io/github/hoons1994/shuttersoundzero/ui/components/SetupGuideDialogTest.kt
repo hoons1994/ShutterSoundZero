@@ -3,6 +3,7 @@ package io.github.hoons1994.shuttersoundzero.ui.components
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -17,6 +18,71 @@ import org.junit.Test
 
 class SetupGuideDialogTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test fun hiddenGuideChecksPrerequisitesAndCombinesBothConfirmations() {
+        val wifi = mutableStateOf(false)
+        val wireless = mutableStateOf<Boolean?>(false)
+        val showGuide = mutableStateOf(false)
+        val events = mutableListOf<String>()
+        rule.setContent {
+            SetupGuideDialog(
+                developerOptionsEnabled = false,
+                wirelessDebuggingEnabled = wireless.value,
+                pairingRequired = true,
+                targetMuted = true,
+                onOpenSoftwareInfo = { events += "info" },
+                onOpenWifiSettings = { events += "wifi" },
+                onOpenWirelessDebugging = { events += "wireless" },
+                onContinue = { if (it) events += "continue" },
+                onDismiss = {},
+                wifiConnected = wifi.value,
+                onConfirmDeveloperOptions = { events += "developer" },
+                showGuide = showGuide.value
+            )
+        }
+        rule.onNodeWithText(targetString(R.string.wifi_open)).performClick()
+        rule.runOnIdle { wifi.value = true }
+        rule.onNodeWithText(targetString(R.string.quick_pair)).assertIsNotEnabled()
+        rule.onNodeWithText(targetString(R.string.quick_developer)).performScrollTo().performClick()
+        rule.onNodeWithText(targetString(R.string.quick_open_settings)).performScrollTo().performClick()
+        rule.runOnIdle {
+            assertEquals(listOf("wifi", "info", "wireless"), events)
+            wireless.value = null
+        }
+        rule.onNodeWithText(targetString(R.string.quick_pair)).performClick()
+        rule.runOnIdle {
+            assertEquals(listOf("wifi", "info", "wireless", "developer", "continue"), events)
+            showGuide.value = true
+        }
+        rule.onNodeWithText(targetString(R.string.guide_developer_title)).assertIsDisplayed()
+    }
+
+    @Test fun detectedDeveloperOptionsOnlyRequireWirelessForQuickRestore() {
+        val wireless = mutableStateOf(false)
+        var restores = 0
+        rule.setContent {
+            SetupGuideDialog(
+                developerOptionsEnabled = true,
+                wirelessDebuggingEnabled = wireless.value,
+                pairingRequired = false,
+                targetMuted = false,
+                onOpenSoftwareInfo = { error("Already enabled") },
+                onOpenWifiSettings = { error("Connected") },
+                onOpenWirelessDebugging = { wireless.value = true },
+                onContinue = { restores++ },
+                onDismiss = {},
+                wifiConnected = true,
+                showGuide = false
+            )
+        }
+        rule.onNodeWithText(targetString(R.string.quick_developer)).assertDoesNotExist()
+        val restore = rule.onNodeWithText(targetString(R.string.restore_action))
+        restore.assertIsNotEnabled()
+        rule.onNodeWithText(targetString(R.string.quick_open_settings)).performScrollTo().performClick()
+        rule.runOnIdle { assertEquals(0, restores) }
+        restore.performClick()
+        rule.runOnIdle { assertEquals(1, restores) }
+    }
 
     @Test fun reapplyingAfterAnUpdateGuidesEachStepWithoutReinstallingOrPairingAgain() {
         val developer = mutableStateOf(false)
@@ -94,8 +160,10 @@ class SetupGuideDialogTest {
 
     @Test fun turningDeveloperOptionsOffAgainReturnsToBuildNumberInstructions() {
         val developer = mutableStateOf(true)
+        val confirmed = mutableStateOf(false)
         rule.setContent {
             SetupGuideDialog(developer.value, false, pairingRequired = true, targetMuted = false,
+                developerConfirmedByUser = confirmed.value, onConfirmDeveloperOptions = { confirmed.value = true },
                 wifiConnected = true, onOpenWifiSettings = {},
                 onOpenSoftwareInfo = {}, onOpenWirelessDebugging = {}, onContinue = {}, onDismiss = {})
         }
@@ -105,6 +173,10 @@ class SetupGuideDialogTest {
         rule.runOnIdle { developer.value = false }
         rule.onNodeWithText(targetString(R.string.guide_developer_title)).assertExists()
         rule.onNodeWithText(targetString(R.string.guide_developer_body)).assertExists()
+        rule.onNodeWithText(targetString(R.string.guide_developer_confirmed)).performScrollTo().performClick()
+        rule.onNodeWithText(targetString(R.string.guide_wireless_body), substring = true).assertExists()
+        rule.onNodeWithText(targetString(R.string.guide_wireless_pairing_body), substring = true).assertDoesNotExist()
+        rule.onNodeWithText(targetString(R.string.guide_wireless_confirmed)).assertDoesNotExist()
     }
 
     @Test fun unreadableWirelessSettingOffersAnExplicitNextStepAndCanBeDeferred() {

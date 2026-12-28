@@ -7,6 +7,25 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PairingDiscoveryPortStateTest {
+    @Test fun lateStartResultsCannotWriteDiagnosticsForAnotherDiscovery() {
+        val ports = PairingDiscoveryPortState()
+        val old = ports.begin()
+        val current = ports.begin()
+        val recorded = mutableListOf<String>()
+        fun report(owner: Any, source: PairingDiscoverySource, result: String) {
+            ports.onStartResult(owner, source) { recorded += result }
+        }
+        report(old, PairingDiscoverySource.CONNECT, "late failure")
+        report(old, PairingDiscoverySource.PAIRING, "late pairing failure")
+        report(current, PairingDiscoverySource.PAIRING, "current")
+        ports.stopCodes()
+        report(current, PairingDiscoverySource.PAIRING, "already consumed")
+        report(current, PairingDiscoverySource.CONNECT, "connect still active")
+        ports.stop()
+        report(current, PairingDiscoverySource.CONNECT, "late success")
+        assertEquals(listOf("current", "connect still active"), recorded)
+    }
+
     @Test fun connectResultDuringCodeAuthenticationIsRetainedUntilApply() {
         val ports = PairingDiscoveryPortState()
         val session = ports.begin()

@@ -23,6 +23,7 @@ import io.github.hoons1994.shuttersoundzero.MainActivity
 import io.github.hoons1994.shuttersoundzero.R
 import io.github.hoons1994.shuttersoundzero.core.DeveloperOptionsManager
 import io.github.hoons1994.shuttersoundzero.core.coordination.CameraMuteOperationGate
+import io.github.hoons1994.shuttersoundzero.core.adb.LocalNetworkAccess
 import io.github.hoons1994.shuttersoundzero.core.adb.LocalNetworkPermissionRequiredException
 import io.github.hoons1994.shuttersoundzero.core.adb.PairingCode
 import io.github.hoons1994.shuttersoundzero.core.adb.StandaloneAdbManager
@@ -77,19 +78,24 @@ class PairingForegroundService : Service() {
         private const val ACTION_SUBMIT_CODE = "io.github.hoons1994.shuttersoundzero.action.SUBMIT_PAIRING_CODE"
         private const val ACTION_RETRY_APPLY = "io.github.hoons1994.shuttersoundzero.action.RETRY_PAIRING_APPLY"
         private const val EXTRA_DEV_OPTIONS_OFF = "dev_options_off"
+        private const val EXTRA_DEVELOPER_CONFIRMED = "developer_confirmed"
         private const val EXTRA_PAIRING_CODE = "pairing_code"
         private const val EXTRA_TARGET_MUTED = "target_muted"
         private const val EXTRA_RESET_IDENTITY = "reset_identity"
         private const val EXTRA_SETUP_REVISION = "setup_revision"
 
         fun start(context: Context, isDevOptionsOff: Boolean, targetMuted: Boolean = true,
-                  resetIdentity: Boolean = false, setupRevision: Long? = null): Boolean {
+                  resetIdentity: Boolean = false, setupRevision: Long? = null,
+                  developerConfirmedByUser: Boolean = false): Boolean {
             val intent = Intent(context, PairingForegroundService::class.java).apply {
                 action = ACTION_START
                 putExtra(EXTRA_DEV_OPTIONS_OFF, isDevOptionsOff)
                 putExtra(EXTRA_TARGET_MUTED, targetMuted)
                 putExtra(EXTRA_RESET_IDENTITY, resetIdentity)
-                if (setupRevision != null) putExtra(EXTRA_SETUP_REVISION, setupRevision)
+                if (setupRevision != null) {
+                    putExtra(EXTRA_SETUP_REVISION, setupRevision)
+                    putExtra(EXTRA_DEVELOPER_CONFIRMED, developerConfirmedByUser)
+                }
             }
             return deliverForegroundCommand(context, intent)
         }
@@ -149,6 +155,8 @@ class PairingForegroundService : Service() {
     private var isPairingCompleting = false
     private var setupRevision = -1L
     private var reconnecting = false
+
+    private var developerConfirmedByUser = false
     private val notificationRefresh = PairingNotificationRefreshState()
 
     private val setupObserver = object : ContentObserver(mainHandler) {
@@ -180,11 +188,13 @@ class PairingForegroundService : Service() {
                     return START_NOT_STICKY
                 }
                 val sameSetup = session.isActive && setupRevision == request.revision
+                if (sameSetup && pairingJob?.isActive == true) return START_NOT_STICKY
+                developerConfirmedByUser = intent.hasExtra(EXTRA_SETUP_REVISION) &&
+                    intent.getBooleanExtra(EXTRA_DEVELOPER_CONFIRMED, false)
                 val targetMuted = request.targetMuted
                 setupRevision = request.revision
                 reconnecting = request.reconnecting
                 when {
-                    sameSetup && pairingJob?.isActive == true -> Unit
                     request.resetIdentity -> startPairing(targetMuted)
                     sameSetup && session.hasPaired -> retryApply()
                     request.authenticated -> startApplyRecovery(targetMuted)
@@ -300,7 +310,7 @@ class PairingForegroundService : Service() {
                 state = setupState.notificationState,
                 targetMuted = targetMuted,
                 reconnecting = reconnecting,
-                isDevOptionsOff = !setupState.developerOptionsEnabled
+                isDevOptionsOff = !setupState.developerReady
             )
         }
         if (!started) return
@@ -341,6 +351,7 @@ class PairingForegroundService : Service() {
                     mainHandler.post {
                         if (session.isActive && !isPairingCompleting &&
                             discoveryNotificationGeneration.isCurrent(notificationGeneration)) {
+                            session.cancelDiscoveryRetry()
                             notificationRefresh.portDiscovered()
                             refreshPairingSetupNotification()
                         }
@@ -378,6 +389,13 @@ class PairingForegroundService : Service() {
                     }
                 }
             )
+            session.scheduleDiscoveryRetry(serviceScope, canRetry = {
+                discoveryNotificationGeneration.isCurrent(notificationGeneration) &&
+                    setupRevision == prefs.pairingSetupRevision && pairingJob == null && !isPairingCompleting &&
+                    readPairingSetupState().canDiscover && LocalNetworkAccess.isGranted(this) &&
+                    PairingNotificationHelper.areNotificationsEnabled(this) &&
+                    adbManager.lastDiscoveredPairingPort == null
+            }, restart = { startPairingDiscovery() })
             true
         } catch (e: Exception) {
             stopPairingDiscovery()
@@ -651,10 +669,13 @@ class PairingForegroundService : Service() {
         super.onDestroy()
     }
 
-    private fun readPairingSetupState() = PairingSetupState(
-        developerOptionsEnabled = DeveloperOptionsManager.isDeveloperOptionsEnabled(this),
-        wirelessDebuggingEnabled = DeveloperOptionsManager.readWirelessDebuggingEnabled(this)
-    )
+    private fun readPairingSetupState(): PairingSetupState {
+        val developerEnabled = DeveloperOptionsManager.isDeveloperOptionsEnabled(this)
+        val wirelessEnabled = DeveloperOptionsManager.readWirelessDebuggingEnabled(this)
+        // A later off/on cycle must not inherit a manual confirmation.
+        if (developerEnabled || wirelessEnabled == false) developerConfirmedByUser = false
+        return PairingSetupState(developerEnabled, wirelessEnabled, developerConfirmedByUser)
+    }
 
     private fun refreshPairingSetupNotification() {
         // Apply failures already publish their retry action through the workflow feedback.
@@ -713,7 +734,7 @@ class PairingForegroundService : Service() {
                         else -> state.notificationState
                     }
             },
-            isDevOptionsOff = !state.developerOptionsEnabled
+            isDevOptionsOff = !state.developerReady
         )
     }
 
@@ -736,6 +757,7 @@ class PairingForegroundService : Service() {
     }
 
     private fun stopPairingDiscovery() {
+        session.cancelDiscoveryRetry()
         discoveryNotificationGeneration.invalidate()
         notificationRefresh.clearDiscovery()
         adbManager.stopPairingDiscovery()

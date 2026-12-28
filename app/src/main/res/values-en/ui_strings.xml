@@ -109,7 +109,7 @@
     <string name="pairing_port_lost" tools:ignore="TypographyFractions">3/4 · Reopen the pairing code window</string>
     <string name="pairing_port_lost_help">Reopen [Pair device with pairing code] and expand this notification.</string>
     <string name="setup_popup_question">Cannot find Enter code?</string>
-    <string name="setup_popup_detail">Open the pairing code window and wait for [Enter code] to appear. If there is no pop-up, swipe down and expand the ShutterSoundZero notification.</string>
+    <string name="setup_popup_detail">Keep the code window open and expand the SSZ notification. [Enter code] appears when SSZ detects the window. If the button is missing, tap [Show notification again] on the home screen or restart the guide. If there is no notification, check app notifications and the [Device connection guide] channel.</string>
     <string name="setup_open_popup">Open notification settings</string>
     <string name="status_done">Done</string>
     <string name="step_check">See the instructions above.</string>
@@ -133,7 +133,7 @@
     <string name="faq_wireless_question">Why turn on wireless debugging?</string>
     <string name="faq_wireless_answer">It gives the app access to system settings for the initial connection and for camera setting changes. It does not need to stay on. The app tries to turn it off when finished.</string>
     <string name="faq_code_question">Why can’t I see the pairing code?</string>
-    <string name="faq_code_answer">Some dark Galaxy themes can make the six-digit code hard to see. Switch to the default theme or a lighter one, then reopen the pairing screen.</string>
+    <string name="faq_code_answer">Android displays the six-digit code. Connect to Wi-Fi, turn on Wireless debugging and tap [Pair device with pairing code]. If the digits are missing, close and reopen the pairing window. If the text blends into the background, try the default theme or a lighter theme.</string>
     <string name="faq_update_question">Do I need to set up again after a One UI or Android update?</string>
     <string name="faq_update_answer">If camera mute is still applied, no action is needed. If it was reset, tap [Reapply camera mute] on the home screen.\n\nIf the connection fails, tap [Pair again] and follow the notification to get a new pairing code. You do not need to reinstall the app. If wireless debugging is blocked, see the help section on the home screen.</string>
     <string name="faq_reboot_question">Will the setting survive a restart?</string>
@@ -156,6 +156,14 @@
     <string name="report_description_count">Characters: %1$d / %2$d</string>
     <string name="report_description_full">Character limit reached.</string>
     <string name="report_example">For example, I lost the connection when reapplying mute after an update.</string>
+    <string name="report_language">Report and email language</string>
+    <string name="report_language_app">App language</string>
+    <string name="report_language_korean">Korean</string>
+    <string name="report_language_hint">Your description and log entries stay as written. If you change the language, save the .txt file again.</string>
+    <string name="report_save_txt">Save diagnostic report (.txt)</string>
+    <string name="report_writing">Saving the report…</string>
+    <string name="report_file_saved">Diagnostic report saved.</string>
+    <string name="report_save_failed">Could not save the file. Check the destination and try again.</string>
     <string name="report_preview">Diagnostic report included in the email</string>
     <string name="report_reload_failed">Could not reload the diagnostics.</string>
     <string name="report_logs_deleted">Diagnostic log deleted.</string>
@@ -194,6 +202,16 @@
     <string name="settings_reapplying">Reapplying camera mute…</string>
     <string name="settings_reapply">Reapply camera mute</string>
     <string name="settings_reapply_hint">The default shutter sound setting is active. Reapply mute when needed.</string>
+    <string name="settings_setup_guide">Step-by-step setup guide</string>
+    <string name="settings_setup_guide_hint">Turn off to check only the settings needed to connect or reapply mute.</string>
+    <string name="quick_pair">Start pairing</string>
+    <string name="quick_check">Prepare to connect</string>
+    <string name="quick_check_hint">Turn on developer options and wireless debugging. If both are on, you can connect now.</string>
+    <string name="quick_open_settings">Open wireless debugging</string>
+    <string name="quick_developer">Enable developer options</string>
+    <string name="quick_connect">Connect your phone to mute the camera shutter.</string>
+    <string name="quick_code_title">Check the pairing code</string>
+    <string name="quick_code_hint">Enter the latest six-digit code from Wireless debugging in the notification.</string>
     <string name="settings_usage">How to use</string>
     <string name="settings_wireless_hint">Turn on wireless debugging only when changing the camera setting. The app tries to turn it off when finished.</string>
     <string name="settings_security">Security</string>

@@ -189,4 +189,5 @@
     <string name="pairing_checking_code_text">기기에 연결하고 있습니다. 잠시만 기다려 주세요.</string>
     <string name="pairing_restore_progress_title">4/4 · 촬영음 기본 설정 복원 중</string>
     <string name="pairing_restore_success_title">촬영음을 기본 설정으로 복원했습니다</string>
+    <string name="adb_device_name" translatable="false">ShutterSoundZero</string>
 </resources>

@@ -116,6 +116,8 @@ Android 17 이상에서는 무선 ADB의 로컬 mDNS/TCP 연결을 위해 로컬
 3. **메일 열기**를 누르면 사용자 설명과 보고서가 메일 본문에 들어갑니다. 파일을 따로 첨부할 필요가 없습니다.
 4. 메일 끝에 **[개인정보 안내]**가 있는지 확인하세요. 본문이 잘렸다면 미리보기에서 진단 보고서 전체를 선택해 복사한 뒤 메일에서 잘린 보고서를 지우고 그 자리에 붙여 넣으세요. 확인을 마치면 메일 앱에서 직접 보내세요.
 
+앱 언어가 영어나 일본어이면 미리보기에서 보고서와 메일 안내를 한국어로 바꿀 수 있습니다. 직접 쓴 설명과 기술 로그는 그대로 유지됩니다. 진단 내용만 별도로 보관하려면 미리보기에서 .txt 파일로 저장하세요. 메일을 보내기 위해 파일을 저장할 필요는 없습니다.
+
 기기에는 최근 진단 기록을 최대 200개 보관합니다. 보고서 상단에는 그중 최근 오류와 시간 초과를 합해 최대 5개까지 최신순으로 요약하고, 상세 기록에는 최근 50개까지 담습니다. 기기 기록 전체를 삭제하려면 [진단 로그 지우기]를 누른 뒤 [모두 지우기]로 확인하세요. 직접 쓴 설명과 앱 설정은 유지됩니다.
 
 ## ⚡ 빠른 설정 타일
@@ -181,3 +183,17 @@ pm grant --user <user-id> <package-name> android.permission.WRITE_SECURE_SETTING
 ## 📄 라이선스
 
 이 프로젝트는 GNU General Public License v3.0으로 배포됩니다. 자세한 내용은 [LICENSE](LICENSE)을 확인해 주세요.
+
+## 정식 앱과 함께 쓰는 디버그 빌드
+
+정식 앱을 유지하면서 테스트하려면 `./gradlew :app:assembleDebugSideBySide`를 실행하세요. Windows에서는 `.\gradlew.bat :app:assembleDebugSideBySide`를 사용합니다. APK는 `app/build/outputs/apk/debugSideBySide/`에 생성됩니다.
+
+| 변형 | 패키지 ID | 구분 |
+| --- | --- | --- |
+| `release` | `io.github.hoons1994.shuttersoundzero` | 정식 서명 |
+| `debug` | `io.github.hoons1994.shuttersoundzero` | 디버그 서명. 정식 앱과 동시에 설치할 수 없습니다. |
+| `debugSideBySide` | `io.github.hoons1994.shuttersoundzero.debug` | 디버그 서명. 앱 이름은 **ShutterSoundZero Debug**, 빠른 설정 타일은 **SSZ Debug**입니다. |
+
+별도 앱은 권한, 앱 데이터, ADB 키를 따로 관리합니다. 새로 페어링할 때 보내는 이름은 `ShutterSoundZero-Debug`입니다. 같은 Android 사용자에서 카메라 셔터음 설정과 시스템 음량은 공유되며, 개발자 옵션과 무선 디버깅도 기기 전체에 영향을 줍니다. 한 앱에서 설정을 복원하거나 무선 디버깅을 끄면 다른 앱의 동작도 달라질 수 있습니다.
+
+별도 변형의 권한 명령과 인증 대상은 기기 없이 `./gradlew :app:testDebugSideBySideUnitTest --tests "*AdbShellCommandsTest" --tests "*AdbShellIdentityTest"`로 검사할 수 있습니다.

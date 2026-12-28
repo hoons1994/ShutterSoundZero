@@ -1,5 +1,15 @@
 package io.github.hoons1994.shuttersoundzero.ui.settings
 
+import android.content.ContentResolver
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.RadioButton
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import io.github.hoons1994.shuttersoundzero.ui.components.AppDialogShape
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.activity.compose.LocalActivity
@@ -38,7 +48,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,7 +68,6 @@ import io.github.hoons1994.shuttersoundzero.diagnostics.DiagnosticEmail
 import io.github.hoons1994.shuttersoundzero.data.withAppLanguage
 import io.github.hoons1994.shuttersoundzero.ui.components.openDeveloperDonation
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 
 private data class HelpQuestion(val id: String, @StringRes val question: Int, @StringRes val answer: Int)
 
@@ -125,29 +133,25 @@ fun SettingsHelpSection(
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
-    val scope = rememberCoroutineScope()
     var expandedQuestionId by rememberSaveable { mutableStateOf<String?>(null) }
     val preview = diagnosticPreviewViewModel()
     val userDescription by preview.description.collectAsStateWithLifecycle()
-    var isPreparingReport by remember { mutableStateOf(false) }
+    val isPreparingReport = preview.isPreparingReport
+    LaunchedEffect(preview, isPreparingReport) {
+        if (!isPreparingReport) return@LaunchedEffect
+        try {
+            preview.loadReport { buildDiagnosticReport(context.applicationContext) }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            preview.showReport(null)
+            Toast.makeText(context, resources.getString(R.string.report_load_failed), Toast.LENGTH_SHORT).show()
+        }
+    }
 
     GroupLabel(stringResource(R.string.support_title))
     SettingsCard {
-        SupportRow(enabled = !isPreparingReport && !preview.isClearing, isLoading = isPreparingReport, onClick = {
-            if (isPreparingReport || preview.isClearing) return@SupportRow
-            isPreparingReport = true
-            scope.launch {
-                try {
-                    preview.loadReport { buildDiagnosticReport(context.applicationContext) }
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (_: Exception) {
-                    Toast.makeText(context, resources.getString(R.string.report_load_failed), Toast.LENGTH_SHORT).show()
-                } finally {
-                    isPreparingReport = false
-                }
-            }
-        })
+        SupportRow(enabled = !isPreparingReport && !preview.isClearing, isLoading = isPreparingReport, onClick = preview::requestReport)
         RowDivider()
         OpenChatSupportRow(onClick = { openDeveloperOpenChat(context) })
         RowDivider()
@@ -171,6 +175,23 @@ fun SettingsHelpSection(
     }
 
     preview.report?.let { report ->
+        val key = preview.pickerKey
+        val registry = checkNotNull(LocalActivityResultRegistryOwner.current).activityResultRegistry
+        val resolver = context.applicationContext.contentResolver
+        var picker by remember(registry, key) { mutableStateOf<ActivityResultLauncher<String>?>(null) }
+        DisposableEffect(registry, key) {
+            val launcher = registry.register(key, ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+                preview.finishDocument(key, open = uri?.let { destination ->
+                    {
+                        require(destination.scheme == ContentResolver.SCHEME_CONTENT)
+                        resolver.openOutputStream(destination, "wt")
+                    }
+                })
+            }
+            picker = launcher
+            onDispose { launcher.unregister() }
+        }
+        val writing = preview.saveState == ReportSaveState.WRITING
         var confirmClear by remember(report) { mutableStateOf(false) }
         AlertDialog(
             shape = AppDialogShape,
@@ -226,6 +247,29 @@ fun SettingsHelpSection(
                         maxLines = 6
                     )
 
+                    if (preview.canChooseLanguage) {
+                        ReportLanguageSelector(
+                            useKorean = preview.useKorean,
+                            enabled = preview.canStartSave,
+                            onSelect = preview::selectKorean
+                        )
+                    }
+
+                    TextButton(
+                        enabled = picker != null && preview.canStartSave,
+                        onClick = {
+                            picker?.let { launcher ->
+                                preview.chooseDocument(key) { launcher.launch("SSZ-diagnostic-report.txt") }
+                            }
+                        }
+                    ) { Text(stringResource(R.string.report_save_txt)) }
+                    val saveMessage = when (preview.saveState) {
+                        ReportSaveState.WRITING -> R.string.report_writing
+                        ReportSaveState.SAVED -> R.string.report_file_saved
+                        ReportSaveState.FAILED -> R.string.report_save_failed
+                        else -> null
+                    }
+                    saveMessage?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
                     Text(
                         text = stringResource(R.string.report_preview),
                         style = MaterialTheme.typography.titleSmall,
@@ -239,7 +283,7 @@ fun SettingsHelpSection(
                     }
 
                     TextButton(
-                        enabled = !preview.isClearing && !confirmClear,
+                        enabled = preview.canStartSave && !confirmClear,
                         onClick = {
                             if (!preview.isClearing && preview.report === report) confirmClear = true
                         }
@@ -250,9 +294,9 @@ fun SettingsHelpSection(
             },
             confirmButton = {
                 TextButton(
-                    enabled = !preview.isClearing && !confirmClear,
+                    enabled = preview.canStartSave && !confirmClear,
                     onClick = {
-                        if (!confirmClear && !preview.isClearing && preview.report === report) {
+                        if (!confirmClear && preview.canStartSave && preview.report === report) {
                             sendDiagnosticEmail(context, report, preview.description.value)
                         }
                     }
@@ -261,7 +305,7 @@ fun SettingsHelpSection(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { preview.showReport(null) }) {
+                TextButton(enabled = !writing, onClick = { preview.showReport(null) }) {
                     Text(stringResource(R.string.camera_routine_close))
                 }
             }
@@ -298,6 +342,41 @@ fun SettingsHelpSection(
                 }
             )
         }
+    }
+}
+
+@Composable
+private fun ReportLanguageSelector(useKorean: Boolean, enabled: Boolean, onSelect: (Boolean) -> Unit) {
+    Column {
+        Text(stringResource(R.string.report_language), style = MaterialTheme.typography.titleSmall)
+        FlowRow(
+            modifier = Modifier.selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            for (korean in listOf(false, true)) {
+                val selected = useKorean == korean
+                Row(
+                    modifier = Modifier.heightIn(min = 48.dp).selectable(
+                        selected = selected,
+                        enabled = enabled,
+                        role = Role.RadioButton,
+                        onClick = { onSelect(korean) }
+                    ),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(selected = selected, onClick = null, enabled = enabled)
+                    Text(
+                        stringResource(if (korean) R.string.report_language_korean else R.string.report_language_app),
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
+                }
+            }
+        }
+        Text(
+            stringResource(R.string.report_language_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

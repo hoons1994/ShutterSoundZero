@@ -29,12 +29,42 @@ class DiagnosticReportInstrumentedTest {
             Locale.ENGLISH to "ShutterSoundZero diagnostic report"
         )) {
             val localized = localizedTestContext(locale)
-            val report = DiagnosticReportBuilder.build(localized, { Result.success(events) }, { time })
+            var reads = 0
+            var timestamps = 0
+            val report = DiagnosticReportBuilder.build(
+                localized,
+                readEvents = { reads++; Result.success(events) },
+                now = { timestamps++; time }
+            )
+            assertEquals(1, reads)
+            assertEquals(1, timestamps)
             assertEquals(heading, report.diagnosticText.lineSequence().first())
             assertTrue(report.diagnosticText.contains("2026-11-01T21:30:15+09:00 [Asia/Seoul]"))
             assertTrue(report.diagnosticText.contains("WRITE_SECURE_SETTINGS:"))
             assertEquals(events.takeLast(50), report.diagnosticText.lines().filter { "| ADB_CONNECT |" in it })
 
+            if (locale == Locale.KOREAN) {
+                assertNull(report.korean)
+            } else {
+                val korean = requireNotNull(report.korean)
+                assertEquals("ko", korean.languageTags)
+                assertTrue(korean.subject.startsWith("ShutterSoundZero 오류 신고 - v"))
+                assertTrue(korean.diagnosticText.startsWith(context.getString(R.string.diag_title)))
+                assertTrue(korean.diagnosticText.contains(context.getString(R.string.diag_included, 200, 50)))
+                assertTrue(korean.diagnosticText.contains("2026-11-01T21:30:15+09:00 [Asia/Seoul]"))
+                assertEquals(events.takeLast(50), korean.diagnosticText.lines().filter { "| ADB_CONNECT |" in it })
+                assertEquals(heading, localized.getString(R.string.diag_title))
+            }
+            report.korean?.let { selected ->
+                val mail = DiagnosticEmail.intent(localized, selected, description)
+                val query = requireNotNull(mail.data).encodedSchemeSpecificPart.substringAfter('?')
+                val decoded = query.split('&').associate {
+                    Uri.decode(it.substringBefore('=')) to Uri.decode(it.substringAfter('='))
+                }
+                assertEquals(selected.subject, decoded["subject"])
+                assertEquals(context.getString(R.string.diag_description) + "\n" + description +
+                    "\n\n" + selected.diagnosticText, decoded["body"])
+            }
             val draft = DiagnosticEmail.intent(localized, report, description)
             assertEquals(Intent.ACTION_SENDTO, draft.action)
             val uri = requireNotNull(draft.data)

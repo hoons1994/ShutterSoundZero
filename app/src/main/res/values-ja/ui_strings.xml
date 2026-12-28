@@ -109,7 +109,7 @@
     <string name="pairing_port_lost" tools:ignore="TypographyFractions">3/4 · ペア設定コードの画面を開き直してください</string>
     <string name="pairing_port_lost_help">［ペア設定コードによるデバイスのペア設定］を開き直し、この通知を展開してください。</string>
     <string name="setup_popup_question">コード入力ボタンが見つかりませんか？</string>
-    <string name="setup_popup_detail">ペア設定コードの画面を開くと通知に［コードを入力］が表示されます。ポップアップが出ないときは、画面の上から下にスワイプしてShutterSoundZeroの通知を展開してください。</string>
+    <string name="setup_popup_detail">コード画面を開いたままSSZの通知を展開してください。アプリが画面を検出すると［コードを入力］が表示されます。ボタンが出ない場合はホームで［通知を再表示］を押すか、接続ガイドをやり直してください。通知が届かない場合はアプリの通知と［端末接続のご案内］チャンネルを確認してください。</string>
     <string name="setup_open_popup">通知設定を開く</string>
     <string name="status_done">完了</string>
     <string name="step_check">上の案内を確認してください。</string>
@@ -133,7 +133,7 @@
     <string name="faq_wireless_question">なぜワイヤレスデバッグを使うのですか？</string>
     <string name="faq_wireless_answer">初回接続やカメラ設定の変更時にシステム設定へアクセスするためです。設定後、可能であればアプリがワイヤレスデバッグをオフにします。オンのままにしておく必要はありません。</string>
     <string name="faq_code_question">ペア設定コードが見えません。</string>
-    <string name="faq_code_answer">Galaxyのテーマが暗い色の場合、6桁のコードが見えにくいことがあります。標準または明るいテーマに変更し、ペア設定画面を開き直してみてください。</string>
+    <string name="faq_code_answer">6桁の数字はAndroidが表示します。Wi-Fiに接続し、ワイヤレスデバッグをオンにして［ペア設定コードによるデバイスのペア設定］をタップしてください。数字が出ない場合はペア設定画面を開き直してください。文字が背景に紛れている場合は、標準または明るいテーマをお試しください。</string>
     <string name="faq_update_question">One UIやAndroidの更新後に再設定は必要ですか？</string>
     <string name="faq_update_answer">消音設定が維持されていれば操作は不要です。設定がリセットされた場合はホームで［カメラの消音設定を再適用］をタップしてください。\n\n接続できない場合は［もう一度ペア設定］をタップし、通知に従って新しいペア設定コードで接続します。再インストールは不要です。ワイヤレスデバッグがブロックされた場合はホームのヘルプをご確認ください。</string>
     <string name="faq_reboot_question">再起動後も設定は残りますか？</string>
@@ -156,6 +156,14 @@
     <string name="report_description_count">%1$d / %2$d文字</string>
     <string name="report_description_full">文字数の上限に達しました。</string>
     <string name="report_example">例）更新後に消音設定を再適用したら接続が切れました。</string>
+    <string name="report_language">レポートとメール案内の言語</string>
+    <string name="report_language_app">アプリの言語</string>
+    <string name="report_language_korean">韓国語</string>
+    <string name="report_language_hint">入力した説明とログは原文のままです。言語を変更したら、.txtファイルを保存し直してください。</string>
+    <string name="report_save_txt">診断レポートを保存（.txt）</string>
+    <string name="report_writing">診断レポートを保存中…</string>
+    <string name="report_file_saved">診断レポートを保存しました。</string>
+    <string name="report_save_failed">ファイルを保存できませんでした。保存先を確認してもう一度お試しください。</string>
     <string name="report_preview">メールに含める診断レポート</string>
     <string name="report_reload_failed">診断情報を再読み込みできませんでした。</string>
     <string name="report_logs_deleted">診断ログを削除しました。</string>
@@ -194,6 +202,16 @@
     <string name="settings_reapplying">カメラの消音設定を再適用中…</string>
     <string name="settings_reapply">カメラの消音設定を再適用</string>
     <string name="settings_reapply_hint">現在は標準設定です。必要なときに消音設定を再適用してください。</string>
+    <string name="settings_setup_guide">設定手順の案内</string>
+    <string name="settings_setup_guide_hint">オフにすると、接続や消音の再適用に必要な設定だけを確認します。</string>
+    <string name="quick_pair">接続を開始</string>
+    <string name="quick_check">接続の準備</string>
+    <string name="quick_check_hint">開発者向けオプションとワイヤレスデバッグをオンにしてください。両方ともオンなら、そのまま接続できます。</string>
+    <string name="quick_open_settings">ワイヤレスデバッグ設定を開く</string>
+    <string name="quick_developer">開発者向けオプションを有効にする</string>
+    <string name="quick_connect">カメラのシャッター音を消すには、スマートフォンを接続してください。</string>
+    <string name="quick_code_title">ペア設定コードを確認してください</string>
+    <string name="quick_code_hint">ワイヤレスデバッグ画面に表示されている最新の6桁のコードを通知に再入力してください。</string>
     <string name="settings_usage">使い方</string>
     <string name="settings_wireless_hint">カメラ設定を変更するときだけ、ワイヤレスデバッグをオンにしてください。完了後、可能であればアプリがワイヤレスデバッグをオフにします。</string>
     <string name="settings_security">セキュリティ</string>

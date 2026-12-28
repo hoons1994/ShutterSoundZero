@@ -55,8 +55,14 @@ internal fun HomeContent(
     codePrompt: PairingCodePrompt? = null,
     updateAvailable: Boolean = false,
     onCancelSearch: (String) -> Unit = {},
+    pairingGuideConfirmed: Boolean = false,
+    showSetupGuide: Boolean = true,
     updateNotice: @Composable () -> Unit = {}
 ) {
+    // Apply the confirmation only to progress indicators for this pending request.
+    val progress = if (pairingGuideConfirmed && uiState.pendingPairingTarget != null &&
+        uiState.isWirelessDebuggingEnabled != false
+    ) uiState.copy(isDeveloperOptionsEnabled = true, isWirelessDebuggingEnabled = true) else uiState
     val homeStatus = if (codePrompt != null && !uiState.isCscChangeInProgress) {
         HomeStatus.SETUP_REQUIRED
     } else resolveHomeStatus(uiState)
@@ -73,7 +79,8 @@ internal fun HomeContent(
         updateNotice()
         StatusHeroCard(
             status = homeStatus,
-            uiState = uiState,
+            uiState = progress,
+            showSetupGuide = showSetupGuide,
             codePrompt = codePrompt,
             onOpenWirelessDebugging = onOpenWirelessDebugging,
             onCancelSearch = onCancelSearch,
@@ -87,9 +94,9 @@ internal fun HomeContent(
             }
         )
 
-        if (homeStatus == HomeStatus.SETUP_REQUIRED) {
+        if (homeStatus == HomeStatus.SETUP_REQUIRED && showSetupGuide) {
             Spacer(modifier = Modifier.height(16.dp))
-            SetupProgressCard(uiState, onOpenSoftwareInfo, codePrompt)
+            SetupProgressCard(progress, onOpenSoftwareInfo, codePrompt)
         }
 
         Spacer(modifier = Modifier.height(16.dp))

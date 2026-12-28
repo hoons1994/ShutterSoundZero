@@ -109,7 +109,7 @@
     <string name="pairing_port_lost" tools:ignore="TypographyFractions">3/4 · 페어링 코드 창을 다시 열어 주세요</string>
     <string name="pairing_port_lost_help">[페어링 코드로 기기 페어링]을 다시 열고 이 알림을 펼쳐 주세요.</string>
     <string name="setup_popup_question">코드 입력 버튼이 안 보이나요?</string>
-    <string name="setup_popup_detail">페어링 코드 창을 열면 알림에 [코드 입력]이 나타납니다. 팝업이 뜨지 않으면 알림창을 내려 ShutterSoundZero 알림을 펼쳐 주세요.</string>
+    <string name="setup_popup_detail">코드 창을 열어 둔 채 SSZ 알림을 펼쳐 주세요. 앱이 창을 감지하면 [코드 입력]이 나타납니다. 버튼이 없으면 홈에서 [알림 다시 표시]를 누르거나 연결 안내를 다시 시작하세요. 알림이 없다면 앱 알림과 [기기 연결 안내] 채널을 확인하세요.</string>
     <string name="setup_open_popup">알림 설정 열기</string>
     <string name="status_done">완료</string>
     <string name="step_check">위의 안내를 확인해 주세요.</string>
@@ -133,7 +133,7 @@
     <string name="faq_wireless_question">왜 무선 디버깅을 잠깐 켜야 하나요?</string>
     <string name="faq_wireless_answer">처음 기기를 연결하거나 카메라 설정을 바꿀 때 시스템 설정에 접근하려면 필요합니다. 설정이 끝나면 계속 켜둘 필요는 없습니다. 앱이 무선 디버깅을 다시 끄려고 시도합니다.</string>
     <string name="faq_code_question">무선 디버깅의 페어링 코드가 보이지 않아요.</string>
-    <string name="faq_code_answer">갤럭시에 다크 계열의 테마를 적용한 경우 [페어링 코드로 기기 페어링] 화면에서 6자리 페어링 코드가 보이지 않을 수 있습니다. 기본 테마나 밝은 계열의 테마로 바꾼 뒤 페어링 화면을 다시 열어 시도해 주세요.</string>
+    <string name="faq_code_answer">6자리 숫자는 Android가 표시합니다. Wi-Fi에 연결하고 무선 디버깅을 켠 뒤 [페어링 코드로 기기 페어링]을 눌러 주세요. 창에 숫자가 보이지 않으면 창을 닫고 다시 열어 보세요. 글자가 배경과 구분되지 않으면 기본 테마나 밝은 테마로 바꿔 보세요.</string>
     <string name="faq_update_question">One UI·Android 업데이트 후 다시 설정해야 하나요?</string>
     <string name="faq_update_answer">무음 설정이 유지됐다면 따로 할 일은 없습니다. 설정이 초기화됐다면 홈에서 [무음 설정 다시 적용]을 눌러 주세요.\n\n기기에 연결되지 않으면 [다시 페어링하기]를 누르고 알림에 따라 새 페어링 코드로 연결하세요. 앱을 다시 설치할 필요는 없습니다.\n\n무선 디버깅이 차단된 경우 홈의 [사용 안내와 문제 해결]을 확인해 주세요.</string>
     <string name="faq_reboot_question">휴대전화를 재부팅하면 설정이 유지되나요?</string>
@@ -156,6 +156,14 @@
     <string name="report_description_count">%1$d / %2$d자</string>
     <string name="report_description_full">입력 한도에 도달했습니다.</string>
     <string name="report_example">예) 업데이트 후 무음 설정을 다시 적용할 때 연결이 끊어졌어요.</string>
+    <string name="report_language">보고서와 메일 안내 언어</string>
+    <string name="report_language_app">앱 언어</string>
+    <string name="report_language_korean">한국어</string>
+    <string name="report_language_hint">입력한 설명과 로그는 원문을 유지합니다. 언어를 바꾸면 .txt 파일을 다시 저장해 주세요.</string>
+    <string name="report_save_txt">진단 보고서 저장(.txt)</string>
+    <string name="report_writing">진단 보고서를 저장하는 중…</string>
+    <string name="report_file_saved">진단 보고서를 저장했습니다.</string>
+    <string name="report_save_failed">파일을 저장하지 못했습니다. 저장 위치를 확인하고 다시 시도해 주세요.</string>
     <string name="report_preview">메일에 포함할 진단 보고서</string>
     <string name="report_reload_failed">진단 정보를 다시 불러오지 못했습니다.</string>
     <string name="report_logs_deleted">진단 로그를 삭제했습니다.</string>
@@ -194,6 +202,16 @@
     <string name="settings_reapplying">무음 설정 다시 적용 중…</string>
     <string name="settings_reapply">무음 설정 다시 적용</string>
     <string name="settings_reapply_hint">현재 셔터음은 기본 설정입니다. 필요할 때 무음을 다시 적용하세요.</string>
+    <string name="settings_setup_guide">단계별 설정 안내</string>
+    <string name="settings_setup_guide_hint">끄면 연결과 무음 재적용에 필요한 설정만 확인합니다.</string>
+    <string name="quick_pair">연결 시작</string>
+    <string name="quick_check">연결 준비</string>
+    <string name="quick_check_hint">개발자 옵션과 무선 디버깅을 켜 주세요. 이미 켜져 있으면 바로 연결하세요.</string>
+    <string name="quick_open_settings">무선 디버깅 설정 열기</string>
+    <string name="quick_developer">개발자 옵션 활성화하기</string>
+    <string name="quick_connect">카메라 무음을 적용하려면 휴대전화를 연결해 주세요.</string>
+    <string name="quick_code_title">페어링 코드를 확인해 주세요</string>
+    <string name="quick_code_hint">무선 디버깅 화면에 표시된 최신 6자리 코드를 알림에 다시 입력해 주세요.</string>
     <string name="settings_usage">사용 방법</string>
     <string name="settings_wireless_hint">카메라 설정을 바꿀 때만 무선 디버깅을 잠시 켜면 됩니다. 작업이 끝나면 앱이 다시 끄려고 시도합니다.</string>
     <string name="settings_security">보안</string>

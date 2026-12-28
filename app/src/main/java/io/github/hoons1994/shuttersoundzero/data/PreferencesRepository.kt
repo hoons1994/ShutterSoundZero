@@ -67,6 +67,10 @@ class PreferencesRepository(context: Context) {
     internal val lastVerifiedMuteTarget: Boolean?
         get() = if (prefs.contains(KEY_SHOULD_MUTE_ON_BOOT)) shouldMuteOnBoot else null
 
+    var showSetupGuide: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_SETUP_GUIDE, true)
+        set(value) = prefs.edit { putBoolean(KEY_SHOW_SETUP_GUIDE, value) }
+
     var shouldMuteOnBoot: Boolean
         get() = prefs.getBoolean(KEY_SHOULD_MUTE_ON_BOOT, false)
         set(value) = prefs.edit { putBoolean(KEY_SHOULD_MUTE_ON_BOOT, value) }
@@ -358,6 +362,7 @@ class PreferencesRepository(context: Context) {
         private val DONATION_PROMPT_LOCK = Any()
 
         // Legacy key strings intentionally kept for migration compatibility.
+        private const val KEY_SHOW_SETUP_GUIDE = "show_setup_guide"
         private const val KEY_SOFTWARE_UPDATE_CHECK = "firmware_update_check"
         private const val KEY_LAST_SOFTWARE_FINGERPRINT = "last_firmware_fingerprint"
 

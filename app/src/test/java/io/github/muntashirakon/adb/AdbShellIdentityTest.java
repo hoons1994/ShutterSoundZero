@@ -6,6 +6,13 @@ import static org.junit.Assert.*;
 
 public class AdbShellIdentityTest {
     private static final String AUTHORITY = "com.example.adb-auth";
+    @Test public void sideBySideChallengeTargetsTheDebugProviderInTheSameProfile() throws Exception {
+        String authority = "io.github.hoons1994.shuttersoundzero.debug.adb-auth";
+        try (AdbShellIdentity.Challenge challenge = AdbShellIdentity.begin(authority, 10, 1000)) {
+            assertTrue(challenge.command().contains("--user 10 --uri content://" + authority + " --method attest "));
+        }
+    }
+
     private static String token(AdbShellIdentity.Challenge challenge) throws IOException {
         return challenge.command().split(" --arg ")[1];
     }

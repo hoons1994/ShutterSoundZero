@@ -10,6 +10,7 @@ import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
+import io.github.hoons1994.shuttersoundzero.R
 import io.github.hoons1994.shuttersoundzero.data.PreferencesRepository
 import io.github.hoons1994.shuttersoundzero.logging.DiagnosticLogger
 import io.github.muntashirakon.adb.AdbShellIdentity
@@ -35,7 +36,6 @@ class StandaloneAdbManager(context: Context) {
 
     companion object {
         private const val TAG = "StandaloneAdbManager"
-        private const val DEVICE_NAME = "ShutterSoundZero"
         private const val LOCAL_ADB_HOST = "127.0.0.1"
         private const val SERVICE_TYPE_TLS_PAIRING = "adb-tls-pairing"
         private const val SERVICE_TYPE_TLS_CONNECT = "adb-tls-connect"
@@ -116,22 +116,30 @@ class StandaloneAdbManager(context: Context) {
         try {
             pairingMulticastLease = multicastLeaseManager.acquire()
             pairingMdns = startMdnsDiscovery(SERVICE_TYPE_TLS_PAIRING,
-                onFailure = { onFailure(PairingDiscoverySource.PAIRING, it) },
+                onFailure = { code ->
+                    pairingDiscoveryPorts.onStartResult(session, PairingDiscoverySource.PAIRING) {
+                        onFailure(PairingDiscoverySource.PAIRING, code)
+                    }
+                },
                 onLost = { pairingDiscoveryPorts.onPairingLost(session, it, onPairingPortLost) }) { _, port, service ->
                 pairingDiscoveryPorts.onPairingPort(session, port, service, onPairingPortDiscovered)
             }
             val onConnectFailure: (Int) -> Unit = { code ->
-                DiagnosticLogger.record(context, DiagnosticLogger.Stage.CONNECT_DISCOVERY_START,
-                    DiagnosticLogger.Outcome.FAILURE,
-                    AdbServiceNotFoundException(reason = AdbDiscoveryReason.START_FAILED, nsdErrorCode = code))
-                onFailure(PairingDiscoverySource.CONNECT, code)
+                pairingDiscoveryPorts.onStartResult(session, PairingDiscoverySource.CONNECT) {
+                    DiagnosticLogger.record(context, DiagnosticLogger.Stage.CONNECT_DISCOVERY_START,
+                        DiagnosticLogger.Outcome.FAILURE,
+                        AdbServiceNotFoundException(reason = AdbDiscoveryReason.START_FAILED, nsdErrorCode = code))
+                    onFailure(PairingDiscoverySource.CONNECT, code)
+                }
             }
             pairingConnectMdns = startOptionalConnectDiscovery(start = {
                 startMdnsDiscovery(SERVICE_TYPE_TLS_CONNECT,
                     onFailure = onConnectFailure,
                     onStarted = {
-                        DiagnosticLogger.record(context, DiagnosticLogger.Stage.CONNECT_DISCOVERY_START,
-                            DiagnosticLogger.Outcome.SUCCESS)
+                        pairingDiscoveryPorts.onStartResult(session, PairingDiscoverySource.CONNECT) {
+                            DiagnosticLogger.record(context, DiagnosticLogger.Stage.CONNECT_DISCOVERY_START,
+                                DiagnosticLogger.Outcome.SUCCESS)
+                        }
                     },
                     onLost = { pairingDiscoveryPorts.onConnectLost(session, it, onConnectPortLost) }) { _, port, service ->
                     pairingDiscoveryPorts.onConnectPort(session, port, service, onConnectPortDiscovered)
@@ -278,7 +286,8 @@ class StandaloneAdbManager(context: Context) {
         }
         val password = pairingCode.toByteArray(Charsets.UTF_8)
         val client = try {
-            CancellablePairingConnection(host, port, password, keys.first, keys.second, DEVICE_NAME)
+            CancellablePairingConnection(host, port, password, keys.first, keys.second,
+                context.getString(R.string.adb_device_name))
         } finally { password.fill(0) }
         client.use {
             runInterruptible(Dispatchers.IO) {

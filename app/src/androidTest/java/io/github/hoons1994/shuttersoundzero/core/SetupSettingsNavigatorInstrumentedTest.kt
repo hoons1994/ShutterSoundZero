@@ -12,6 +12,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.hoons1994.shuttersoundzero.AppDependencies
 import io.github.hoons1994.shuttersoundzero.R
 import io.github.hoons1994.shuttersoundzero.data.PreferencesRepository
 import io.github.hoons1994.shuttersoundzero.core.coordination.CameraMuteOperationGate
@@ -46,6 +47,12 @@ class SetupSettingsNavigatorInstrumentedTest {
         }
     }
 
+    private fun readyViewModel() = MainScreenViewModel(
+        application, AppDependencies.changeCameraMute(application), AppDependencies.cameraSettings(application),
+        developerOptionsState = { true }, wirelessDebuggingState = { true }, wifiConnected = { true },
+        savedStateHandle = androidx.lifecycle.SavedStateHandle()
+    )
+
     @Test fun homeApplyRetryPreservesSavedEndpointAndDoesNotAskForAnotherCode() {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             val prefs = PreferencesRepository.getInstance(application)
@@ -53,7 +60,7 @@ class SetupSettingsNavigatorInstrumentedTest {
             val savedIssue = prefs.lastSetupIssue
             val request = prefs.beginPairingSetup(true)
             try {
-                val viewModel = MainScreenViewModel(application, androidx.lifecycle.SavedStateHandle())
+                val viewModel = readyViewModel()
                 prefs.recordPairingAuthenticated(request.revision)
                 prefs.lastConnectPort = 43210
                 prefs.lastSetupIssue = SetupIssue.CAMERA_APPLY
@@ -192,7 +199,7 @@ class SetupSettingsNavigatorInstrumentedTest {
             val request = prefs.beginPairingSetup(true)
             try {
                 val context = RecordingContext(application, failures)
-                val viewModel = MainScreenViewModel(application, androidx.lifecycle.SavedStateHandle())
+                val viewModel = readyViewModel()
                 prefs.lastConnectPort = 43210
                 prefs.lastSetupIssue = SetupIssue.PAIRING_DISCOVERY
                 viewModel.startNotificationPairing(context)
