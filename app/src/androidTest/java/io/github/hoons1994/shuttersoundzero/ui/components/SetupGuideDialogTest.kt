@@ -18,6 +18,43 @@ import org.junit.Test
 class SetupGuideDialogTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
+    @Test fun hiddenGuideChecksPrerequisitesAndCombinesBothConfirmations() {
+        val wifi = mutableStateOf(false)
+        val wireless = mutableStateOf<Boolean?>(false)
+        val showGuide = mutableStateOf(false)
+        val events = mutableListOf<String>()
+        rule.setContent {
+            SetupGuideDialog(
+                developerOptionsEnabled = false,
+                wirelessDebuggingEnabled = wireless.value,
+                pairingRequired = true,
+                targetMuted = true,
+                onOpenSoftwareInfo = { error("Unexpected software info") },
+                onOpenWifiSettings = { events += "wifi" },
+                onOpenWirelessDebugging = { events += "wireless" },
+                onContinue = { if (it) events += "continue" },
+                onDismiss = {},
+                wifiConnected = wifi.value,
+                onConfirmDeveloperOptions = { events += "developer" },
+                showGuide = showGuide.value
+            )
+        }
+        rule.onNodeWithText(targetString(R.string.wifi_open)).performClick()
+        rule.runOnIdle { wifi.value = true }
+        rule.onNodeWithText(targetString(R.string.quick_pair)).assertDoesNotExist()
+        rule.onNodeWithText(targetString(R.string.wireless_enable)).performClick()
+        rule.runOnIdle {
+            assertEquals(listOf("wifi", "wireless"), events)
+            wireless.value = null
+        }
+        rule.onNodeWithText(targetString(R.string.quick_pair)).performClick()
+        rule.runOnIdle {
+            assertEquals(listOf("wifi", "wireless", "developer", "continue"), events)
+            showGuide.value = true
+        }
+        rule.onNodeWithText(targetString(R.string.guide_developer_title)).assertIsDisplayed()
+    }
+
     @Test fun reapplyingAfterAnUpdateGuidesEachStepWithoutReinstallingOrPairingAgain() {
         val developer = mutableStateOf(false)
         val wifi = AtomicBoolean(false)

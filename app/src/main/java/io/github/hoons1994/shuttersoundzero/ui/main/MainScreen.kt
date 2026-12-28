@@ -82,6 +82,7 @@ fun MainScreen(
     val context = LocalContext.current
     val resources = LocalResources.current
     val prefs = remember(context) { PreferencesRepository.getInstance(context) }
+    var showSetupGuide by remember(prefs) { mutableStateOf(prefs.showSetupGuide) }
     val livePrompt by PairingForegroundService.codePrompt.collectAsStateWithLifecycle()
     val codePrompt = livePrompt?.takeIf {
         it.revision == prefs.pairingSetupRevision && (it.submitting ||
@@ -194,6 +195,7 @@ fun MainScreen(
     DisposableEffect(lifecycleOwner, context, viewModel) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                showSetupGuide = prefs.showSetupGuide
                 viewModel.refreshState()
                 viewModel.resumeCameraMuteAfterWirelessSettings()
                 viewModel.resumeAfterPermissionSettings(context)
@@ -275,6 +277,9 @@ fun MainScreen(
 
     val reapplyAction: () -> Unit = {
         viewModel.showCameraGuide(true)
+        if (!showSetupGuide && viewModel.setupReady()) {
+            viewModel.applyCameraGuide(true, wirelessConfirmedByUser = false)
+        }
     }
     val startSetup: (Boolean, Boolean) -> Unit = { targetMuted, resetIdentity ->
         viewModel.cancelAfterPermissionSettings()
@@ -312,10 +317,10 @@ fun MainScreen(
                     viewModel.handleSettingsLaunch(runCatching { PairingNotificationHelper.openNotificationSettings(context) })
                 }
             }
-        } else if (prefs.pendingPairingSetup() == null) startSetup(true, false)
-        else {
-            viewModel.cancelAfterPermissionSettings()
-            viewModel.showPairingGuide()
+        } else {
+            if (prefs.pendingPairingSetup() == null) startSetup(true, false)
+            else viewModel.showPairingGuide()
+            if (!showSetupGuide && viewModel.skipReadyPairingGuide()) requestPairingNotification()
         }
     }
 
@@ -324,7 +329,7 @@ fun MainScreen(
             onSetupGuideHandled()
             viewModel.refreshState()
             if (CscMuteManager.hasWritePermission(context) && !prefs.isPermissionRevokedByUser) {
-                reapplyAction()
+                viewModel.showCameraGuide(true)
             } else {
                 startSetup(true, false)
             }
@@ -356,6 +361,7 @@ fun MainScreen(
             updateNotice = updateNotice,
             uiState = uiState,
             pairingGuideConfirmed = confirmedPairingRevision == prefs.pairingSetupRevision,
+            showSetupGuide = showSetupGuide,
             onSettingsClick = { onItemClick(Settings) },
             onSetup = setupAction,
             codePrompt = codePrompt,
@@ -366,7 +372,7 @@ fun MainScreen(
                 if (viewModel.wifiConnected(context)) {
                     viewModel.handleSettingsLaunch(SetupSettingsNavigator.openWirelessDebuggingOrDevOptions(context))
                 } else {
-                    reapplyAction()
+                    viewModel.showCameraGuide(true)
                 }
             },
             onOpenSoftwareInfo = {
@@ -424,6 +430,7 @@ fun MainScreen(
                 mutableStateOf(false)
             }
             SetupGuideDialog(
+                showGuide = showSetupGuide,
                 wifiConnected = rememberGuideWifiConnected(viewModel.wifiConnected),
                 developerConfirmedByUser = developerConfirmed,
                 onConfirmDeveloperOptions = { developerConfirmed = true },
@@ -453,6 +460,7 @@ fun MainScreen(
     if (reapplyGuideTarget != null || uiState.showSwitchFailureHelp) {
         val target = reapplyGuideTarget ?: uiState.pendingCameraMuteTarget ?: true
         SetupGuideDialog(
+            showGuide = showSetupGuide,
             developerOptionsEnabled = uiState.isDeveloperOptionsEnabled,
             wirelessDebuggingEnabled = uiState.isWirelessDebuggingEnabled,
             pairingRequired = false,

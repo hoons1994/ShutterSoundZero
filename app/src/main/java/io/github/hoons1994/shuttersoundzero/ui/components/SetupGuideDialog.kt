@@ -42,8 +42,67 @@ internal fun SetupGuideDialog(
     onDismiss: () -> Unit,
     wifiConnected: Boolean = rememberGuideWifiConnected(),
     developerConfirmedByUser: Boolean = false,
-    onConfirmDeveloperOptions: (() -> Unit)? = null
+    onConfirmDeveloperOptions: (() -> Unit)? = null,
+    showGuide: Boolean = true
 ) {
+    if (!showGuide) {
+        val needsWifi = !wifiConnected
+        val needsWireless = wirelessDebuggingEnabled == false
+        val needsDeveloper = !developerOptionsEnabled && !developerConfirmedByUser
+        val action = when {
+            needsWifi -> R.string.wifi_open
+            needsWireless -> R.string.wireless_enable
+            pairingRequired -> R.string.quick_pair
+            targetMuted -> R.string.home_reapply
+            else -> R.string.restore_action
+        }
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            shape = RoundedCornerShape(24.dp),
+            title = { Text(stringResource(when {
+                needsWifi -> R.string.wifi_needed
+                needsWireless -> R.string.quick_wireless_required
+                else -> R.string.quick_check
+            })) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    if (!needsWifi) {
+                        if (!needsWireless) Text(stringResource(R.string.quick_check_hint))
+                        if (needsDeveloper) {
+                            TextButton(onClick = onOpenSoftwareInfo) {
+                                Text(stringResource(R.string.setup_open_device_info))
+                            }
+                        }
+                        if (!needsWireless) {
+                            TextButton(onClick = onOpenWirelessDebugging) {
+                                Text(stringResource(R.string.quick_open_settings))
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = needsWifi || needsWireless || !needsDeveloper || onConfirmDeveloperOptions != null,
+                    onClick = {
+                        when {
+                            needsWifi -> onOpenWifiSettings()
+                            needsWireless -> onOpenWirelessDebugging()
+                            else -> {
+                                if (needsDeveloper) onConfirmDeveloperOptions?.invoke()
+                                onContinue(true)
+                            }
+                        }
+                    }
+                ) { Text(stringResource(action)) }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+            }
+        )
+        return
+    }
+
     var wirelessConfirmedByUser by rememberSaveable(
         developerOptionsEnabled, wifiConnected, wirelessDebuggingEnabled, developerConfirmedByUser
     ) {

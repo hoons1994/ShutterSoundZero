@@ -182,6 +182,13 @@
     <string name="settings_reapplying">シャッター音の設定を再適用中…</string>
     <string name="settings_reapply">シャッター音の設定を再適用</string>
     <string name="settings_reapply_hint">カメラ設定が初期状態に戻った場合は再適用してください。</string>
+    <string name="settings_setup_guide">設定手順の案内</string>
+    <string name="settings_setup_guide_hint">オフにすると、接続時と消音の再適用時に手順の説明を省略します。必要な設定と権限は引き続き確認します。</string>
+    <string name="quick_pair">接続を開始</string>
+    <string name="quick_check">設定の確認</string>
+    <string name="quick_check_hint">開発者向けオプションとワイヤレスデバッグが両方ともオンになっていることを確認してから進んでください。</string>
+    <string name="quick_open_settings">開発者向けオプションを開く</string>
+    <string name="quick_wireless_required">ワイヤレスデバッグが必要です</string>
     <string name="settings_usage">使い方</string>
     <string name="settings_wireless_hint">カメラ設定を変更するときだけ、ワイヤレスデバッグをオンにしてください。完了後、可能であればアプリがワイヤレスデバッグをオフにします。</string>
     <string name="settings_security">セキュリティ</string>

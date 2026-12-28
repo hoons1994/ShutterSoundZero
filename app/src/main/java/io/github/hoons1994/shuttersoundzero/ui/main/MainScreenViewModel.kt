@@ -68,6 +68,17 @@ class MainScreenViewModel internal constructor(
         savedStateHandle[PAIRING_GUIDE_REVISION] = prefs.pairingSetupRevision
     }
 
+    internal fun setupReady(): Boolean {
+        val app = getApplication<Application>()
+        return developerOptionsState(app) && wirelessDebuggingState(app) == true && wifiConnected(app)
+    }
+
+    internal fun skipReadyPairingGuide(): Boolean {
+        val revision = pairingGuideRevision.value ?: return false
+        if (!setupReady()) return false
+        return continuePairingGuide(revision, developerConfirmed = false, wirelessConfirmed = false)
+    }
+
     fun dismissPairingGuide() {
         savedStateHandle[PAIRING_GUIDE_REVISION] = null
     }
@@ -306,8 +317,11 @@ class MainScreenViewModel internal constructor(
             request.revision, developerConfirmedByUser = confirmed)
         _uiState.update {
             it.copy(
-                infoMessage = if (resumeApply) R.string.pairing_help_connection_retry
-                    else R.string.main_pairing_code_entry_guidance,
+                infoMessage = when {
+                    resumeApply -> R.string.pairing_help_connection_retry
+                    prefs.showSetupGuide -> R.string.main_pairing_code_entry_guidance
+                    else -> null
+                },
                 errorMessage = null
             )
         }

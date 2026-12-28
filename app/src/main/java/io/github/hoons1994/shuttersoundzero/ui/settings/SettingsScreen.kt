@@ -106,6 +106,7 @@ fun SettingsScreen(
     var isSoftwareUpdateCheck by remember {
         mutableStateOf(prefs.isSoftwareUpdateCheckEnabled)
     }
+    var showSetupGuide by remember { mutableStateOf(prefs.showSetupGuide) }
     var isAppLockEnabled by remember { mutableStateOf(prefs.isAppLockEnabled) }
     var isLockSetupInProgress by remember { mutableStateOf(false) }
     var lockAuthenticationRequest by remember {
@@ -290,6 +291,8 @@ fun SettingsScreen(
                             if (!operationState.isReapplyInProgress) {
                                 if (prefs.isPermissionRevokedByUser || !CscMuteManager.hasWritePermission(context)) {
                                     onPairingRecoveryRequested(true)
+                                } else if (!showSetupGuide) {
+                                    continueCameraAction(CameraAction.REAPPLY, wirelessConfirmedByUser = false)
                                 } else {
                                     cameraSettingsViewModel.showSetupGuide(true)
                                 }
@@ -312,10 +315,22 @@ fun SettingsScreen(
                     }
                 )
                 RowDivider()
-                InfoRow(
-                    title = stringResource(R.string.settings_usage),
-                    subtitle = stringResource(R.string.settings_wireless_hint)
+                SwitchRow(
+                    title = stringResource(R.string.settings_setup_guide),
+                    subtitle = stringResource(R.string.settings_setup_guide_hint),
+                    checked = showSetupGuide,
+                    onCheckedChange = { enabled ->
+                        prefs.showSetupGuide = enabled
+                        showSetupGuide = enabled
+                    }
                 )
+                if (showSetupGuide) {
+                    RowDivider()
+                    InfoRow(
+                        title = stringResource(R.string.settings_usage),
+                        subtitle = stringResource(R.string.settings_wireless_hint)
+                    )
+                }
                 if (CscMuteManager.isSamsungDevice()) {
                     RowDivider()
                     ClickableRow(
@@ -465,6 +480,7 @@ fun SettingsScreen(
         if (showReapplyWirelessDebuggingHelp || showRestoreWirelessDebuggingHelp) {
             val targetMuted = showReapplyWirelessDebuggingHelp
             SetupGuideDialog(
+                showGuide = showSetupGuide,
                 developerOptionsEnabled = cameraState.developerOptionsEnabled,
                 wirelessDebuggingEnabled = cameraState.wirelessDebuggingEnabled,
                 pairingRequired = false,

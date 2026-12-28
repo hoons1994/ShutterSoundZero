@@ -50,6 +50,7 @@ internal fun HomeContent(
     onRefreshCscState: () -> Unit = {},
     codePrompt: PairingCodePrompt? = null,
     pairingGuideConfirmed: Boolean = false,
+    showSetupGuide: Boolean = true,
     updateNotice: @Composable () -> Unit = {}
 ) {
     val homeStatus = if (codePrompt != null && !uiState.isCscChangeInProgress) HomeStatus.SETUP_REQUIRED else resolveHomeStatus(uiState)
@@ -85,7 +86,7 @@ internal fun HomeContent(
         Spacer(modifier = Modifier.height(20.dp))
         HomeNoticeCard(status = homeStatus, onOpenCameraSettings = onSettingsClick)
 
-        if (homeStatus == HomeStatus.SETUP_REQUIRED) {
+        if (homeStatus == HomeStatus.SETUP_REQUIRED && (showSetupGuide || uiState.setupIssue != null)) {
             Spacer(modifier = Modifier.height(20.dp))
             SetupProgressCard(uiState, onOpenSoftwareInfo, onOpenAppSettings, pairingGuideConfirmed)
         }
