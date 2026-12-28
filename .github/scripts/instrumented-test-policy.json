@@ -223,7 +223,9 @@
       "reapplyingAfterAnUpdateGuidesEachStepWithoutReinstallingOrPairingAgain",
       "turningDeveloperOptionsOffAgainReturnsToBuildNumberInstructions",
       "unreadableWirelessSettingOffersAnExplicitNextStepAndCanBeDeferred",
-      "lastGuideStepNamesTheActualNotificationHomeAndRestoreActions"
+      "lastGuideStepNamesTheActualNotificationHomeAndRestoreActions",
+      "detectedDeveloperOptionsOnlyRequireWirelessForQuickRestore",
+      "hiddenGuideChecksPrerequisitesAndCombinesBothConfirmations"
     ]
   },
   "io.github.hoons1994.shuttersoundzero.ui.main.MainPermissionRecoveryInstrumentedTest": {
@@ -251,7 +253,8 @@
       "unavailableWirelessSettingsDoesNotLeaveAnAutomaticApplyQueued",
       "updateNotificationKeepsPendingRestoreAfterPermissionLoss",
       "updateReapplyShowsBuildNumberThenWirelessGuideWithExistingPermission",
-      "verifiedRestoreUpdatesHomeWithoutRestartingOrChangingTheCamera"
+      "verifiedRestoreUpdatesHomeWithoutRestartingOrChangingTheCamera",
+      "shortcutRequiresBothSettingsAndNeverInventsManualConfirmation"
     ]
   },
   "io.github.hoons1994.shuttersoundzero.ui.main.MainScreenTest": {
@@ -287,7 +290,8 @@
       "unreadableWirelessStateDoesNotAskToTurnItOnAgain",
       "zeroVolumeInSoundModeCanStillBeRaised",
       "restoredDefaultIsNeutralAndReapplyRemainsOptional",
-      "unfinishedSetupOffersResumeAndShowsTheCurrentStep"
+      "unfinishedSetupOffersResumeAndShowsTheCurrentStep",
+      "compactHomeKeepsRecoveryActionsWithoutTheStepList"
     ]
   },
   "io.github.hoons1994.shuttersoundzero.ui.settings.AppUpdateSectionTest": {

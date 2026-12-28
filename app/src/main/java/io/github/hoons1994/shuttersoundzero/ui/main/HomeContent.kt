@@ -56,6 +56,7 @@ internal fun HomeContent(
     updateAvailable: Boolean = false,
     onCancelSearch: (String) -> Unit = {},
     pairingGuideConfirmed: Boolean = false,
+    showSetupGuide: Boolean = true,
     updateNotice: @Composable () -> Unit = {}
 ) {
     // Apply the confirmation only to progress indicators for this pending request.
@@ -79,6 +80,7 @@ internal fun HomeContent(
         StatusHeroCard(
             status = homeStatus,
             uiState = progress,
+            showSetupGuide = showSetupGuide,
             codePrompt = codePrompt,
             onOpenWirelessDebugging = onOpenWirelessDebugging,
             onCancelSearch = onCancelSearch,
@@ -92,7 +94,7 @@ internal fun HomeContent(
             }
         )
 
-        if (homeStatus == HomeStatus.SETUP_REQUIRED) {
+        if (homeStatus == HomeStatus.SETUP_REQUIRED && showSetupGuide) {
             Spacer(modifier = Modifier.height(16.dp))
             SetupProgressCard(progress, onOpenSoftwareInfo, codePrompt)
         }

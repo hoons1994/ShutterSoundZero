@@ -64,6 +64,47 @@ class MainScreenTest {
         }
     }
 
+    @Test fun compactHomeKeepsRecoveryActionsWithoutTheStepList() {
+        val issue = mutableStateOf<SetupIssue?>(null)
+        val guide = mutableStateOf(false)
+        var retries = 0
+        var permissions = 0
+        composeTestRule.setContent {
+            HomeContent(
+                uiState = MainUiState(
+                    setupIssue = issue.value,
+                    pendingPairingTarget = true,
+                    isDeveloperOptionsEnabled = false,
+                    isWirelessDebuggingEnabled = true
+                ),
+                showSetupGuide = guide.value,
+                onSetup = { retries++ },
+                onOpenAppSettings = { permissions++ },
+                codePrompt = if (issue.value == SetupIssue.PAIRING_CODE) PairingCodePrompt("active", 3) else null
+            )
+        }
+        val steps = composeTestRule.onNodeWithText(targetString(R.string.setup_enable_developer))
+        composeTestRule.onNodeWithText(targetString(R.string.quick_connect)).assertExists()
+        steps.assertDoesNotExist()
+        composeTestRule.runOnIdle { issue.value = SetupIssue.PAIRING_CODE }
+        composeTestRule.onNodeWithText(targetString(R.string.quick_code_title)).assertExists()
+        composeTestRule.onNodeWithText(targetString(R.string.quick_code_hint)).assertExists()
+        composeTestRule.onNodeWithText(targetString(R.string.pairing_restore_notification)).performClick()
+        steps.assertDoesNotExist()
+        composeTestRule.runOnIdle { issue.value = SetupIssue.LOCAL_NETWORK_PERMISSION }
+        composeTestRule.onNodeWithText(targetString(R.string.setup_permissions_open)).performScrollTo().performClick()
+        steps.assertDoesNotExist()
+        composeTestRule.runOnIdle { issue.value = SetupIssue.CAMERA_APPLY }
+        composeTestRule.onNodeWithText(targetString(R.string.pairing_action_retry_apply)).performClick()
+        composeTestRule.runOnIdle {
+            assertEquals(2, retries)
+            assertEquals(1, permissions)
+            guide.value = true
+        }
+        steps.assertExists()
+        composeTestRule.onNodeWithText(targetString(R.string.setup_code_accepted)).assertExists()
+    }
+
     @Test fun existingSetupButtonRestoresOnlyWhileWaitingForCode() {
         val prompt = mutableStateOf<PairingCodePrompt?>(null)
         var clicks = 0

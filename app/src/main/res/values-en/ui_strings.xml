@@ -202,6 +202,16 @@
     <string name="settings_reapplying">Reapplying camera mute…</string>
     <string name="settings_reapply">Reapply camera mute</string>
     <string name="settings_reapply_hint">The default shutter sound setting is active. Reapply mute when needed.</string>
+    <string name="settings_setup_guide">Step-by-step setup guide</string>
+    <string name="settings_setup_guide_hint">Turn off to check only the settings needed to connect or reapply mute.</string>
+    <string name="quick_pair">Start pairing</string>
+    <string name="quick_check">Prepare to connect</string>
+    <string name="quick_check_hint">Turn on developer options and wireless debugging. If both are on, you can connect now.</string>
+    <string name="quick_open_settings">Open wireless debugging</string>
+    <string name="quick_developer">Enable developer options</string>
+    <string name="quick_connect">Connect your phone to mute the camera shutter.</string>
+    <string name="quick_code_title">Check the pairing code</string>
+    <string name="quick_code_hint">Enter the latest six-digit code from Wireless debugging in the notification.</string>
     <string name="settings_usage">How to use</string>
     <string name="settings_wireless_hint">Turn on wireless debugging only when changing the camera setting. The app tries to turn it off when finished.</string>
     <string name="settings_security">Security</string>

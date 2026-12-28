@@ -202,6 +202,16 @@
     <string name="settings_reapplying">カメラの消音設定を再適用中…</string>
     <string name="settings_reapply">カメラの消音設定を再適用</string>
     <string name="settings_reapply_hint">現在は標準設定です。必要なときに消音設定を再適用してください。</string>
+    <string name="settings_setup_guide">設定手順の案内</string>
+    <string name="settings_setup_guide_hint">オフにすると、接続や消音の再適用に必要な設定だけを確認します。</string>
+    <string name="quick_pair">接続を開始</string>
+    <string name="quick_check">接続の準備</string>
+    <string name="quick_check_hint">開発者向けオプションとワイヤレスデバッグをオンにしてください。両方ともオンなら、そのまま接続できます。</string>
+    <string name="quick_open_settings">ワイヤレスデバッグ設定を開く</string>
+    <string name="quick_developer">開発者向けオプションを有効にする</string>
+    <string name="quick_connect">カメラのシャッター音を消すには、スマートフォンを接続してください。</string>
+    <string name="quick_code_title">ペア設定コードを確認してください</string>
+    <string name="quick_code_hint">ワイヤレスデバッグ画面に表示されている最新の6桁のコードを通知に再入力してください。</string>
     <string name="settings_usage">使い方</string>
     <string name="settings_wireless_hint">カメラ設定を変更するときだけ、ワイヤレスデバッグをオンにしてください。完了後、可能であればアプリがワイヤレスデバッグをオフにします。</string>
     <string name="settings_security">セキュリティ</string>

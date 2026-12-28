@@ -168,10 +168,20 @@ internal fun StatusHeroCard(
     onOpenWirelessDebugging: () -> Unit,
     onResumeSetup: (() -> Unit)?,
     onPrimaryAction: (() -> Unit)?,
+    showSetupGuide: Boolean = true,
     onCancelSearch: (String) -> Unit = {}
 ) {
-    val text = statusText(status, uiState, codePrompt)
-    val label = if (status == HomeStatus.SETUP_REQUIRED && text.label == R.string.home_setup_needed) {
+    val original = statusText(status, uiState, codePrompt)
+    val text = when {
+        status != HomeStatus.SETUP_REQUIRED -> original
+        uiState.setupIssue == SetupIssue.PAIRING_CODE && codePrompt != null &&
+            original.title == R.string.home_restart_setup ->
+            original.copy(title = R.string.quick_code_title, description = R.string.quick_code_hint)
+        !showSetupGuide && original.description == R.string.home_connect_steps ->
+            original.copy(description = R.string.quick_connect)
+        else -> original
+    }
+    val label = if (showSetupGuide && status == HomeStatus.SETUP_REQUIRED && text.label == R.string.home_setup_needed) {
         stringResource(R.string.setup_step_number, uiState.currentSetupStep(codePrompt))
     } else stringResource(text.label)
     val busy = uiState.isCscChangeInProgress || codePrompt?.submitting == true

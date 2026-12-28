@@ -536,6 +536,30 @@ class MainPermissionRecoveryInstrumentedTest {
         composeTestRule.onNodeWithText(targetString(R.string.guide_developer_title)).assertExists()
     }
 
+    @Test fun shortcutRequiresBothSettingsAndNeverInventsManualConfirmation() {
+        composeTestRule.runOnIdle {
+            prefs.showSetupGuide = false
+            assertFalse(PreferencesRepository(application).showSetupGuide)
+            val request = prefs.beginPairingSetup(true)
+            viewModel.showPairingGuide()
+            developerEnabled = false
+            assertFalse(viewModel.skipReadyPairingGuide())
+            developerEnabled = true
+            wirelessEnabled = null
+            assertFalse(viewModel.skipReadyPairingGuide())
+            wirelessEnabled = false
+            assertFalse(viewModel.skipReadyPairingGuide())
+            assertEquals(request.revision, viewModel.pairingGuideRevision.value)
+            wirelessEnabled = true
+            assertTrue(viewModel.skipReadyPairingGuide())
+            assertNull(viewModel.confirmedPairingRevision.value)
+            assertNull(viewModel.pairingGuideRevision.value)
+            assertFalse(viewModel.skipReadyPairingGuide())
+            prefs.showSetupGuide = true
+            assertTrue(PreferencesRepository(application).showSetupGuide)
+        }
+    }
+
     @Test fun manualPairingConfirmationCannotStartASupersedingSetup() {
         composeTestRule.runOnIdle {
             developerEnabled = false
