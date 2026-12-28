@@ -314,16 +314,6 @@ fun SettingsScreen(
                         }
                     }
                 )
-                RowDivider()
-                SwitchRow(
-                    title = stringResource(R.string.settings_setup_guide),
-                    subtitle = stringResource(R.string.settings_setup_guide_hint),
-                    checked = showSetupGuide,
-                    onCheckedChange = { enabled ->
-                        prefs.showSetupGuide = enabled
-                        showSetupGuide = enabled
-                    }
-                )
                 if (showSetupGuide) {
                     RowDivider()
                     InfoRow(
@@ -348,6 +338,16 @@ fun SettingsScreen(
                 ThemeSettingsSection(prefs)
                 RowDivider()
                 LanguageSettingsRow(showLanguagePicker) { showLanguagePicker = it }
+                RowDivider()
+                SwitchRow(
+                    title = stringResource(R.string.settings_setup_guide),
+                    subtitle = stringResource(R.string.settings_setup_guide_hint),
+                    checked = showSetupGuide,
+                    onCheckedChange = { enabled ->
+                        prefs.showSetupGuide = enabled
+                        showSetupGuide = enabled
+                    }
+                )
             }
 
             Spacer(modifier = Modifier.height(24.dp))

@@ -66,6 +66,8 @@ internal fun HomeContent(
 
         StatusHeroCard(
             status = homeStatus,
+            showSetupGuide = showSetupGuide,
+            onOpenAppSettings = onOpenAppSettings,
             setupIssue = uiState.setupIssue,
             pairingAuthenticated = uiState.pendingPairingAuthenticated,
             isInProgress = uiState.isCscChangeInProgress || codePrompt?.submitting == true,
@@ -86,7 +88,7 @@ internal fun HomeContent(
         Spacer(modifier = Modifier.height(20.dp))
         HomeNoticeCard(status = homeStatus, onOpenCameraSettings = onSettingsClick)
 
-        if (homeStatus == HomeStatus.SETUP_REQUIRED && (showSetupGuide || uiState.setupIssue != null)) {
+        if (homeStatus == HomeStatus.SETUP_REQUIRED && showSetupGuide) {
             Spacer(modifier = Modifier.height(20.dp))
             SetupProgressCard(uiState, onOpenSoftwareInfo, onOpenAppSettings, pairingGuideConfirmed)
         }

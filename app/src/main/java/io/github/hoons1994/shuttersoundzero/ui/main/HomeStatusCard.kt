@@ -51,16 +51,24 @@ internal fun StatusHeroCard(
     onCameraAction: () -> Unit,
     waitingForCode: Boolean = false,
     recovery: NotificationRecovery = NotificationRecovery.IDLE,
-    pairingAuthenticated: Boolean = false
+    pairingAuthenticated: Boolean = false,
+    showSetupGuide: Boolean = true,
+    onOpenAppSettings: () -> Unit = {}
 ) {
     val hasSetupIssue = status == HomeStatus.SETUP_REQUIRED && setupIssue != null
     val retryingApply = setupIssue == SetupIssue.CAMERA_APPLY || (hasSetupIssue && pairingAuthenticated)
+    val codeError = setupIssue == SetupIssue.PAIRING_CODE && !retryingApply && (!showSetupGuide || waitingForCode)
+    val needsPermission = !showSetupGuide && hasSetupIssue && setupIssue == SetupIssue.LOCAL_NETWORK_PERMISSION
     val title = when (status) {
         HomeStatus.APPLYING -> stringResource(R.string.camera_settings_applying)
         HomeStatus.READY -> stringResource(R.string.home_applied)
         HomeStatus.REAPPLY_REQUIRED -> stringResource(R.string.home_reapply_needed)
         HomeStatus.STATE_UNKNOWN -> stringResource(R.string.csc_state_unknown_title)
-        HomeStatus.SETUP_REQUIRED -> if (retryingApply) {
+        HomeStatus.SETUP_REQUIRED -> if (needsPermission) {
+            stringResource(R.string.quick_permission)
+        } else if (codeError) {
+            stringResource(R.string.quick_code_title)
+        } else if (retryingApply) {
             stringResource(R.string.home_retry_connection)
         } else if (hasSetupIssue) {
             stringResource(R.string.home_restart_setup)
@@ -77,7 +85,14 @@ internal fun StatusHeroCard(
             null -> stringResource(R.string.wireless_debugging_state_unknown_guidance)
         }
         HomeStatus.STATE_UNKNOWN -> stringResource(R.string.csc_state_unknown_guidance)
-        HomeStatus.SETUP_REQUIRED -> if (waitingForCode) {
+        HomeStatus.SETUP_REQUIRED -> if (needsPermission) {
+            stringResource(R.string.setup_network_permission)
+        } else if (codeError && recovery == NotificationRecovery.IDLE) {
+            stringResource(if (waitingForCode) R.string.quick_code_hint else R.string.pairing_help_invalid_code)
+        } else if (!showSetupGuide && hasSetupIssue && recovery == NotificationRecovery.IDLE) {
+            if (retryingApply) stringResource(R.string.setup_code_accepted)
+            else pairingErrorText(setupIssue) ?: stringResource(R.string.quick_connect)
+        } else if (waitingForCode) {
             when (recovery) {
                 NotificationRecovery.SEARCHING -> stringResource(R.string.pairing_restore_searching)
                 NotificationRecovery.CODE_AVAILABLE -> stringResource(R.string.pairing_restore_code_available)
@@ -85,6 +100,8 @@ internal fun StatusHeroCard(
             }
         } else if (hasSetupIssue) {
             stringResource(R.string.home_retry_step)
+        } else if (!showSetupGuide) {
+            stringResource(R.string.quick_connect)
         } else {
             stringResource(R.string.home_connect_steps)
         }
@@ -200,6 +217,11 @@ internal fun StatusHeroCard(
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
+                }
+            }
+            if (needsPermission) {
+                TextButton(onClick = onOpenAppSettings, enabled = !isInProgress) {
+                    Text(stringResource(R.string.setup_permissions_open))
                 }
             }
             if (status == HomeStatus.REAPPLY_REQUIRED || status == HomeStatus.APPLYING) {

@@ -35,6 +35,18 @@ import io.github.hoons1994.shuttersoundzero.theme.BrandBlueLight
 import io.github.hoons1994.shuttersoundzero.theme.StatusGreen
 import io.github.hoons1994.shuttersoundzero.ui.notification.PairingNotificationHelper
 
+@Composable
+internal fun pairingErrorText(issue: SetupIssue?): String? = when (issue) {
+    SetupIssue.PAIRING_DISCOVERY -> stringResource(R.string.step_discovery_failed)
+    SetupIssue.PAIRING_CODE -> stringResource(R.string.step_code_invalid)
+    SetupIssue.PAIRING_CONNECTION -> stringResource(R.string.step_connection_failed)
+    SetupIssue.PAIRING_IDENTITY -> stringResource(R.string.pairing_help_identity)
+    SetupIssue.PAIRING_TLS -> stringResource(R.string.pairing_help_tls)
+    SetupIssue.PAIRING_AUTHENTICATION -> stringResource(R.string.pairing_help_authentication)
+    SetupIssue.PAIRING_TIMEOUT -> stringResource(R.string.step_timeout)
+    else -> null
+}
+
 internal enum class StepVisualState {
     COMPLETE,
     CURRENT,
@@ -88,24 +100,6 @@ internal fun SetupProgressCard(
         applyComplete -> StepVisualState.COMPLETE
         pairingComplete -> StepVisualState.CURRENT
         else -> StepVisualState.PENDING
-    }
-
-    val pairingErrorText = when (issue) {
-        SetupIssue.PAIRING_DISCOVERY ->
-            stringResource(R.string.step_discovery_failed)
-        SetupIssue.PAIRING_CODE ->
-            stringResource(R.string.step_code_invalid)
-        SetupIssue.PAIRING_CONNECTION ->
-            stringResource(R.string.step_connection_failed)
-        SetupIssue.PAIRING_IDENTITY ->
-            stringResource(R.string.pairing_help_identity)
-        SetupIssue.PAIRING_TLS ->
-            stringResource(R.string.pairing_help_tls)
-        SetupIssue.PAIRING_AUTHENTICATION ->
-            stringResource(R.string.pairing_help_authentication)
-        SetupIssue.PAIRING_TIMEOUT ->
-            stringResource(R.string.step_timeout)
-        else -> null
     }
 
     Card(
@@ -172,7 +166,7 @@ internal fun SetupProgressCard(
                 title = stringResource(R.string.pairing_title_code_entry),
                 subtitle = stringResource(R.string.setup_use_code),
                 state = step3State,
-                errorText = pairingErrorText
+                errorText = pairingErrorText(issue)
             )
             if (wirelessComplete && !pairingComplete && issue != SetupIssue.LOCAL_NETWORK_PERMISSION) {
                 NotificationPopupStyleHint(

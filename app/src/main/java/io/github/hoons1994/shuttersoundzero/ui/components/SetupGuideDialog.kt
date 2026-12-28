@@ -6,10 +6,17 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.net.wifi.WifiManager
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -46,12 +54,9 @@ internal fun SetupGuideDialog(
     showGuide: Boolean = true
 ) {
     if (!showGuide) {
-        val needsWifi = !wifiConnected
-        val needsWireless = wirelessDebuggingEnabled == false
         val needsDeveloper = !developerOptionsEnabled && !developerConfirmedByUser
         val action = when {
-            needsWifi -> R.string.wifi_open
-            needsWireless -> R.string.wireless_enable
+            !wifiConnected -> R.string.wifi_open
             pairingRequired -> R.string.quick_pair
             targetMuted -> R.string.home_reapply
             else -> R.string.restore_action
@@ -59,39 +64,28 @@ internal fun SetupGuideDialog(
         AlertDialog(
             onDismissRequest = onDismiss,
             shape = RoundedCornerShape(24.dp),
-            title = { Text(stringResource(when {
-                needsWifi -> R.string.wifi_needed
-                needsWireless -> R.string.quick_wireless_required
-                else -> R.string.quick_check
-            })) },
+            title = { Text(stringResource(if (wifiConnected) R.string.quick_check else R.string.wifi_needed)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    if (!needsWifi) {
-                        if (!needsWireless) Text(stringResource(R.string.quick_check_hint))
+                    if (wifiConnected) {
+                        Text(stringResource(R.string.quick_check_hint))
                         if (needsDeveloper) {
-                            TextButton(onClick = onOpenSoftwareInfo) {
-                                Text(stringResource(R.string.setup_open_device_info))
-                            }
+                            SetupShortcut(R.drawable.ic_setup_code, R.string.quick_developer, onOpenSoftwareInfo)
                         }
-                        if (!needsWireless) {
-                            TextButton(onClick = onOpenWirelessDebugging) {
-                                Text(stringResource(R.string.quick_open_settings))
-                            }
-                        }
+                        SetupShortcut(R.drawable.ic_setup_wifi, R.string.quick_open_settings, onOpenWirelessDebugging)
                     }
                 }
             },
             confirmButton = {
-                TextButton(
-                    enabled = needsWifi || needsWireless || !needsDeveloper || onConfirmDeveloperOptions != null,
+                Button(
+                    enabled = !wifiConnected || (wirelessDebuggingEnabled != false &&
+                        (!needsDeveloper || onConfirmDeveloperOptions != null)),
                     onClick = {
-                        when {
-                            needsWifi -> onOpenWifiSettings()
-                            needsWireless -> onOpenWirelessDebugging()
-                            else -> {
-                                if (needsDeveloper) onConfirmDeveloperOptions?.invoke()
-                                onContinue(true)
-                            }
+                        if (!wifiConnected) {
+                            onOpenWifiSettings()
+                        } else {
+                            if (needsDeveloper) onConfirmDeveloperOptions?.invoke()
+                            onContinue(true)
                         }
                     }
                 ) { Text(stringResource(action)) }
@@ -182,6 +176,29 @@ internal fun SetupGuideDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_later)) }
         }
     )
+}
+
+@Composable
+private fun SetupShortcut(icon: Int, label: Int, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Button(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        shape = RoundedCornerShape(14.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = colors.primary.copy(alpha = 0.07f),
+            contentColor = colors.onSurface
+        )
+    ) {
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(21.dp), tint = colors.primary)
+        Text(
+            stringResource(label),
+            modifier = Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 5.dp),
+            style = MaterialTheme.typography.titleSmall
+        )
+        Icon(painterResource(R.drawable.ic_setup_next), contentDescription = null,
+            modifier = Modifier.size(18.dp), tint = colors.onSurfaceVariant)
+    }
 }
 
 @Composable
