@@ -3,6 +3,19 @@ package io.github.hoons1994.shuttersoundzero.ui.main
 import io.github.hoons1994.shuttersoundzero.testing.targetString
 import io.github.hoons1994.shuttersoundzero.R
 import androidx.activity.ComponentActivity
+import android.content.ContextWrapper
+import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import io.github.hoons1994.shuttersoundzero.AppDependencies
+import io.github.hoons1994.shuttersoundzero.data.PreferencesRepository
+import java.util.concurrent.atomic.AtomicInteger
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsEnabled
@@ -28,6 +41,60 @@ import org.junit.Test
 
 /** UI smoke tests for the state-focused home flow. */
 class MainScreenTest {
+    @Test fun pairingStartFailureWaitsForResumedHome() {
+        val app = composeTestRule.activity.application
+        val prefs = PreferencesRepository.getInstance(app)
+        val request = prefs.beginPairingSetup(false)
+        val owner = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry(this)
+        }
+        try {
+            val model = composeTestRule.runOnUiThread {
+                owner.lifecycle.currentState = Lifecycle.State.STARTED
+                MainScreenViewModel(app, AppDependencies.changeCameraMute(app), AppDependencies.cameraSettings(app),
+                    developerOptionsState = { true }, wifiConnected = { true },
+                    wirelessDebuggingState = { true }, savedStateHandle = SavedStateHandle())
+            }
+            composeTestRule.setContent {
+                CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                    MainScreen(onItemClick = {}, viewModel = model)
+                }
+            }
+            val context = object : ContextWrapper(composeTestRule.activity) {
+                override fun startActivity(intent: Intent) = Unit
+                override fun startForegroundService(service: Intent): android.content.ComponentName? = null
+            }
+            composeTestRule.runOnIdle { model.startNotificationPairing(context) }
+            val message = targetString(R.string.pairing_start_failed)
+            composeTestRule.onNodeWithText(message).assertDoesNotExist()
+            composeTestRule.runOnIdle {
+                assertEquals(R.string.pairing_start_failed, model.uiState.value.errorMessage)
+                owner.lifecycle.currentState = Lifecycle.State.RESUMED
+            }
+            composeTestRule.onNodeWithText(message).assertExists()
+        } finally {
+            composeTestRule.runOnUiThread { owner.lifecycle.currentState = Lifecycle.State.DESTROYED }
+            prefs.finishPairingSetup(request.revision)
+        }
+    }
+
+    @Test fun volumeChangesCoalesceAndDisposalCancelsPendingRead() {
+        val calls = AtomicInteger()
+        val handler = Handler(Looper.getMainLooper())
+        val observer = VolumeRefreshObserver(handler) { calls.incrementAndGet() }
+        composeTestRule.runOnUiThread { repeat(10) { observer.onChange(false) } }
+        composeTestRule.waitUntil(2_000) { calls.get() > 0 }
+        val idle = java.util.concurrent.CountDownLatch(1)
+        composeTestRule.runOnUiThread {
+            observer.onChange(false)
+            observer.dispose()
+            observer.onChange(false)
+            handler.postDelayed({ idle.countDown() }, 150)
+        }
+        assertTrue(idle.await(2, java.util.concurrent.TimeUnit.SECONDS))
+        assertEquals(1, calls.get())
+    }
+
     @Test fun pairingRecoveryAllowsOurSettingsTaskButStopsAfterHome() {
         val activity = composeTestRule.activity
         val visibility = io.github.hoons1994.shuttersoundzero.core.AppVisibility

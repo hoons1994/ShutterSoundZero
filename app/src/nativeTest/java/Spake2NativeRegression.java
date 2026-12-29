@@ -39,7 +39,16 @@ public final class Spake2NativeRegression {
         } catch (IllegalStateException expected) { }
     }
 
+    private static void expectNullRejection(Runnable operation) {
+        try {
+            operation.run();
+            throw new AssertionError("Null input was accepted");
+        } catch (NullPointerException expected) { }
+    }
+
     public static void main(String[] args) {
+        expectNullRejection(() -> new Spake2Context(Spake2Role.Alice, null, new byte[1]));
+        expectNullRejection(() -> new Spake2Context(Spake2Role.Alice, new byte[1], null));
         require(checkEntropyContract(), "Entropy must handle EINTR/short reads and fail without emitting a message");
         for (int mode : new int[]{1, 3, 4, 5}) {
             setEntropyMode(mode);
@@ -58,7 +67,11 @@ public final class Spake2NativeRegression {
         }
         setEntropyMode(0);
         Spake2Context failedGeneration = context(Spake2Role.Alice);
-        failedGeneration.generateMessage(new byte[]{3});
+        expectNullRejection(() -> failedGeneration.generateMessage(null));
+        byte[] generated = failedGeneration.generateMessage(new byte[]{3});
+        expectNullRejection(() -> failedGeneration.processMessage(null));
+        failedGeneration.getMyMsg()[0] ^= 1;
+        require(Arrays.equals(generated, failedGeneration.getMyMsg()), "Message storage escaped");
         try {
             failedGeneration.generateMessage(new byte[]{3});
             throw new AssertionError("Repeated message generation was accepted");

@@ -8,6 +8,34 @@ import org.junit.Test
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class PairingSessionStateTest {
+    @Test fun queuedStopCannotInterruptSuccessfulCompletionAfterJobClears() {
+        val session = PairingSessionState()
+        session.begin()
+        assertTrue(session.canStop(jobPresent = true, completing = false))
+        session.markPaired()
+        assertFalse(session.canStop(jobPresent = true, completing = false))
+        assertFalse(session.canStop(jobPresent = false, completing = true))
+        assertTrue(session.canStop(jobPresent = false, completing = false))
+    }
+
+    @Test fun staleDeleteCannotDismissNewFailureInSameSession() {
+        val session = PairingSessionState()
+        val id = session.begin(revision = 7)
+        val old = session.nextDismissalId()
+        session.setSubmitting(true)
+        assertFalse(session.ownsDismissal(old))
+        val failure = session.nextDismissalId()
+        session.setSubmitting(false)
+        assertFalse(session.ownsDismissal(old))
+        assertTrue(session.ownsDismissal(failure))
+        assertEquals(id, session.id)
+        assertFalse(session.notificationDismissed)
+        val retry = session.nextDismissalId()
+        assertFalse(session.ownsDismissal(failure))
+        session.end()
+        assertFalse(session.ownsDismissal(retry))
+    }
+
     @Test fun missingEndpointRetriesOnceEvenWhenRestartSchedulesAnotherCheck() = runTest {
         val session = PairingSessionState()
         val owner = session.begin(revision = 7)

@@ -29,6 +29,19 @@ import org.junit.runner.RunWith
 class PairingNotificationReceiverInstrumentedTest {
     private val sessionId = "test-session"
 
+    @Test fun deleteIntentChangesWhileSessionActionsRemainStable() {
+        fun notice(token: String) = PairingNotificationHelper.buildPairingNotification(
+            baseContext, sessionId, pairingPort = 37123, dismissalId = token
+        )
+        val first = notice("original")
+        val second = notice("replacement")
+        assertNotNull(first.deleteIntent)
+        assertNotNull(second.deleteIntent)
+        assertFalse(first.deleteIntent == second.deleteIntent)
+        assertEquals(first.actions.first().actionIntent, second.actions.first().actionIntent)
+        assertEquals(first.actions.last().actionIntent, second.actions.last().actionIntent)
+    }
+
     @Test fun codeActionDiagnosticsRecordOnlyTransitionsAndPermissionDenial() = runBlocking {
         val root = File(baseContext.cacheDir, "pairing-events-${System.nanoTime()}")
         assertTrue(root.mkdir())
@@ -183,8 +196,8 @@ class PairingNotificationReceiverInstrumentedTest {
 
         PairingNotificationReceiver().onReceive(context, command)
 
-        assertEquals(sessionId, context.lastForegroundServiceIntent?.identifier)
-        assertEquals("123456", context.lastForegroundServiceIntent?.getStringExtra("pairing_code"))
+        assertEquals(sessionId, context.lastStartedServiceIntent?.identifier)
+        assertEquals("123456", context.lastStartedServiceIntent?.getStringExtra("pairing_code"))
     }
 
     @Test fun extrasWithoutFixedIdentityCannotSubmitOrCancel() {
@@ -260,7 +273,7 @@ class PairingNotificationReceiverInstrumentedTest {
 
         PairingNotificationReceiver().onReceive(context, intent)
 
-        val forwarded = context.lastForegroundServiceIntent
+        val forwarded = context.lastStartedServiceIntent
         requireNotNull(forwarded)
         assertEquals(
             "io.github.hoons1994.shuttersoundzero.action.SUBMIT_PAIRING_CODE",
@@ -269,7 +282,7 @@ class PairingNotificationReceiverInstrumentedTest {
         assertEquals("123456", forwarded.getStringExtra("pairing_code"))
         assertEquals(sessionId, forwarded.identifier)
         assertEquals(PairingForegroundService::class.java.name, forwarded.component?.className)
-        assertNull(context.lastStartedServiceIntent)
+        assertNull(context.lastForegroundServiceIntent)
     }
 
     @Test fun rejectedCodeDeliveryDoesNotCrashOrStartAnotherService() {
@@ -283,7 +296,8 @@ class PairingNotificationReceiverInstrumentedTest {
 
             PairingNotificationReceiver().onReceive(context, intent)
 
-            assertEquals(1, context.foregroundAttempts)
+            assertEquals(1, context.serviceAttempts)
+            assertNull(context.lastForegroundServiceIntent)
             assertNull(context.lastStartedServiceIntent)
             assertNull(context.lastStoppedServiceIntent)
         }
@@ -449,7 +463,7 @@ class PairingNotificationReceiverInstrumentedTest {
 
     private class RecordingContext(base: Context) : ContextWrapper(base) {
         var rejectSubmission = false
-        var foregroundAttempts = 0
+        var serviceAttempts = 0
         var lastStartedServiceIntent: Intent? = null
             private set
         var lastForegroundServiceIntent: Intent? = null
@@ -458,13 +472,13 @@ class PairingNotificationReceiverInstrumentedTest {
             private set
 
         override fun startService(service: Intent): ComponentName? {
+            serviceAttempts++
+            if (rejectSubmission) throw SecurityException("Service denied")
             lastStartedServiceIntent = Intent(service)
             return service.component
         }
 
         override fun startForegroundService(service: Intent): ComponentName? {
-            foregroundAttempts++
-            if (rejectSubmission) throw SecurityException("Service denied")
             lastForegroundServiceIntent = Intent(service)
             return service.component
         }

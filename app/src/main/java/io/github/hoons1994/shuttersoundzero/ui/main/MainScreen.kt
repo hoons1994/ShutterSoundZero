@@ -42,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -65,6 +66,26 @@ import io.github.hoons1994.shuttersoundzero.ui.notification.PairingNotificationH
 import io.github.hoons1994.shuttersoundzero.service.PairingForegroundService
 
 private const val AccessLocalNetworkPermission = "android.permission.ACCESS_LOCAL_NETWORK"
+
+// Samsung may publish several device-specific System settings for a single volume change.
+internal class VolumeRefreshObserver(
+    private val handler: Handler,
+    private val refresh: () -> Unit
+) : ContentObserver(handler) {
+    private var disposed = false
+    private val pending = Runnable { refresh() }
+
+    override fun onChange(selfChange: Boolean) {
+        if (!disposed && !handler.hasCallbacks(pending)) handler.postDelayed(pending, 100L)
+    }
+
+    fun cancelPending() = handler.removeCallbacks(pending)
+
+    fun dispose() {
+        disposed = true
+        cancelPending()
+    }
+}
 
 @Composable
 fun MainScreen(
@@ -189,28 +210,27 @@ fun MainScreen(
     }
 
     DisposableEffect(lifecycleOwner, context, viewModel) {
+        val volumeObserver = VolumeRefreshObserver(Handler(Looper.getMainLooper()), viewModel::refreshSystemVolume)
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                volumeObserver.cancelPending()
                 showSetupGuide = prefs.showSetupGuide
                 viewModel.refreshState()
                 viewModel.resumeCameraMuteAfterWirelessSettings()
                 viewModel.resumeAfterPermissionSettings(context)
             }
         }
-        val volumeObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean) {
-                viewModel.refreshSystemVolume()
-            }
-        }
         // Opening Quick Settings does not necessarily pause/resume this Activity.
         // Observe the actual settings changed by a tile instead of waiting for ON_RESUME.
         val stateObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean) {
+                volumeObserver.cancelPending()
                 viewModel.refreshState()
             }
         }
         val ringerReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
+                volumeObserver.cancelPending()
                 viewModel.refreshSystemVolume()
             }
         }
@@ -243,20 +263,29 @@ fun MainScreen(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
+            volumeObserver.dispose()
             context.contentResolver.unregisterContentObserver(volumeObserver)
             context.contentResolver.unregisterContentObserver(stateObserver)
             context.unregisterReceiver(ringerReceiver)
         }
     }
 
-    LaunchedEffect(uiState.infoMessage, uiState.errorMessage) {
+    LaunchedEffect(lifecycleOwner, uiState.infoMessage, uiState.errorMessage) {
         uiState.infoMessage?.let {
             snackbarHostState.showSnackbar(resources.getString(it))
             viewModel.dismissMessages()
         }
-        uiState.errorMessage?.let {
-            snackbarHostState.showSnackbar(resources.getString(it))
-            viewModel.dismissMessages()
+        uiState.errorMessage?.let { message ->
+            if (message == R.string.pairing_start_failed) {
+                // Leaving for Settings cancels the snackbar, not the pending error.
+                lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    snackbarHostState.showSnackbar(resources.getString(message))
+                    viewModel.dismissMessages()
+                }
+            } else {
+                snackbarHostState.showSnackbar(resources.getString(message))
+                viewModel.dismissMessages()
+            }
         }
     }
 

@@ -21,6 +21,7 @@ internal class PairingWorkflowFeedback(
     private val onCompleting: () -> Unit,
     private val onFailed: () -> Unit,
     private val onCompleted: (Boolean) -> Unit,
+    private val nextDismissalId: () -> String = { java.util.UUID.randomUUID().toString() },
     private val targetMuted: Boolean = true,
     private val stopCodeDiscovery: () -> Unit = stopPairingDiscovery,
     private val disableWirelessDebugging: () -> Result<Unit> = {
@@ -42,6 +43,7 @@ internal class PairingWorkflowFeedback(
                 PairingNotificationHelper.showPairingNotification(
                     context,
                     sessionId = sessionId,
+                    dismissalId = nextDismissalId(),
                     state = PairingNotificationState.DISCOVERY_WAITING
                 )
             }
@@ -130,6 +132,7 @@ internal class PairingWorkflowFeedback(
                 PairingNotificationHelper.showPairingNotification(
                     context,
                     sessionId = sessionId,
+                    dismissalId = nextDismissalId(),
                     state = feedback.notification,
                     canRetryApply = true
                 )
@@ -153,6 +156,7 @@ internal class PairingWorkflowFeedback(
                 PairingNotificationHelper.showPairingNotification(
                     context,
                     sessionId = sessionId,
+                    dismissalId = nextDismissalId(),
                     state = feedback.notification
                 )
                 if (!localNetworkPermissionMissing) restartPairingDiscovery()
@@ -173,6 +177,7 @@ internal class PairingWorkflowFeedback(
                 PairingNotificationHelper.showPairingNotification(
                     context,
                     sessionId = sessionId,
+                    dismissalId = nextDismissalId(),
                     state = feedback.notification
                 )
                 if (!localNetworkPermissionMissing) restartPairingDiscovery()

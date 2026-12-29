@@ -6,6 +6,19 @@ import org.junit.Test
 
 class MdnsDiscoveryRegistrationTest {
     @Test
+    fun startFailureClosesDeliveryUntilNextBegin() {
+        val registration = MdnsDiscoveryRegistration()
+        registration.begin()
+        registration.onStartFailed()
+        assertFalse(registration.shouldDeliverCallbacks())
+        assertFalse(registration.requestStop())
+        registration.begin()
+        assertTrue(registration.shouldDeliverCallbacks())
+        assertFalse(registration.onDiscoveryStarted())
+        assertTrue(registration.requestStop())
+    }
+
+    @Test
     fun stopBeforeDiscoveryStarted_isClaimedWhenRegistrationCompletes() {
         val registration = MdnsDiscoveryRegistration()
         registration.begin()

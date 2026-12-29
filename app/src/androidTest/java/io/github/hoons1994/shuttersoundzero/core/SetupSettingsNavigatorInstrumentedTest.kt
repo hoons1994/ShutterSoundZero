@@ -1,6 +1,9 @@
 package io.github.hoons1994.shuttersoundzero.core
 
 import android.app.Application
+import android.app.ActivityManager
+import android.os.SystemClock
+import io.github.hoons1994.shuttersoundzero.service.PairingForegroundService
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
@@ -25,6 +28,52 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class SetupSettingsNavigatorInstrumentedTest {
+    private fun awaitPairingState(condition: () -> Boolean) {
+        val deadline = SystemClock.elapsedRealtime() + 5_000
+        while (!condition() && SystemClock.elapsedRealtime() < deadline) SystemClock.sleep(25)
+        assertTrue("Pairing service did not reach expected state", condition())
+    }
+
+    @Suppress("DEPRECATION")
+    private fun pairingStopped(): Boolean =
+        application.getSystemService(ActivityManager::class.java).getRunningServices(Int.MAX_VALUE)
+            .none { it.service.className == PairingForegroundService::class.java.name }
+
+    @Test fun inactiveRejectedStartsStopAndReplacementKeepsItsTarget() {
+        val prefs = PreferencesRepository.getInstance(application)
+        assertTrue(pairingStopped())
+        val original = prefs.beginPairingSetup(true)
+        var ownedRevision = original.revision
+        try {
+            ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
+                fun start(revision: Long) {
+                    scenario.onActivity {
+                        assertTrue(PairingForegroundService.start(it, true, setupRevision = revision))
+                    }
+                }
+                requireNotNull(CameraMuteOperationGate.tryBeginRequest()).use {
+                    start(original.revision)
+                    awaitPairingState(::pairingStopped)
+                }
+                start(original.revision - 1)
+                awaitPairingState(::pairingStopped)
+                scenario.onActivity { assertTrue(PairingForegroundService.submitCode(it, "123456", "expired")) }
+                awaitPairingState(::pairingStopped)
+                assertEquals(original, prefs.pendingPairingSetup())
+
+                start(original.revision)
+                awaitPairingState { PairingForegroundService.codePrompt.value?.revision == original.revision }
+                val replacement = prefs.beginPairingSetup(false)
+                ownedRevision = replacement.revision
+                awaitPairingState { pairingStopped() && PairingForegroundService.codePrompt.value == null }
+                assertEquals(replacement, prefs.pendingPairingSetup())
+            }
+        } finally {
+            application.stopService(Intent(application, PairingForegroundService::class.java))
+            prefs.finishPairingSetup(ownedRevision)
+        }
+    }
+
     @Test fun busyOperationPreservesAuthenticatedRequestAndDoesNotOpenSettings() {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             val prefs = PreferencesRepository.getInstance(application)
@@ -87,7 +136,7 @@ class SetupSettingsNavigatorInstrumentedTest {
             val savedIssue = prefs.lastSetupIssue
             val request = prefs.beginPairingSetup(targetMuted = false, resetIdentity = true)
             try {
-                val viewModel = MainScreenViewModel(application, androidx.lifecycle.SavedStateHandle())
+                val viewModel = readyViewModel()
                 prefs.lastConnectPort = 43210
                 prefs.lastSetupIssue = SetupIssue.PAIRING_DISCOVERY
                 val context = RecordingContext(application, 0)

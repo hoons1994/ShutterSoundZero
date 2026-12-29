@@ -39,6 +39,7 @@ internal class PairingSessionState(
     var notificationDismissed = false
         private set
     private var recoveryConfirmationShown = false
+    private var dismissalId: String? = null
     private var discoveryRetry: Job? = null
     private var discoveryRetryUsed = false
 
@@ -46,6 +47,7 @@ internal class PairingSessionState(
         cancelDiscoveryRetry()
         discoveryRetryUsed = false
         recoveryConfirmationShown = false
+        dismissalId = null
         id = UUID.randomUUID().toString()
         hasPaired = paired
         this.targetMuted = targetMuted
@@ -66,6 +68,7 @@ internal class PairingSessionState(
 
     fun end() {
         cancelDiscoveryRetry()
+        dismissalId = null
         id = null
         hasPaired = false
         codePrompt.value = null
@@ -91,6 +94,14 @@ internal class PairingSessionState(
         discoveryRetry?.cancel()
         discoveryRetry = null
     }
+
+    // Delete intents can outlive a failed submission within the same pairing session.
+    fun nextDismissalId(): String = UUID.randomUUID().toString().also { dismissalId = it }
+
+    fun ownsDismissal(token: String?): Boolean = isActive && token != null && token == dismissalId
+
+    fun canStop(jobPresent: Boolean, completing: Boolean): Boolean =
+        !completing && !(hasPaired && jobPresent)
 
     fun dismissNotification(sessionId: String?) {
         if (sessionId != null && sessionId == id && !hasPaired && codePrompt.value?.submitting == false) {
@@ -131,6 +142,7 @@ internal class PairingSessionState(
     fun setSubmitting(submitting: Boolean, revision: Long? = null) {
         if (submitting) {
             cancelDiscoveryRetry()
+            dismissalId = null
             // Progress replaces the dismissed code notification. Its old delete callback must
             // not suppress discovery refresh or recovery of a later failure notification.
             notificationDismissed = false

@@ -39,7 +39,11 @@ public class PairingNativeOwnershipInstrumentedTest {
         Spake2Context bob = new Spake2Context(Spake2Role.Bob, bobName, aliceName);
         try {
             byte[] password = new byte[]{1, 2, 3};
+            assertThrows(NullPointerException.class, () -> alice.generateMessage(null));
             byte[] aliceMsg = alice.generateMessage(password);
+            assertThrows(NullPointerException.class, () -> alice.processMessage(null));
+            alice.getMyMsg()[0] ^= 1;
+            assertArrayEquals(aliceMsg, alice.getMyMsg());
             byte[] bobMsg = bob.generateMessage(password);
             assertArrayEquals(alice.processMessage(bobMsg), bob.processMessage(aliceMsg));
         } finally {

@@ -9,6 +9,12 @@
 extern "C" {
 #endif
 
+/* Keep erasure observable even when the buffer is about to leave scope. */
+static inline void spake2_clear(void *buffer, size_t length) {
+  volatile uint8_t *wipe = (volatile uint8_t *)buffer;
+  for (size_t i = 0; i < length; ++i) wipe[i] = 0;
+}
+
 /* Returns one only after the OS has filled the complete buffer. No weak fallback. */
 int spake2_secure_random(uint8_t *out, size_t length);
 

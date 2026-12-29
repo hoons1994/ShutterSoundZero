@@ -66,7 +66,7 @@ android {
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("release")
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
     }
     externalNativeBuild {
@@ -87,8 +87,8 @@ android {
     }
 
     sourceSets {
-        getByName("test").java.srcDir("src/testSafety/java")
-        getByName("androidTest").java.srcDir("src/testSafety/java")
+        getByName("test").java.directories.add("src/testSafety/java")
+        getByName("androidTest").java.directories.add("src/testSafety/java")
     }
 
     packaging {

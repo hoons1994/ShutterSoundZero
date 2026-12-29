@@ -5,6 +5,7 @@ import android.app.Notification
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
 import android.content.pm.ServiceInfo
 import android.database.ContentObserver
@@ -60,6 +61,8 @@ class PairingForegroundService : Service() {
         private const val ACTION_STOP = "io.github.hoons1994.shuttersoundzero.action.STOP_PAIRING"
         private const val ACTION_RECOVER_NOTIFICATION = "io.github.hoons1994.shuttersoundzero.action.RECOVER_PAIRING_NOTIFICATION"
         private const val ACTION_DISMISS_NOTIFICATION = "io.github.hoons1994.shuttersoundzero.action.DISMISS_PAIRING_NOTIFICATION"
+        // An obsolete start must never replace an earlier success notification.
+        private const val REJECTED_START_NOTIFICATION_ID = 2004
         private const val RECOVERY_RETRY_DELAY_MS = 4_000L
         private val liveCodePrompt = MutableStateFlow<PairingCodePrompt?>(null)
         internal val codePrompt = liveCodePrompt.asStateFlow()
@@ -72,9 +75,9 @@ class PairingForegroundService : Service() {
             Intent(ACTION_RECOVER_NOTIFICATION).setClass(context, PairingForegroundService::class.java)
                 .setIdentifier(sessionId)
 
-        internal fun dismissNotificationIntent(context: Context, sessionId: String): Intent =
+        internal fun dismissNotificationIntent(context: Context, dismissalId: String): Intent =
             Intent(ACTION_DISMISS_NOTIFICATION).setClass(context, PairingForegroundService::class.java)
-                .setIdentifier(sessionId)
+                .setIdentifier(dismissalId)
         private const val ACTION_SUBMIT_CODE = "io.github.hoons1994.shuttersoundzero.action.SUBMIT_PAIRING_CODE"
         private const val ACTION_RETRY_APPLY = "io.github.hoons1994.shuttersoundzero.action.RETRY_PAIRING_APPLY"
         private const val EXTRA_DEV_OPTIONS_OFF = "dev_options_off"
@@ -97,7 +100,7 @@ class PairingForegroundService : Service() {
                     putExtra(EXTRA_DEVELOPER_CONFIRMED, developerConfirmedByUser)
                 }
             }
-            return deliverForegroundCommand(context, intent)
+            return deliverCommand(context) { context.startForegroundService(intent) }
         }
 
         fun submitCode(context: Context, code: String, sessionId: String): Boolean {
@@ -106,12 +109,12 @@ class PairingForegroundService : Service() {
                 identifier = sessionId
                 putExtra(EXTRA_PAIRING_CODE, code)
             }
-            return deliverForegroundCommand(context, intent)
+            return deliverCommand(context) { context.startService(intent) }
         }
 
         // Android may deny the launch after the settings Activity takes the foreground.
-        private fun deliverForegroundCommand(context: Context, intent: Intent): Boolean = try {
-            checkNotNull(context.startForegroundService(intent))
+        private inline fun deliverCommand(context: Context, start: () -> android.content.ComponentName?): Boolean = try {
+            checkNotNull(start())
             true
         } catch (error: RuntimeException) {
             // The intent may carry a one-time code. Never log it or the exception message.
@@ -154,6 +157,8 @@ class PairingForegroundService : Service() {
     private val session = PairingSessionState(liveCodePrompt)
     private var isPairingCompleting = false
     private var setupRevision = -1L
+    private var lastStartId = 0
+    private lateinit var revisionListener: SharedPreferences.OnSharedPreferenceChangeListener
     private var reconnecting = false
 
     private var developerConfirmedByUser = false
@@ -165,12 +170,28 @@ class PairingForegroundService : Service() {
         }
     }
 
+    override fun onCreate() {
+        super.onCreate()
+        revisionListener = prefs.registerPairingSetupListener {
+            // SharedPreferences may notify inline during beginPairingSetup or finishPairingSetup.
+            // Recheck ownership after that transition, including any replacement already admitted.
+            if (session.isActive && setupRevision != prefs.pairingSetupRevision) {
+                mainHandler.post {
+                    if (session.isActive && setupRevision != prefs.pairingSetupRevision) {
+                        stopPairing(showSuccess = false, wirelessDebuggingDisabled = false, keepSetup = true)
+                    }
+                }
+            }
+        }
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
         when (intent?.action) {
             ACTION_START -> {
                 if (CameraMuteOperationGate.isRequestActive) {
                     if (pairingJob == null && !isPairingCompleting) showBusy()
-                    if (!session.isActive) stopSelf(startId)
+                    if (!session.isActive) finishRejectedStart(startId)
                     return START_NOT_STICKY
                 }
                 val request = if (intent.hasExtra(EXTRA_SETUP_REVISION)) {
@@ -184,7 +205,7 @@ class PairingForegroundService : Service() {
                     )
                 }
                 if (request == null) {
-                    if (!session.isActive) stopSelf(startId)
+                    if (!session.isActive) finishRejectedStart(startId)
                     return START_NOT_STICKY
                 }
                 val sameSetup = session.isActive && setupRevision == request.revision
@@ -227,16 +248,20 @@ class PairingForegroundService : Service() {
             ACTION_STOP -> {
                 val accepted = session.dispatchCommand(intent.identifier) {
                     // An old pairing notification cannot cancel an active authenticated apply.
-                    if (session.hasPaired && pairingJob != null) return@dispatchCommand
+                    if (!session.canStop(pairingJob != null, isPairingCompleting)) return@dispatchCommand
                     stopPairing(showSuccess = false, wirelessDebuggingDisabled = false)
                 }
                 if (!accepted && !session.isActive) stopSelf(startId)
             }
             ACTION_DISMISS_NOTIFICATION -> {
-                session.dismissNotification(intent.identifier)
+                if (!session.ownsDismissal(intent.identifier)) {
+                    if (!session.isActive) stopSelf(startId)
+                    return START_NOT_STICKY
+                }
+                session.dismissNotification(session.id)
                 if (session.notificationDismissed) PairingNotificationHelper.recordNotificationRemoved(this)
                 session.requestDismissalConfirmation(
-                    intent.identifier,
+                    session.id,
                     prefs.pairingSetupRevision,
                     notificationsEnabled = {
                         io.github.hoons1994.shuttersoundzero.core.AppVisibility.canOfferRecovery(this) &&
@@ -260,6 +285,24 @@ class PairingForegroundService : Service() {
         return START_NOT_STICKY
     }
 
+    private fun finishRejectedStart(startId: Int) {
+        try {
+            PairingNotificationHelper.createNotificationChannel(this)
+            val notification = androidx.core.app.NotificationCompat.Builder(this, PairingNotificationHelper.CHANNEL_ID)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle(withAppLanguage().getString(R.string.pairing_channel_name))
+                .setSilent(true)
+                .build()
+            startForeground(REJECTED_START_NOTIFICATION_ID, notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        } catch (error: RuntimeException) {
+            DiagnosticLogger.record(this, DiagnosticLogger.Stage.PAIRING_WORKFLOW, DiagnosticLogger.Outcome.FAILURE, error)
+        } finally {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf(startId)
+        }
+    }
+
     private fun enterForeground(notification: () -> Notification): Boolean {
         val result = session.enterForeground {
             val posted = notification()
@@ -275,7 +318,7 @@ class PairingForegroundService : Service() {
         unregisterSetupObserver()
         stopPairingDiscovery()
         stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        stopSelf(lastStartId)
         DiagnosticLogger.record(this, DiagnosticLogger.Stage.PAIRING_WORKFLOW, DiagnosticLogger.Outcome.FAILURE, failure)
         Toast.makeText(withAppLanguage(), R.string.pairing_start_failed, Toast.LENGTH_LONG).show()
         return false
@@ -307,6 +350,7 @@ class PairingForegroundService : Service() {
             PairingNotificationHelper.buildPairingNotification(
                 this,
                 sessionId = sessionId,
+                dismissalId = session.nextDismissalId(),
                 state = setupState.notificationState,
                 targetMuted = targetMuted,
                 reconnecting = reconnecting,
@@ -441,6 +485,7 @@ class PairingForegroundService : Service() {
                 PairingNotificationHelper.buildPairingNotification(
                     this,
                     sessionId = requireNotNull(session.id),
+                    dismissalId = session.nextDismissalId(),
                     pairingPort = pairingPort,
                     state = PairingNotificationState.INVALID_PAIRING_CODE
                 )
@@ -491,6 +536,7 @@ class PairingForegroundService : Service() {
                     context = this@PairingForegroundService,
                     sessionId = requireNotNull(session.id),
                     targetMuted = targetMuted,
+                    nextDismissalId = session::nextDismissalId,
                     stopPairingDiscovery = ::stopPairingDiscovery,
                     stopCodeDiscovery = adbManager::stopCodeDiscovery,
                     restartPairingDiscovery = ::restartPairingDiscovery,
@@ -654,10 +700,11 @@ class PairingForegroundService : Service() {
                 reconnecting = reconnecting
             )
         }
-        stopSelf()
+        stopSelf(lastStartId)
     }
 
     override fun onDestroy() {
+        prefs.unregisterPairingSetupListener(revisionListener)
         session.end()
         unregisterSetupObserver()
         pairingGeneration.invalidate()
@@ -743,7 +790,8 @@ class PairingForegroundService : Service() {
         if (!session.notificationDismissed) {
             val hasCodeAction = PairingNotificationHelper.showPairingNotification(
                 this, sessionId, pairingPort, state, isDevOptionsOff,
-                reconnecting = reconnecting, targetMuted = session.targetMuted
+                reconnecting = reconnecting, targetMuted = session.targetMuted,
+                dismissalId = session.nextDismissalId()
             )
             session.updateCodeAction(hasCodeAction)
         }
