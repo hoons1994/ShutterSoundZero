@@ -2,11 +2,26 @@ package io.github.hoons1994.shuttersoundzero.update
 
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
 
 class AppUpdateRepositoryTest {
+    @Test fun cancellationAfterLookupSkipsNotification() = runTest {
+        var delivered = false
+        val job = launch {
+            cancel()
+            deliverIfActive { delivered = true }
+        }
+        job.join()
+        assertTrue(job.isCancelled)
+        assertFalse(delivered)
+        deliverIfActive { delivered = true }
+        assertTrue(delivered)
+    }
+
     private fun release(tag: String) = LatestRelease(tag, AppVersion.parse(tag)!!)
 
     @Test fun displayVersionUsesOnePrefixWithoutChangingTheReleaseLink() {

@@ -17,6 +17,7 @@
 #endif
 
 static jlong Spake2Context_AllocNewContext(JNIEnv *env, jclass clazz, jint myRole, jbyteArray myName, jbyteArray theirName) {
+    if (!myName || !theirName) return 0;
     spake2_role_t my_role = myRole == 0 ? spake2_role_alice : spake2_role_bob;
     auto my_len = env->GetArrayLength(myName);
     auto my_name = env->GetByteArrayElements(myName, nullptr);
@@ -30,8 +31,8 @@ static jlong Spake2Context_AllocNewContext(JNIEnv *env, jclass clazz, jint myRol
     }
 
     struct spake2_ctx_st *ctx = SPAKE2_CTX_new(my_role, (uint8_t *) my_name, my_len, (uint8_t *) their_name, their_len);
-    env->ReleaseByteArrayElements(myName, my_name, 0);
-    env->ReleaseByteArrayElements(theirName, their_name, 0);
+    env->ReleaseByteArrayElements(myName, my_name, JNI_ABORT);
+    env->ReleaseByteArrayElements(theirName, their_name, JNI_ABORT);
     if (ctx == nullptr) {
         printf("Couldn't create SPAKE2 context");
         return 0;
@@ -39,7 +40,19 @@ static jlong Spake2Context_AllocNewContext(JNIEnv *env, jclass clazz, jint myRol
     return (jlong) ctx;
 }
 
+// Always erase the native output, including allocation failures with a pending exception.
+static jbyteArray copyAndClear(JNIEnv *env, uint8_t *buffer, size_t capacity, size_t length, int status) {
+    jbyteArray result = nullptr;
+    if (status == 1 && length == capacity) {
+        result = env->NewByteArray((jsize)length);
+        if (result) env->SetByteArrayRegion(result, 0, (jsize)length, (jbyte *)buffer);
+    }
+    spake2_clear(buffer, capacity);
+    return result;
+}
+
 static jbyteArray Spake2Context_GenerateMessage(JNIEnv *env, jclass clazz, jlong ctxPtr, jbyteArray password) {
+    if (!ctxPtr || !password) return nullptr;
     struct spake2_ctx_st *ctx = (struct spake2_ctx_st *) ctxPtr;
     auto pswd_size = env->GetArrayLength(password);
     auto pswd = env->GetByteArrayElements(password, nullptr);
@@ -47,19 +60,12 @@ static jbyteArray Spake2Context_GenerateMessage(JNIEnv *env, jclass clazz, jlong
     size_t msg_size = 0;
     uint8_t msg[SPAKE2_MAX_MSG_SIZE];
     int status = SPAKE2_generate_msg(ctx, msg, &msg_size, SPAKE2_MAX_MSG_SIZE, (uint8_t *) pswd, pswd_size);
-    env->ReleaseByteArrayElements(password, pswd, 0);
-    if (status != 1 || msg_size == 0) {
-        printf("Couldn't generate message");
-        // Java owns ctx, including on failure; only Destroy releases it.
-        return nullptr;
-    }
-    jbyteArray outMsg = env->NewByteArray(msg_size);
-    if (outMsg == nullptr) return nullptr;
-    env->SetByteArrayRegion(outMsg, 0, msg_size, (jbyte *) msg);
-    return outMsg;
+    env->ReleaseByteArrayElements(password, pswd, JNI_ABORT);
+    return copyAndClear(env, msg, sizeof(msg), msg_size, status);
 }
 
 static jbyteArray Spake2Context_ProcessMessage(JNIEnv *env, jclass clazz, jlong ctxPtr, jbyteArray theirMessage) {
+    if (!ctxPtr || !theirMessage) return nullptr;
     struct spake2_ctx_st *ctx = (struct spake2_ctx_st *) ctxPtr;
     auto their_msg_len = env->GetArrayLength(theirMessage);
     auto their_msg = env->GetByteArrayElements(theirMessage, nullptr);
@@ -67,16 +73,8 @@ static jbyteArray Spake2Context_ProcessMessage(JNIEnv *env, jclass clazz, jlong 
     size_t key_material_len = 0;
     uint8_t key_material[SPAKE2_MAX_KEY_SIZE];
     int status = SPAKE2_process_msg(ctx, key_material, &key_material_len, SPAKE2_MAX_KEY_SIZE, (uint8_t *) their_msg, their_msg_len);
-    env->ReleaseByteArrayElements(theirMessage, their_msg, 0);
-    if (status != 1 || key_material_len == 0) {
-        printf("Couldn't generate key");
-        // Java owns ctx, including on failure; only Destroy releases it.
-        return nullptr;
-    }
-    jbyteArray outKey = env->NewByteArray(key_material_len);
-    if (outKey == nullptr) return nullptr;
-    env->SetByteArrayRegion(outKey, 0, key_material_len, (jbyte *) key_material);
-    return outKey;
+    env->ReleaseByteArrayElements(theirMessage, their_msg, JNI_ABORT);
+    return copyAndClear(env, key_material, sizeof(key_material), key_material_len, status);
 }
 
 static void Spake2Context_Destroy(JNIEnv *env, jclass clazz, jlong ctxPtr) {
@@ -91,7 +89,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     JNIEnv *env = nullptr;
 
     if (vm->GetEnv((void **) &env, JNI_VERSION_1_6) != JNI_OK)
-        return -1;
+        return JNI_ERR;
 
     // JNI's legacy ABI uses char* for read-only method names and signatures.
     const JNINativeMethod methods_Spake2Context[] = {
@@ -105,8 +103,12 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
                     (void *) Spake2Context_Destroy},
     };
 
-    env->RegisterNatives(env->FindClass("io/github/muntashirakon/crypto/spake2/Spake2Context"), methods_Spake2Context,
-                         sizeof(methods_Spake2Context) / sizeof(JNINativeMethod));
+    jclass context = env->FindClass("io/github/muntashirakon/crypto/spake2/Spake2Context");
+    if (!context) return JNI_ERR;
+    if (env->RegisterNatives(context, methods_Spake2Context,
+                             sizeof(methods_Spake2Context) / sizeof(JNINativeMethod)) != JNI_OK) {
+        return JNI_ERR;
+    }
 
     return JNI_VERSION_1_6;
 }

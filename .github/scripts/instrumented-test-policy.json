@@ -33,6 +33,7 @@
   },
   "io.github.hoons1994.shuttersoundzero.core.SetupSettingsNavigatorInstrumentedTest": {
     "methods": [
+      "inactiveRejectedStartsStopAndReplacementKeepsItsTarget",
       "bothSettingsLaunchFailuresAreReported",
       "failedSettingsLaunchDoesNotStartPairingOrDiscardSavedRecoveryState",
       "fallbackSettingsLaunchDropsThePackageAndKeepsTheAction",
@@ -115,6 +116,7 @@
   },
   "io.github.hoons1994.shuttersoundzero.receiver.PairingNotificationReceiverInstrumentedTest": {
     "methods": [
+      "deleteIntentChangesWhileSessionActionsRemainStable",
       "authenticatedRecoveryOffersApplyRetryWithoutCodeEntry",
       "cancelAction_forwardsStopCommandWithoutStartingPairing",
       "codeActionDiagnosticsRecordOnlyTransitionsAndPermissionDenial",
@@ -259,6 +261,8 @@
   },
   "io.github.hoons1994.shuttersoundzero.ui.main.MainScreenTest": {
     "methods": [
+      "pairingStartFailureWaitsForResumedHome",
+      "volumeChangesCoalesceAndDisposalCancelsPendingRead",
       "manualPairingConfirmationShowsCodeHelpUntilWirelessIsTurnedOff",
       "activeCodePromptKeepsFailureDetailsAndPermissionRecoveryReachable",
       "cameraApplyFailure_isShownInlineAtApplyStep",

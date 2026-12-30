@@ -27,8 +27,8 @@ android {
         applicationId = "io.github.hoons1994.shuttersoundzero"
         minSdk = 30
         targetSdk = 37
-        versionCode = 186
-        versionName = "1.6.15"
+        versionCode = 187
+        versionName = "1.6.16"
         testInstrumentationRunner = "io.github.hoons1994.shuttersoundzero.testing.DisposableAndroidJUnitRunner"
     }
 
@@ -66,7 +66,7 @@ android {
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("release")
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
     }
     externalNativeBuild {
@@ -87,8 +87,8 @@ android {
     }
 
     sourceSets {
-        getByName("test").java.srcDir("src/testSafety/java")
-        getByName("androidTest").java.srcDir("src/testSafety/java")
+        getByName("test").java.directories.add("src/testSafety/java")
+        getByName("androidTest").java.directories.add("src/testSafety/java")
     }
 
     packaging {

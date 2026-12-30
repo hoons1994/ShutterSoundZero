@@ -36,6 +36,7 @@ internal class MdnsDiscoveryRegistration {
     }
 
     fun onStartFailed() = synchronized(monitor) {
+        stopRequested = true
         registered = false
         stopIssued = false
     }

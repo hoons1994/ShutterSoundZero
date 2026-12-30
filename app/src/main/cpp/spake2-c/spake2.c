@@ -931,8 +931,11 @@ void SPAKE2_CTX_free(struct spake2_ctx_st *ctx) {
     return;
   }
 
+  if (ctx->my_name) spake2_clear(ctx->my_name, ctx->my_name_len);
+  if (ctx->their_name) spake2_clear(ctx->their_name, ctx->their_name_len);
   free(ctx->my_name);
   free(ctx->their_name);
+  spake2_clear(ctx, sizeof(*ctx));
   free(ctx);
 }
 
@@ -1012,6 +1015,7 @@ int SPAKE2_generate_msg(struct spake2_ctx_st *ctx, uint8_t *out, size_t *out_len
                 constant_time_eq_w(password_scalar.bytes[0] & 4, 4));
     scalar_add(&password_scalar, &tmp);
 
+    spake2_clear(&tmp, sizeof(tmp));
     assert((password_scalar.bytes[0] & 7) == 0);
   }
 
@@ -1038,6 +1042,15 @@ int SPAKE2_generate_msg(struct spake2_ctx_st *ctx, uint8_t *out, size_t *out_len
   memcpy(out, ctx->my_msg, sizeof(ctx->my_msg));
   *out_len = sizeof(ctx->my_msg);
   ctx->state = spake2_state_msg_generated;
+  spake2_clear(&private_tmp, sizeof(private_tmp));
+  spake2_clear(&password_tmp, sizeof(password_tmp));
+  spake2_clear(&password_scalar, sizeof(password_scalar));
+  spake2_clear(&sha, sizeof(sha));
+  spake2_clear(&P, sizeof(P));
+  spake2_clear(&mask, sizeof(mask));
+  spake2_clear(&mask_cached, sizeof(mask_cached));
+  spake2_clear(&Pstar, sizeof(Pstar));
+  spake2_clear(&Pstar_proj, sizeof(Pstar_proj));
 
   return 1;
 }
@@ -1066,6 +1079,7 @@ int SPAKE2_process_msg(struct spake2_ctx_st *ctx, uint8_t *out_key, size_t *out_
 
   ge_p3 Qstar;
   if (!x25519_ge_frombytes_vartime(&Qstar, their_msg)) {
+    spake2_clear(&Qstar, sizeof(Qstar));
     printf("Point received from peer was not on the curve.\n");
     return 0;
   }
@@ -1117,6 +1131,15 @@ int SPAKE2_process_msg(struct spake2_ctx_st *ctx, uint8_t *out_key, size_t *out_
   memcpy(out_key, key, to_copy);
   *out_key_len = to_copy;
   ctx->state = spake2_state_key_generated;
+  spake2_clear(&key, sizeof(key));
+  spake2_clear(&sha, sizeof(sha));
+  spake2_clear(&dh_shared_encoded, sizeof(dh_shared_encoded));
+  spake2_clear(&dh_shared, sizeof(dh_shared));
+  spake2_clear(&Qstar, sizeof(Qstar));
+  spake2_clear(&Q_ext, sizeof(Q_ext));
+  spake2_clear(&Q_compl, sizeof(Q_compl));
+  spake2_clear(&peers_mask_cached, sizeof(peers_mask_cached));
+  spake2_clear(&peers_mask, sizeof(peers_mask));
 
   return 1;
 }

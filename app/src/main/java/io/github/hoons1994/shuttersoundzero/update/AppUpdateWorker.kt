@@ -6,7 +6,7 @@ import androidx.work.WorkerParameters
 import io.github.hoons1994.shuttersoundzero.AppDependencies
 import io.github.hoons1994.shuttersoundzero.data.PreferencesRepository
 import kotlinx.coroutines.ensureActive
-import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.currentCoroutineContext
 
 internal class AppUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
@@ -21,10 +21,14 @@ internal class AppUpdateWorker(context: Context, params: WorkerParameters) : Cor
             // Leave the next attempt to the daily schedule, including GitHub rate limits.
             return Result.success()
         }
-        coroutineContext.ensureActive()
-        AppUpdateNotifications.notifyIfNew(app, result)
+        deliverIfActive { AppUpdateNotifications.notifyIfNew(app, result) }
         return Result.success()
     }
+}
+
+internal suspend inline fun deliverIfActive(deliver: () -> Unit) {
+    currentCoroutineContext().ensureActive()
+    deliver()
 }
 
 internal fun UpdateCheckResult.shouldNotify(enabled: Boolean, lastTag: String?): Boolean {

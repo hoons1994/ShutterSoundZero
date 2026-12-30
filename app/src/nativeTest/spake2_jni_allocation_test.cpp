@@ -59,7 +59,7 @@ static jbyte *JNICALL elements(JNIEnv *, jbyteArray value, jboolean *) {
 static void JNICALL release(JNIEnv *, jbyteArray value, jbyte *bytes, jint mode) {
     auto *a = array(value);
     require(a->acquired && bytes == a->bytes, "Unacquired or duplicate array release");
-    require(mode == 0 || mode == JNI_ABORT, "Invalid array release mode");
+    require(mode == JNI_ABORT, "Read-only array copied back");
     a->acquired = false;
     ++releases;
 }
@@ -117,6 +117,20 @@ extern "C" int SPAKE2_process_msg(spake2_ctx_st *ctx, uint8_t *out, size_t *size
     return cryptoOutput(ctx, out, size, input, SPAKE2_MAX_KEY_SIZE);
 }
 
+static JNIEnv *testEnv;
+static int loadFailure;
+static jint JNICALL getEnv(JavaVM *, void **out, jint version) {
+    *out = testEnv;
+    return loadFailure == 1 ? JNI_ERR : JNI_OK;
+}
+static jclass JNICALL findClass(JNIEnv *, const char *) {
+    return loadFailure == 2 ? nullptr : reinterpret_cast<jclass>(&context);
+}
+static jint JNICALL registerNatives(JNIEnv *, jclass cls, const JNINativeMethod *, jint count) {
+    require(cls && count == 4, "Invalid native registration");
+    return loadFailure == 3 ? JNI_ERR : JNI_OK;
+}
+
 int main() {
     JNINativeInterface_ functions = {};
     functions.GetArrayLength = length;
@@ -125,7 +139,25 @@ int main() {
     functions.NewByteArray = newArray;
     functions.SetByteArrayRegion = setRegion;
     functions.ExceptionClear = clearException;
+    functions.FindClass = findClass;
+    functions.RegisterNatives = registerNatives;
     JNIEnv env = {&functions};
+    testEnv = &env;
+    JNIInvokeInterface_ invocation = {};
+    invocation.GetEnv = getEnv;
+    JavaVM vm = {&invocation};
+    for (loadFailure = 0; loadFailure <= 3; ++loadFailure) {
+        require(JNI_OnLoad(&vm, nullptr) == (loadFailure ? JNI_ERR : JNI_VERSION_1_6), "Bad load result");
+    }
+    auto name = reinterpret_cast<jbyteArray>(&first);
+    require(!Spake2Context_AllocNewContext(&env, nullptr, 0, name, nullptr), "Null peer name");
+    require(!Spake2Context_AllocNewContext(&env, nullptr, 0, nullptr, name), "Null local name");
+    require(!Spake2Context_GenerateMessage(&env, nullptr, (jlong)&context, nullptr), "Null password");
+    require(!Spake2Context_ProcessMessage(&env, nullptr, (jlong)&context, nullptr), "Null message");
+    require(acquisitions == 0 && cryptoCalls == 0, "Work on null input");
+    uint8_t scratch[4] = {1, 2, 3, 4};
+    require(!copyAndClear(&env, scratch, sizeof(scratch), 0, 0), "Failure returned output");
+    for (auto byte : scratch) require(!byte, "Temporary output was not cleared");
     // Constructor: first/second input; generation/processing: input/output.
     // Also exercise a null return without an exception: it still must stop.
     for (int operation = 0; operation < 3; ++operation) {

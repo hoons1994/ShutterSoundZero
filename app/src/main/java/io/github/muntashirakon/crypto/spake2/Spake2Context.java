@@ -9,6 +9,7 @@ package io.github.muntashirakon.crypto.spake2;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import java.util.Arrays;
+import java.util.Objects;
 
 import javax.security.auth.Destroyable;
 
@@ -35,15 +36,15 @@ public class Spake2Context implements Destroyable {
     public Spake2Context(@NonNull Spake2Role myRole,
                          final byte[] myName,
                          final byte[] theirName) {
-        mCtx = allocNewContext(myRole.ordinal(), myName, theirName);
+        mCtx = allocNewContext(myRole.ordinal(), Objects.requireNonNull(myName), Objects.requireNonNull(theirName));
         if (mCtx == 0L) {
             throw new UnsupportedOperationException("Could not allocate native context");
         }
     }
 
     @NonNull
-    public byte[] getMyMsg() {
-        return mMyMsg;
+    public synchronized byte[] getMyMsg() {
+        return mMyMsg.clone();
     }
 
     public boolean isDisablePasswordScalarHack() {
@@ -64,7 +65,7 @@ public class Spake2Context implements Destroyable {
         if (mIsDestroyed) {
             throw new IllegalStateException("The context was destroyed.");
         }
-        byte[] myMsg = generateMessage(mCtx, password);
+        byte[] myMsg = generateMessage(mCtx, Objects.requireNonNull(password));
         if (myMsg == null) {
             destroy();
             throw new IllegalStateException("Generated empty message");
@@ -82,7 +83,7 @@ public class Spake2Context implements Destroyable {
         if (mIsDestroyed) {
             throw new IllegalStateException("The context was destroyed.");
         }
-        byte[] key = processMessage(mCtx, theirMessage);
+        byte[] key = processMessage(mCtx, Objects.requireNonNull(theirMessage));
         if (key == null) {
             throw new IllegalStateException("No key was returned");
         }

@@ -40,8 +40,7 @@ int spake2_secure_random(uint8_t *out, size_t length) {
     if (count < 0 && errno == EINTR) continue;
     if (count <= 0 || (size_t)count > length - filled) {
       /* Erase partially acquired entropy even in optimized builds. */
-      volatile uint8_t *wipe = out;
-      for (size_t i = 0; i < length; ++i) wipe[i] = 0;
+      spake2_clear(out, length);
       return 0;
     }
     filled += (size_t)count;

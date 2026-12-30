@@ -169,7 +169,8 @@ object PairingNotificationHelper {
         isDevOptionsOff: Boolean = false,
         canRetryApply: Boolean = false,
         reconnecting: Boolean = false,
-        targetMuted: Boolean = true
+        targetMuted: Boolean = true,
+        dismissalId: String = java.util.UUID.randomUUID().toString()
     ): Notification {
         val strings = context.withAppLanguage().resources
         createNotificationChannel(context)
@@ -232,7 +233,7 @@ object PairingNotificationHelper {
             .setPublicVersion(buildRedactedPublicVersion(context, completed = false))
             .setOngoing(true)
             .setDeleteIntent(PendingIntent.getService(context, 5,
-                PairingForegroundService.dismissNotificationIntent(context, sessionId),
+                PairingForegroundService.dismissNotificationIntent(context, dismissalId),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             .setAutoCancel(false)
             .setOnlyAlertOnce(!io.github.hoons1994.shuttersoundzero.core.AppVisibility.canOfferRecovery(context))
@@ -389,7 +390,8 @@ object PairingNotificationHelper {
         isDevOptionsOff: Boolean = false,
         canRetryApply: Boolean = false,
         reconnecting: Boolean = false,
-        targetMuted: Boolean = true
+        targetMuted: Boolean = true,
+        dismissalId: String
     ): Boolean {
         val notification = buildPairingNotification(
             context = context,
@@ -398,6 +400,7 @@ object PairingNotificationHelper {
             state = state,
             isDevOptionsOff = isDevOptionsOff,
             canRetryApply = canRetryApply,
+            dismissalId = dismissalId,
             reconnecting = reconnecting,
             targetMuted = targetMuted
         )
